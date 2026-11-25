@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>meiLabs</title>
+  <meta name="description" content="meiLabs is a test bench for agentic engineering: experiments, prototypes and whatever comes next.">
+  <meta name="theme-color" content="#f4f5f8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1016" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="meiLabs">
+  <meta property="og:description" content="A test bench for agentic engineering.">
+  <meta property="og:url" content="https://meilabs.dev/">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%233b47f5'/%3E%3Cpath d='M9.5 5h5M10.5 5v4.6L6.6 16.4A1.3 1.3 0 0 0 7.7 18.4h8.6a1.3 1.3 0 0 0 1.1-2L13.5 9.6V5' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@200;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+  <style>
+    /* Layout: left-aligned lab bench. Wordmark + agent-loop diagram up top, then what runs here. Faint dot grid like graph paper. */
+    :root {
+      --bg: #f4f5f8;
+      --surface: #ffffff;
+      --ink: #13151c;
+      --muted: #5d6273;
+      --line: #dcdfe8;
+      --dot: #c9cdda;
+      --accent: #3b47f5;
+      --accent-soft: #e4e6ff;
+      --live: #18a058;
+      --f-display: "Geist", "Segoe UI", system-ui, sans-serif;
+      --f-body: "Geist", "Segoe UI", system-ui, sans-serif;
+      --f-mono: "Geist Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e1016; --surface: #161922; --ink: #eceef5; --muted: #9298ab;
+        --line: #262a37; --dot: #232733; --accent: #8f97ff; --accent-soft: #1f2347;
+        --live: #3ccf85; color-scheme: dark;
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1px, transparent 1.2px);
+      background-size: 22px 22px;
+      color: var(--ink);
+      font-family: var(--f-body);
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding-left: max(16px, env(safe-area-inset-left, 0px));
+      padding-right: max(16px, env(safe-area-inset-right, 0px));
+      padding-block: calc(1.5rem + env(safe-area-inset-top, 0px)) calc(3rem + env(safe-area-inset-bottom, 0px));
+      display: grid;
+      gap: clamp(3rem, 8vw, 5.5rem);
+    }
+
+    /* Top bar */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 1rem; flex-wrap: wrap;
+    }
+    .mark {
+      font-family: var(--f-display); font-weight: 700; font-size: 1.15rem;
+      letter-spacing: -0.035em; display: flex; align-items: center; gap: .55rem;
+    }
+    .mark svg { width: 22px; height: 22px; }
+    .mark .liquid { stroke: var(--accent); }
+    .status {
+      font-family: var(--f-mono); font-size: .78rem; color: var(--muted);
+      display: inline-flex; align-items: center; gap: .5rem;
+      padding: .35rem .75rem; border: 1px solid var(--line); border-radius: 999px;
+      background: var(--surface);
+    }
+    .status i {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--live);
+      animation: pulse 2.4s ease-out infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--live) 55%, transparent); }
+      70%, 100% { box-shadow: 0 0 0 8px transparent; }
+    }
+
+    /* Hero */
+    .hero {
+      display: grid; grid-template-columns: 1.35fr 1fr; gap: 2rem; align-items: center;
+    }
+    .hero > * { min-width: 0; }
+    .say {
+      font-family: var(--f-mono); font-size: .85rem; color: var(--muted);
+      display: flex; gap: .75rem; flex-wrap: wrap; align-items: baseline;
+    }
+    .say b { color: var(--accent); font-weight: 500; }
+    h1 {
+      font-family: var(--f-display); font-weight: 700;
+      font-size: clamp(4rem, 13vw, 9.5rem); line-height: .9; letter-spacing: -0.065em;
+      margin: .9rem 0 1.4rem;
+    }
+    h1 .labs { color: var(--accent); font-weight: 200; letter-spacing: -0.05em; }
+    .lede {
+      font-size: clamp(1.05rem, 2.2vw, 1.25rem); color: var(--muted);
+      max-width: 34ch; margin: 0; text-wrap: pretty;
+    }
+    .lede strong { color: var(--ink); font-weight: 500; }
+
+    .loop { width: 100%; max-width: 360px; margin: 0; justify-self: end; }
+    .loop svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .loop .ring { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 7; }
+    .loop .arc { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; opacity: .35; }
+    .loop .node { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+    .loop .core { fill: var(--accent-soft); stroke: none; }
+    .loop .runner { fill: var(--accent); }
+    .loop text { font-family: var(--f-mono); font-size: 13px; fill: var(--ink); }
+    .loop .sub { fill: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+
+    /* What runs here */
+    h2 {
+      font-family: var(--f-mono); font-weight: 500; font-size: .78rem;
+      text-transform: uppercase; letter-spacing: .12em; color: var(--muted);
+      margin: 0 0 1.1rem; display: flex; align-items: center; gap: .6rem;
+    }
+    h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+    .uses {
+      list-style: none; margin: 0; padding: 0; display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 4vw, 3rem);
+    }
+    .uses h3 {
+      font-family: var(--f-display); font-weight: 600; font-size: 1.2rem;
+      letter-spacing: -0.01em; margin: 0 0 .2rem;
+    }
+    .uses p { margin: 0; color: var(--muted); max-width: 46ch; }
+    code {
+      font-family: var(--f-mono); font-size: .88em; color: var(--accent);
+      background: var(--accent-soft); padding: .1em .4em; border-radius: 5px;
+    }
+
+    footer {
+      display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+      font-family: var(--f-mono); font-size: .78rem; color: var(--muted);
+      padding-top: 1.25rem; border-top: 1px solid var(--line);
+    }
+
+    @media (max-width: 760px) {
+      .hero, .uses { grid-template-columns: 1fr; }
+      .loop { justify-self: start; max-width: 280px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .status i { animation: none; }
+      .loop .runner { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="mark">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 3h6M10 3v6.2L4.6 18.4A1.7 1.7 0 0 0 6.1 21h11.8a1.7 1.7 0 0 0 1.5-2.6L14 9.2V3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="liquid" d="M7.2 15h9.6" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        meiLabs
+      </div>
+      <span class="status"><i></i>Setting up the bench</span>
+    </header>
+
+    <main class="hero">
+      <div>
+        <div class="say"><span>meilabs.dev</span><span>/<b>maɪ</b> læbz/</span><span>“my labs”</span></div>
+        <h1>mei<span class="labs">labs</span></h1>
+        <p class="lede">A test bench for <strong>agentic engineering</strong>. This is where I build, break and ship the projects from my learning path, and whatever comes after.</p>
+      </div>
+
+      <figure class="loop">
+        <svg viewBox="0 0 320 320" role="img" aria-label="Diagram of an agent loop: plan, act, observe">
+          <circle class="ring" cx="160" cy="160" r="110"/>
+          <path class="arc" d="M160 50 A110 110 0 0 1 255.3 215"/>
+          <circle class="core" cx="160" cy="160" r="46"/>
+          <text x="160" y="157" text-anchor="middle">agent</text>
+          <text x="160" y="174" text-anchor="middle" class="sub">loop</text>
+
+          <circle class="node" cx="160" cy="50" r="9"/>
+          <circle class="node" cx="255.3" cy="215" r="9"/>
+          <circle class="node" cx="64.7" cy="215" r="9"/>
+
+          <text x="160" y="26" text-anchor="middle">plan</text>
+          <text x="262" y="246" text-anchor="middle">act</text>
+          <text x="58" y="246" text-anchor="middle">observe</text>
+
+          <circle class="runner" r="5">
+            <animateMotion dur="9s" repeatCount="indefinite" path="M160 50 A110 110 0 1 1 159.99 50"/>
+          </circle>
+        </svg>
+      </figure>
+    </main>
+
+    <section aria-labelledby="uses-title">
+      <h2 id="uses-title">What runs here</h2>
+      <ul class="uses">
+        <li>
+          <h3>Experiments</h3>
+          <p>Projects from my agentic engineering coursework, each on its own subdomain like <code>project.meilabs.dev</code>.</p>
+        </li>
+        <li>
+          <h3>Prototypes</h3>
+          <p>Quick builds to check whether an idea holds up before it earns a real home.</p>
+        </li>
+        <li>
+          <h3>Whatever’s next</h3>
+          <p>It started with AI agents. It probably won’t stay there.</p>
+        </li>
+      </ul>
+    </section>
+
+    <footer>
+      <span>© 2026 meiLabs</span>
+      <span>Served from Cloudflare’s edge</span>
+    </footer>
+  </div>
+</body>
+</html>
