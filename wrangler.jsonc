@@ -1,0 +1,15 @@
+{
+  // Static-only Worker: Cloudflare serves everything in ./public, no code needed.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "meilabs",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "single-page-application"
+  },
+  // Attaches meilabs.dev to this Worker on deploy (creates the DNS record and certificate).
+  // Add { "pattern": "www.meilabs.dev", "custom_domain": true } if you also want www.
+  "routes": [
+    { "pattern": "meilabs.dev", "custom_domain": true }
+  ]
+}
