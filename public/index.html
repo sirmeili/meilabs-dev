@@ -5,243 +5,1169 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>meiLabs</title>
   <meta name="description" content="meiLabs is a test bench for agentic engineering: experiments, prototypes and whatever comes next.">
-  <meta name="theme-color" content="#f4f5f8" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0e1016" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#FAF9F5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0F1115" media="(prefers-color-scheme: dark)">
   <meta property="og:title" content="meiLabs">
   <meta property="og:description" content="A test bench for agentic engineering.">
   <meta property="og:url" content="https://meilabs.dev/">
   <meta property="og:type" content="website">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%233b47f5'/%3E%3Cpath d='M9.5 5h5M10.5 5v4.6L6.6 16.4A1.3 1.3 0 0 0 7.7 18.4h8.6a1.3 1.3 0 0 0 1.1-2L13.5 9.6V5' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23E13C24'/%3E%3Cpath d='M9.5 5h5M10.5 5v4.6L6.6 16.4A1.3 1.3 0 0 0 7.7 18.4h8.6a1.3 1.3 0 0 0 1.1-2L13.5 9.6V5' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@200;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <script>
+    // Apply a saved light/dark choice before the page paints. No saved choice = follow the device.
+    try {
+      var t = localStorage.getItem('meilabs-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {}
+  </script>
   <style>
-    /* Layout: left-aligned lab bench. Wordmark + agent-loop diagram up top, then what runs here. Faint dot grid like graph paper. */
+    /* ------------------------------------------------------------------
+       ACCENT COLOUR: change this one value to try a different accent.
+       Everything accent-coloured (wordmark, loop dot, card numbers,
+       hover bars, IPA text) derives from it, in light and dark mode.
+       ------------------------------------------------------------------ */
     :root {
-      --bg: #f4f5f8;
-      --surface: #ffffff;
-      --ink: #13151c;
-      --muted: #5d6273;
-      --line: #dcdfe8;
-      --dot: #c9cdda;
-      --accent: #3b47f5;
-      --accent-soft: #e4e6ff;
-      --live: #18a058;
-      --f-display: "Geist", "Segoe UI", system-ui, sans-serif;
-      --f-body: "Geist", "Segoe UI", system-ui, sans-serif;
-      --f-mono: "Geist Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+      --brand: #E13C24;
+    }
+
+    :root {
       color-scheme: light;
+      --bg-page: #FAF9F5;
+      --bg-card: #FFFFFF;
+      --bg-pill: #F2F0E8;
+      --bg-pill-hover: #EAE6DA;
+      --text-primary: #141413;
+      --text-secondary: #52514E;
+      --text-muted: #787670;
+      --border-hairline: #E2DFD5;
+      --border-strong: #C9C5B8;
+      --accent: var(--brand);
+      --grid-line: rgba(20, 20, 19, 0.038);
+      --status-green: #16A34A;
+      --status-green-bg: rgba(22, 163, 74, 0.10);
+      --shadow-drawer: -12px 0 40px rgba(20, 20, 19, 0.08);
+      --shadow-menu: 0 8px 24px rgba(20, 20, 19, 0.10);
+      --loop-mobile-size: 250px;
+      --loop-mobile-opacity: 0.15;
+      --loop-desktop-size: 364px;
+      /* Ink for the loop drawing: the text colour faded halfway toward the page */
+      --loop-ink: color-mix(in srgb, var(--text-primary) 50%, var(--bg-page));
     }
+
     @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0e1016; --surface: #161922; --ink: #eceef5; --muted: #9298ab;
-        --line: #262a37; --dot: #232733; --accent: #8f97ff; --accent-soft: #1f2347;
-        --live: #3ccf85; color-scheme: dark;
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg-page: #0F1115;
+        --bg-card: #161920;
+        --bg-pill: #1C2029;
+        --bg-pill-hover: #252A36;
+        --text-primary: #F3F2EE;
+        --text-secondary: #A8A69E;
+        --text-muted: #74736D;
+        --border-hairline: #262A34;
+        --border-strong: #373D4C;
+        --accent: color-mix(in oklab, var(--brand) 82%, white);
+        --grid-line: rgba(243, 242, 238, 0.042);
+        --status-green: #22C55E;
+        --status-green-bg: rgba(34, 197, 94, 0.14);
+        --shadow-drawer: -16px 0 48px rgba(0, 0, 0, 0.45);
+        --shadow-menu: 0 10px 28px rgba(0, 0, 0, 0.45);
       }
     }
 
-    *, *::before, *::after { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background-color: var(--bg);
-      background-image: radial-gradient(var(--dot) 1px, transparent 1.2px);
-      background-size: 22px 22px;
-      color: var(--ink);
-      font-family: var(--f-body);
-      font-size: 16px;
-      line-height: 1.6;
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-page: #0F1115;
+      --bg-card: #161920;
+      --bg-pill: #1C2029;
+      --bg-pill-hover: #252A36;
+      --text-primary: #F3F2EE;
+      --text-secondary: #A8A69E;
+      --text-muted: #74736D;
+      --border-hairline: #262A34;
+      --border-strong: #373D4C;
+      --accent: color-mix(in oklab, var(--brand) 82%, white);
+      --grid-line: rgba(243, 242, 238, 0.042);
+      --status-green: #22C55E;
+      --status-green-bg: rgba(34, 197, 94, 0.14);
+      --shadow-drawer: -16px 0 48px rgba(0, 0, 0, 0.45);
+      --shadow-menu: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Accent tints, derived from whichever accent is active */
+    :root {
+      --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
-    .wrap {
-      max-width: 1080px;
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-page);
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 24px 24px;
+      background-position: top center;
+      overflow-x: hidden;
+    }
+
+    button { font: inherit; }
+
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .hand { font-family: 'Caveat', cursive; }
+
+    .visually-hidden {
+      position: absolute; width: 1px; height: 1px; overflow: hidden;
+      clip: rect(0 0 0 0); white-space: nowrap;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
       margin: 0 auto;
-      padding-left: max(16px, env(safe-area-inset-left, 0px));
-      padding-right: max(16px, env(safe-area-inset-right, 0px));
-      padding-block: calc(1.5rem + env(safe-area-inset-top, 0px)) calc(3rem + env(safe-area-inset-bottom, 0px));
-      display: grid;
-      gap: clamp(3rem, 8vw, 5.5rem);
+      padding-left: 24px;
+      padding-right: 24px;
     }
 
-    /* Top bar */
-    header {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 1rem; flex-wrap: wrap;
-    }
-    .mark {
-      font-family: var(--f-display); font-weight: 700; font-size: 1.15rem;
-      letter-spacing: -0.035em; display: flex; align-items: center; gap: .55rem;
-    }
-    .mark svg { width: 22px; height: 22px; }
-    .mark .liquid { stroke: var(--accent); }
-    .status {
-      font-family: var(--f-mono); font-size: .78rem; color: var(--muted);
-      display: inline-flex; align-items: center; gap: .5rem;
-      padding: .35rem .75rem; border: 1px solid var(--line); border-radius: 999px;
-      background: var(--surface);
-    }
-    .status i {
-      width: 8px; height: 8px; border-radius: 50%; background: var(--live);
-      animation: pulse 2.4s ease-out infinite;
-    }
-    @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--live) 55%, transparent); }
-      70%, 100% { box-shadow: 0 0 0 8px transparent; }
+    @media (min-width: 768px) {
+      .container { padding-left: 48px; padding-right: 48px; }
     }
 
-    /* Hero */
-    .hero {
-      display: grid; grid-template-columns: 1.35fr 1fr; gap: 2rem; align-items: center;
-    }
-    .hero > * { min-width: 0; }
-    .say {
-      font-family: var(--f-mono); font-size: .85rem; color: var(--muted);
-      display: flex; gap: .75rem; flex-wrap: wrap; align-items: baseline;
-    }
-    .say b { color: var(--accent); font-weight: 500; }
-    h1 {
-      font-family: var(--f-display); font-weight: 700;
-      font-size: clamp(4rem, 13vw, 9.5rem); line-height: .9; letter-spacing: -0.065em;
-      margin: .9rem 0 1.4rem;
-    }
-    h1 .labs { color: var(--accent); font-weight: 200; letter-spacing: -0.05em; }
-    .lede {
-      font-size: clamp(1.05rem, 2.2vw, 1.25rem); color: var(--muted);
-      max-width: 34ch; margin: 0; text-wrap: pretty;
-    }
-    .lede strong { color: var(--ink); font-weight: 500; }
-
-    .loop { width: 100%; max-width: 360px; margin: 0; justify-self: end; }
-    .loop svg { width: 100%; height: auto; display: block; overflow: visible; }
-    .loop .ring { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 7; }
-    .loop .arc { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; opacity: .35; }
-    .loop .node { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
-    .loop .core { fill: var(--accent-soft); stroke: none; }
-    .loop .runner { fill: var(--accent); }
-    .loop text { font-family: var(--f-mono); font-size: 13px; fill: var(--ink); }
-    .loop .sub { fill: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
-
-    /* What runs here */
-    h2 {
-      font-family: var(--f-mono); font-weight: 500; font-size: .78rem;
-      text-transform: uppercase; letter-spacing: .12em; color: var(--muted);
-      margin: 0 0 1.1rem; display: flex; align-items: center; gap: .6rem;
-    }
-    h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-    .uses {
-      list-style: none; margin: 0; padding: 0; display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 4vw, 3rem);
-    }
-    .uses h3 {
-      font-family: var(--f-display); font-weight: 600; font-size: 1.2rem;
-      letter-spacing: -0.01em; margin: 0 0 .2rem;
-    }
-    .uses p { margin: 0; color: var(--muted); max-width: 46ch; }
-    code {
-      font-family: var(--f-mono); font-size: .88em; color: var(--accent);
-      background: var(--accent-soft); padding: .1em .4em; border-radius: 5px;
+    /* Top Masthead */
+    .masthead {
+      border-bottom: 1px solid var(--border-hairline);
+      background-color: color-mix(in srgb, var(--bg-page) 85%, transparent);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
     }
 
-    footer {
-      display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
-      font-family: var(--f-mono); font-size: .78rem; color: var(--muted);
-      padding-top: 1.25rem; border-top: 1px solid var(--line);
+    .masthead-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 64px;
+      padding-top: 10px;
+      padding-bottom: 10px;
+      flex-wrap: wrap;
     }
 
-    @media (max-width: 760px) {
-      .uses { grid-template-columns: 1fr; }
+    .brand-group { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 
-      /* Phone: compact loop sits beside the wordmark */
-      .hero {
-        grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-areas: "say say" "title loop" "lede lede";
-        column-gap: 12px; row-gap: 0;
+    .brand-mark {
+      width: 28px; height: 28px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      display: inline-flex; align-items: center; justify-content: center;
+      color: var(--text-primary);
+    }
+
+    .brand-name { font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
+
+    .spec-tag {
+      display: none;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 2px 7px;
+      border: 1px solid var(--border-hairline);
+      border-radius: 4px;
+      background: var(--bg-card);
+    }
+
+    @media (min-width: 900px) { .spec-tag { display: inline-block; } }
+
+    /* Pronunciation pill: speaks "my labs" */
+    .pronounce-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-pill);
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+    }
+    .pronounce-btn:hover { background: var(--bg-pill-hover); border-color: var(--border-strong); }
+    .pronounce-btn:active { transform: scale(0.98); }
+    .pronounce-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .pronounce-ipa { color: var(--accent); font-weight: 600; }
+    .pronounce-gloss { color: var(--text-muted); }
+
+    .eq-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; width: 12px; }
+    .eq-bar { width: 2px; background: var(--accent); border-radius: 1px; height: 4px; transition: height 0.15s ease; }
+    .eq-bar:nth-child(2) { height: 8px; }
+    .eq-bar:nth-child(3) { height: 5px; }
+
+    .pronounce-btn.speaking .eq-bar { animation: eqPulse 0.45s ease-in-out infinite alternate; }
+    .pronounce-btn.speaking .eq-bar:nth-child(2) { animation-delay: 0.12s; }
+    .pronounce-btn.speaking .eq-bar:nth-child(3) { animation-delay: 0.24s; }
+
+    @keyframes eqPulse { from { height: 3px; } to { height: 11px; } }
+
+    .masthead-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-card);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--status-green);
+      box-shadow: 0 0 0 3px var(--status-green-bg);
+    }
+
+    /* Theme picker: System (default) / Light / Dark */
+    .theme-picker { position: relative; }
+
+    .theme-toggle {
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+    }
+    .theme-toggle:hover, .theme-toggle[aria-expanded="true"] { border-color: var(--border-strong); color: var(--text-primary); }
+    .theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .theme-toggle svg { display: none; }
+    .theme-toggle[data-mode="system"] .ico-system,
+    .theme-toggle[data-mode="light"] .ico-light,
+    .theme-toggle[data-mode="dark"] .ico-dark { display: block; }
+
+    .theme-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      min-width: 150px;
+      padding: 5px;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-card);
+      box-shadow: var(--shadow-menu);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 35;
+    }
+    .theme-menu[hidden] { display: none; }
+
+    .theme-option {
+      display: flex; align-items: center; gap: 10px;
+      width: 100%;
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .theme-option:hover, .theme-option:focus-visible { background: var(--bg-pill); color: var(--text-primary); outline: none; }
+    .theme-option[aria-checked="true"] { color: var(--text-primary); font-weight: 600; }
+    .theme-option[aria-checked="true"]::after { content: ""; margin-left: auto; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+    /* Phone masthead: pronunciation pill drops to its own full-width row */
+    @media (max-width: 680px) {
+      /* Tighten the status pill so logo + status + theme button share one row */
+      .masthead-inner { gap: 10px 8px; }
+      .masthead-right, .brand-group { gap: 8px; }
+      .status-pill { padding: 6px 10px; gap: 6px; font-size: 10.5px; }
+    }
+    @media (max-width: 380px) {
+      .status-pill { padding: 6px 8px; font-size: 10px; }
+    }
+    @media (max-width: 680px) {
+      .pronounce-btn {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+        padding: 7px 14px;
       }
-      .hero > .intro { display: contents; }
-      .say { grid-area: say; }
-      h1 { grid-area: title; }
-      .lede { grid-area: lede; }
-      .loop { grid-area: loop; width: min(116px, 30vw); max-width: none; justify-self: end; align-self: center; }
-      .loop .center { display: none; }
-      .loop .lbl { font-size: 30px; }
-      .loop .lbl-b { transform: translateY(16px); }
-      .loop .ring { stroke-width: 3; stroke-dasharray: 6 12; }
-      .loop .arc { stroke-width: 4; }
-      .loop .node { stroke-width: 4; r: 12px; }
-      .loop .core { r: 34px; }
-      .loop .runner { r: 10px; }
     }
+
+    /* Hero Section */
+    .hero {
+      position: relative;
+      padding-top: 44px;
+      padding-bottom: 44px;
+      overflow: hidden;
+    }
+
+    @media (min-width: 768px) {
+      .hero { padding-top: 10px; padding-bottom: 40px; overflow: visible; }
+    }
+
+    .hero-grid {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    @media (min-width: 768px) {
+      .hero-grid { flex-direction: row; align-items: center; gap: 48px; }
+    }
+
+    .hero-copy { position: relative; z-index: 10; max-width: 580px; }
+
+    /* Desktop: kicker pinned just under the header line; wordmark + intro stay centred beside the loop */
+    @media (min-width: 768px) {
+      .hero-copy { align-self: stretch; display: flex; flex-direction: column; }
+      .hero-kicker { align-self: flex-start; }
+      .hero-title { margin-top: auto; }
+      .hero-lead { margin-bottom: auto; }
+    }
+
+    .hero-kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+    .hero-kicker-rule { width: 18px; height: 1px; background: var(--accent); }
+
+    .hero-title {
+      font-size: clamp(3.5rem, 11vw, 6.5rem);
+      font-weight: 800;
+      line-height: 0.94;
+      letter-spacing: -0.045em;
+      margin-bottom: 11px;
+      color: var(--text-primary);
+    }
+    .hero-title .accent { color: var(--accent); font-weight: 500; }
+
+    .hero-lead {
+      font-size: clamp(1.05rem, 2.1vw, 1.22rem);
+      line-height: 1.62;
+      color: var(--text-secondary);
+      max-width: 52ch;
+    }
+    .hero-lead strong { color: var(--text-primary); font-weight: 600; }
+
+    /* Hand-drawn agent loop: faint watermark behind the title on phones, full size beside it on desktop */
+    .loop-stage {
+      position: absolute;
+      top: -12px;
+      right: -26px;
+      width: var(--loop-mobile-size);
+      height: var(--loop-mobile-size);
+      opacity: var(--loop-mobile-opacity);
+      z-index: 0;
+      color: var(--loop-ink);
+      pointer-events: none;
+      user-select: none;
+      transition: opacity 0.25s ease, width 0.25s ease, height 0.25s ease;
+    }
+
+    @media (min-width: 768px) {
+      .loop-stage {
+        position: relative;
+        top: auto;
+        right: auto;
+        width: var(--loop-desktop-size);
+        height: var(--loop-desktop-size);
+        opacity: 1;
+        z-index: 5;
+        flex-shrink: 0;
+        /* The drawing leaves empty room under its labels; let the next section tuck into it */
+        margin-bottom: calc(var(--loop-desktop-size) * -0.143);
+      }
+    }
+
+    /* Between tablet and small laptop, keep the bigger loop from crowding the text */
+    @media (min-width: 768px) and (max-width: 980px) {
+      .loop-stage { width: 280px; height: 280px; }
+    }
+
+    .loop-stage svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+    .ink-stroke { stroke: var(--loop-ink); fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .ink-muted { stroke: var(--text-muted); fill: none; stroke-linecap: round; }
+
+    .node-wash { fill: var(--accent); opacity: 0; transition: opacity 0.25s ease; }
+    .node-wash.active { opacity: 0.24; }
+
+    .node-dot { fill: var(--bg-page); stroke: var(--loop-ink); stroke-width: 1.6; }
+
+    .node-label {
+      fill: var(--loop-ink);
+      font-family: 'Caveat', cursive;
+      font-size: 22px;
+      font-weight: 700;
+      transition: fill 0.25s ease;
+    }
+    .node-label.active { fill: var(--accent); }
+
+    .orbit-trail { fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linecap: round; opacity: 0.55; }
+    .orbit-glow { fill: var(--accent); opacity: 0.22; }
+    .orbit-dot { fill: var(--accent); }
+
+    /* Section Divider */
+    .section-divider { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .section-line { height: 1px; flex: 1; background: var(--border-hairline); }
+
+    .section-hint { display: none; font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+    @media (min-width: 640px) { .section-hint { display: inline; } }
+
+    /* Grid ledger of bays */
+    .ledger-grid {
+      list-style: none;
+      display: grid;
+      grid-template-columns: 1fr;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    @media (min-width: 768px) {
+      .ledger-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .ledger-card {
+      position: relative;
+      padding: 26px 24px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-hairline);
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+    .ledger-card:last-child { border-bottom: none; }
+
+    @media (min-width: 768px) {
+      .ledger-card {
+        padding: 30px 28px 26px;
+        border-bottom: none;
+        border-right: 1px solid var(--border-hairline);
+      }
+      .ledger-card:last-child { border-right: none; }
+    }
+
+    .ledger-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--accent);
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ledger-card:hover { background-color: var(--bg-pill); }
+    .ledger-card:hover::before,
+    .ledger-card:focus-within::before { transform: scaleX(1); }
+    .ledger-card:has(.card-open:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+    .card-top-meta {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .card-num {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-tag { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+
+    .card-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+    }
+
+    /* The title is the real button; its ::after stretches over the whole card so the card is clickable */
+    .card-open {
+      all: unset;
+      cursor: pointer;
+    }
+    .card-open::after { content: ""; position: absolute; inset: 0; }
+
+    .card-desc {
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      margin-bottom: 22px;
+    }
+
+    .subdomain-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-pill);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border-hairline);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .card-cta {
+      color: var(--text-primary);
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: color 0.18s ease, transform 0.18s ease;
+    }
+    .ledger-card:hover .card-cta { color: var(--accent); transform: translateX(2px); }
+
+    /* Footer */
+    .site-footer { margin-top: auto; padding-top: 48px; padding-bottom: 32px; }
+
+    .footer-inner {
+      border-top: 1px solid var(--border-hairline);
+      padding-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    @media (min-width: 640px) {
+      .footer-inner { flex-direction: row; align-items: center; justify-content: space-between; }
+    }
+
+    /* Slide-over spec drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 17, 21, 0.35);
+      backdrop-filter: blur(2px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      z-index: 40;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .drawer-panel {
+      position: fixed;
+      top: 0; right: 0; bottom: 0;
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-card);
+      border-left: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-drawer);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transform: translateX(100%);
+      visibility: hidden;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.26s;
+      z-index: 50;
+      overflow-y: auto;
+    }
+    .drawer-panel.open {
+      transform: translateX(0);
+      visibility: visible;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+    }
+    .drawer-panel:focus { outline: none; }
+
+    .drawer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+    .drawer-index { font-size: 12px; color: var(--accent); font-weight: 600; }
+    .drawer-title { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 12px; }
+    .drawer-summary { font-size: 15px; line-height: 1.65; color: var(--text-secondary); margin-bottom: 24px; }
+    .drawer-foot { padding-top: 20px; font-size: 11.5px; color: var(--text-muted); }
+
+    .drawer-close {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-pill);
+      color: var(--text-secondary);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .drawer-close:hover { border-color: var(--border-strong); color: var(--text-primary); }
+    .drawer-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .spec-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 13px;
+    }
+    .spec-key { color: var(--text-muted); }
+    .spec-val { color: var(--text-primary); font-weight: 500; text-align: right; }
+
     @media (prefers-reduced-motion: reduce) {
-      .status i { animation: none; }
-      .loop .runner { display: none; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation: none !important; }
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <div class="mark">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M9 3h6M10 3v6.2L4.6 18.4A1.7 1.7 0 0 0 6.1 21h11.8a1.7 1.7 0 0 0 1.5-2.6L14 9.2V3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-          <path class="liquid" d="M7.2 15h9.6" stroke-width="1.8" stroke-linecap="round"/>
-        </svg>
-        meiLabs
-      </div>
-      <span class="status"><i></i>Setting up the bench</span>
-    </header>
 
-    <main class="hero">
-      <div class="intro">
-        <div class="say"><span>meilabs.dev</span><span>/<b>maɪ</b> læbz/</span><span>“my labs”</span></div>
-        <h1>mei<span class="labs">labs</span></h1>
-        <p class="lede">A test bench for <strong>agentic engineering</strong>. This is where I build, break and ship the projects from my learning path, and whatever comes after.</p>
+  <header class="masthead">
+    <div class="container masthead-inner">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 2v7.31" />
+            <path d="M14 9.3V1.99" />
+            <path d="M8.5 2h7" />
+            <path d="M14 9.3a6.5 6.5 0 1 1-4 0" />
+            <path d="M5.52 16h12.96" />
+          </svg>
+        </span>
+        <span class="brand-name">meiLabs</span>
+        <span class="spec-tag mono">SPEC // 01-A</span>
       </div>
 
-      <figure class="loop">
-        <svg viewBox="0 0 320 320" role="img" aria-label="Diagram of an agent loop: plan, act, observe">
-          <circle class="ring" cx="160" cy="160" r="110"/>
-          <path class="arc" d="M160 50 A110 110 0 0 1 255.3 215"/>
-          <circle class="core" cx="160" cy="160" r="46"/>
-          <text x="160" y="157" text-anchor="middle" class="center">agent</text>
-          <text x="160" y="174" text-anchor="middle" class="center sub">loop</text>
+      <button type="button" id="pronounceBtn" class="pronounce-btn mono" title="Hear how to say it" aria-label="meilabs.dev is pronounced my labs. Play pronunciation.">
+        <span aria-hidden="true">meilabs.dev</span>
+        <span class="pronounce-ipa" aria-hidden="true">/maɪ læbz/</span>
+        <span class="pronounce-gloss" aria-hidden="true">&ldquo;my labs&rdquo;</span>
+        <span class="eq-bars" aria-hidden="true">
+          <span class="eq-bar"></span>
+          <span class="eq-bar"></span>
+          <span class="eq-bar"></span>
+        </span>
+      </button>
 
-          <circle class="node" cx="160" cy="50" r="9"/>
-          <circle class="node" cx="255.3" cy="215" r="9"/>
-          <circle class="node" cx="64.7" cy="215" r="9"/>
+      <div class="masthead-right">
+        <div class="status-pill mono">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Setting up the bench</span>
+        </div>
+        <div class="theme-picker">
+          <button type="button" id="themeToggle" class="theme-toggle" data-mode="system" aria-haspopup="menu" aria-expanded="false" aria-controls="themeMenu" aria-label="Colour theme: system" title="Colour theme">
+            <svg class="ico-system" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="12" rx="2"></rect>
+              <path d="M8 20h8M12 16v4"></path>
+            </svg>
+            <svg class="ico-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg class="ico-dark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+          </button>
+          <div id="themeMenu" class="theme-menu mono" role="menu" aria-label="Colour theme" hidden>
+            <button type="button" class="theme-option" role="menuitemradio" data-mode="system" aria-checked="true">System</button>
+            <button type="button" class="theme-option" role="menuitemradio" data-mode="light" aria-checked="false">Light</button>
+            <button type="button" class="theme-option" role="menuitemradio" data-mode="dark" aria-checked="false">Dark</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
 
-          <text x="160" y="26" text-anchor="middle" class="lbl">plan</text>
-          <text x="262" y="246" text-anchor="middle" class="lbl lbl-b">act</text>
-          <text x="58" y="246" text-anchor="middle" class="lbl lbl-b">observe</text>
+  <main id="main">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="hero-kicker mono">
+            <span class="hero-kicker-rule" aria-hidden="true"></span>
+            <span>LAB NOTEBOOK // INDEX 00</span>
+          </div>
+          <h1 class="hero-title">mei<span class="accent">labs</span></h1>
+          <p class="hero-lead">
+            A test bench for <strong>agentic engineering</strong>. This is where I build, break and ship the projects from my learning path, and whatever comes after.
+          </p>
+        </div>
 
-          <circle class="runner" r="5">
-            <animateMotion dur="9s" repeatCount="indefinite" path="M160 50 A110 110 0 1 1 159.99 50"/>
-          </circle>
-        </svg>
-      </figure>
-    </main>
+        <div class="loop-stage" aria-hidden="true">
+          <svg viewBox="0 0 280 280">
+            <defs>
+              <pattern id="sketchGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="currentColor" stroke-width="0.6" opacity="0.16" />
+              </pattern>
+              <radialGradient id="sketchFade" cx="50%" cy="50%" r="50%">
+                <stop offset="55%" stop-color="white" stop-opacity="1" />
+                <stop offset="100%" stop-color="white" stop-opacity="0" />
+              </radialGradient>
+              <!-- Slight hand-drawn wobble for the fig. 1 note -->
+              <filter id="inkWobble" x="-12%" y="-12%" width="124%" height="124%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" result="noise" />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.35" xChannelSelector="R" yChannelSelector="G" />
+              </filter>
+              <mask id="sketchMask">
+                <rect width="280" height="280" fill="url(#sketchFade)" />
+              </mask>
+            </defs>
 
-    <section aria-labelledby="uses-title">
-      <h2 id="uses-title">What runs here</h2>
-      <ul class="uses">
-        <li>
-          <h3>Experiments</h3>
-          <p>Projects from my agentic engineering coursework, each on its own subdomain like <code>project.meilabs.dev</code>.</p>
-        </li>
-        <li>
-          <h3>Prototypes</h3>
-          <p>Quick builds to check whether an idea holds up before it earns a real home.</p>
-        </li>
-        <li>
-          <h3>Whatever’s next</h3>
-          <p>It started with AI agents. It probably won’t stay there.</p>
-        </li>
-      </ul>
+            <rect width="280" height="280" fill="url(#sketchGrid)" mask="url(#sketchMask)" />
+
+            <!-- Hand-drawn double-pass track (R = 92 around 140,140) -->
+            <path class="ink-stroke" stroke-width="1.35" opacity="0.55"
+              d="M 140,48 C 191.5,47.4 232.6,88.8 232,140 C 231.4,191.2 191.1,232.5 140,232 C 88.9,231.5 47.5,190.8 48,140 C 48.5,89.2 88.6,48.6 140,48 Z" />
+            <path class="ink-muted" stroke-width="0.95" stroke-dasharray="4 4" opacity="0.55"
+              d="M 140,46.6 C 192.4,46.6 233.6,87.8 233.4,140 C 233.2,192.2 192.2,233.4 140,233.4 C 87.8,233.4 46.6,192.2 46.6,140 C 46.6,87.8 87.6,46.6 140,46.6 Z" />
+
+            <!-- Arrowheads -->
+            <g transform="translate(219.7, 94) rotate(60)">
+              <path class="ink-stroke" stroke-width="1.5" d="M -6,-5 L 5,0 L -5,5" />
+              <path class="ink-stroke" stroke-width="1.0" opacity="0.65" d="M -7,-4 L 4,0.6 L -6,4.2" />
+            </g>
+            <g transform="translate(140, 232) rotate(180)">
+              <path class="ink-stroke" stroke-width="1.5" d="M -6,-5 L 5,0 L -5,5" />
+              <path class="ink-stroke" stroke-width="1.0" opacity="0.65" d="M -7,-4 L 4,0.6 L -6,4.2" />
+            </g>
+            <g transform="translate(60.3, 94) rotate(-60)">
+              <path class="ink-stroke" stroke-width="1.5" d="M -6,-5 L 5,0 L -5,5" />
+              <path class="ink-stroke" stroke-width="1.0" opacity="0.65" d="M -7,-4 L 4,0.6 L -6,4.2" />
+            </g>
+
+            <!-- Centre -->
+            <circle cx="140" cy="140" r="30" class="ink-muted" stroke-width="1" stroke-dasharray="2.5 3" opacity="0.55" />
+            <text x="140" y="137" text-anchor="middle" class="hand" font-size="21" font-weight="700" fill="currentColor">agent</text>
+            <text x="140" y="152" text-anchor="middle" class="mono" font-size="9" letter-spacing="2" fill="currentColor" opacity="0.6">LOOP</text>
+
+            <!-- Plan (top) -->
+            <circle id="wash-plan" class="node-wash active" cx="140" cy="48" r="14" />
+            <circle class="node-dot" cx="140" cy="48" r="6.5" />
+            <text id="label-plan" x="140" y="27" text-anchor="middle" class="node-label active">plan</text>
+
+            <!-- Act (bottom right) -->
+            <circle id="wash-act" class="node-wash" cx="219.7" cy="186" r="14" />
+            <circle class="node-dot" cx="219.7" cy="186" r="6.5" />
+            <text id="label-act" x="235" y="211" text-anchor="middle" class="node-label">act</text>
+
+            <!-- Observe (bottom left) -->
+            <circle id="wash-observe" class="node-wash" cx="60.3" cy="186" r="14" />
+            <circle class="node-dot" cx="60.3" cy="186" r="6.5" />
+            <text id="label-observe" x="45" y="211" text-anchor="middle" class="node-label">observe</text>
+
+            <!-- Orbiting dot with trail -->
+            <path id="orbitTrail" class="orbit-trail" />
+            <circle id="orbitGlow" class="orbit-glow" cx="140" cy="48" r="9" />
+            <circle id="orbitDot" class="orbit-dot" cx="140" cy="48" r="4.4" />
+
+            <!-- Hand-written figure note -->
+            <g opacity="0.88" filter="url(#inkWobble)">
+              <path d="M 222 28 C 231 27, 236 31, 235 40" fill="none" stroke="var(--accent)" stroke-width="1.25" stroke-linecap="round" />
+              <text x="228" y="23" text-anchor="middle" fill="var(--accent)" font-family="Caveat, cursive" font-size="16" font-weight="700" transform="rotate(6 228 23)">fig. 1</text>
+            </g>
+          </svg>
+        </div>
+      </div>
     </section>
 
-    <footer>
-      <span>© 2026 meiLabs</span>
-      <span>Served from Cloudflare’s edge</span>
-    </footer>
-  </div>
+    <section aria-labelledby="runs-heading">
+      <div class="container">
+        <div class="section-divider">
+          <h2 id="runs-heading" class="section-label mono">WHAT RUNS HERE</h2>
+          <div class="section-line" aria-hidden="true"></div>
+          <span class="section-hint mono" aria-hidden="true">SELECT BAY TO INSPECT SPEC</span>
+        </div>
+
+        <ul class="ledger-grid">
+          <li class="ledger-card" data-bay="experiments">
+            <div>
+              <div class="card-top-meta">
+                <span class="card-num mono">01</span>
+                <span class="card-tag mono">BAY // COURSEWORK</span>
+              </div>
+              <h3 class="card-title"><button type="button" class="card-open" aria-haspopup="dialog">Experiments</button></h3>
+              <p class="card-desc">
+                Projects from my agentic engineering coursework, each on its own subdomain like
+                <span class="subdomain-pill mono">project.meilabs.dev</span>.
+              </p>
+            </div>
+            <div class="card-footer mono" aria-hidden="true">
+              <span>ROUTE: *.meilabs.dev</span>
+              <span class="card-cta">Inspect spec &rarr;</span>
+            </div>
+          </li>
+
+          <li class="ledger-card" data-bay="prototypes">
+            <div>
+              <div class="card-top-meta">
+                <span class="card-num mono">02</span>
+                <span class="card-tag mono">BAY // SANDBOX</span>
+              </div>
+              <h3 class="card-title"><button type="button" class="card-open" aria-haspopup="dialog">Prototypes</button></h3>
+              <p class="card-desc">
+                Quick builds to check whether an idea holds up before it earns a real home.
+              </p>
+            </div>
+            <div class="card-footer mono" aria-hidden="true">
+              <span>TTL: EPHEMERAL</span>
+              <span class="card-cta">Inspect spec &rarr;</span>
+            </div>
+          </li>
+
+          <li class="ledger-card" data-bay="next">
+            <div>
+              <div class="card-top-meta">
+                <span class="card-num mono">03</span>
+                <span class="card-tag mono">BAY // OPEN SLOT</span>
+              </div>
+              <h3 class="card-title"><button type="button" class="card-open" aria-haspopup="dialog">Whatever&rsquo;s next</button></h3>
+              <p class="card-desc">
+                It started with AI agents. It probably won&rsquo;t stay there.
+              </p>
+            </div>
+            <div class="card-footer mono" aria-hidden="true">
+              <span>SCOPE: UNBOUNDED</span>
+              <span class="card-cta">Inspect spec &rarr;</span>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner mono">
+      <span>&copy; 2026 meiLabs</span>
+      <span>Served from Cloudflare&rsquo;s edge</span>
+    </div>
+  </footer>
+
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="drawerPanel" class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" tabindex="-1">
+    <div>
+      <div class="drawer-head">
+        <span id="drawerIndex" class="drawer-index mono">SPEC SHEET // 01</span>
+        <button type="button" id="drawerClose" class="drawer-close mono">ESC / CLOSE</button>
+      </div>
+      <h2 id="drawerTitle" class="drawer-title">Experiments</h2>
+      <p id="drawerSummary" class="drawer-summary"></p>
+      <div id="drawerSpecs"></div>
+    </div>
+    <div class="drawer-foot mono">meilabs.dev &middot; bench architecture</div>
+  </aside>
+
+  <script>
+    const root = document.documentElement;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    // ---- Theme: System (default) / Light / Dark ----
+    const themeToggle = document.getElementById('themeToggle');
+    const themeMenu = document.getElementById('themeMenu');
+    const themeOptions = [...themeMenu.querySelectorAll('.theme-option')];
+
+    function currentMode() {
+      const t = root.getAttribute('data-theme');
+      return t === 'light' || t === 'dark' ? t : 'system';
+    }
+
+    function applyMode(mode) {
+      if (mode === 'system') root.removeAttribute('data-theme');
+      else root.setAttribute('data-theme', mode);
+      try {
+        if (mode === 'system') localStorage.removeItem('meilabs-theme');
+        else localStorage.setItem('meilabs-theme', mode);
+      } catch (e) {}
+      syncThemeUI();
+    }
+
+    function syncThemeUI() {
+      const mode = currentMode();
+      themeToggle.dataset.mode = mode;
+      themeToggle.setAttribute('aria-label', 'Colour theme: ' + mode);
+      themeOptions.forEach((o) => o.setAttribute('aria-checked', String(o.dataset.mode === mode)));
+    }
+
+    function openThemeMenu() {
+      themeMenu.hidden = false;
+      themeToggle.setAttribute('aria-expanded', 'true');
+      (themeOptions.find((o) => o.getAttribute('aria-checked') === 'true') || themeOptions[0]).focus();
+    }
+
+    function closeThemeMenu(returnFocus) {
+      if (themeMenu.hidden) return;
+      themeMenu.hidden = true;
+      themeToggle.setAttribute('aria-expanded', 'false');
+      if (returnFocus) themeToggle.focus();
+    }
+
+    themeToggle.addEventListener('click', () => {
+      themeMenu.hidden ? openThemeMenu() : closeThemeMenu(false);
+    });
+
+    themeOptions.forEach((o, i) => {
+      o.addEventListener('click', () => { applyMode(o.dataset.mode); closeThemeMenu(true); });
+      o.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); themeOptions[(i + 1) % themeOptions.length].focus(); }
+        if (e.key === 'ArrowUp') { e.preventDefault(); themeOptions[(i - 1 + themeOptions.length) % themeOptions.length].focus(); }
+        if (e.key === 'Escape') { e.preventDefault(); closeThemeMenu(true); }
+        if (e.key === 'Tab') closeThemeMenu(false);
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.theme-picker')) closeThemeMenu(false);
+    });
+
+    syncThemeUI();
+
+    // ---- Pronunciation: the browser says "my labs" ----
+    const pronounceBtn = document.getElementById('pronounceBtn');
+    const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
+    let warmedUp = false;
+
+    function pickVoice() {
+      const voices = synth.getVoices();
+      return voices.find((v) => /^en[-_]US/i.test(v.lang) && v.localService)
+        || voices.find((v) => /^en/i.test(v.lang))
+        || null;
+    }
+
+    // Voices load asynchronously; ask for them early so the first click has one ready
+    if (synth) {
+      synth.getVoices();
+      synth.addEventListener('voiceschanged', () => synth.getVoices());
+    }
+
+    pronounceBtn.addEventListener('click', () => {
+      const stop = () => pronounceBtn.classList.remove('speaking');
+      pronounceBtn.classList.add('speaking');
+      if (!synth) { setTimeout(stop, 700); return; }
+      synth.cancel();
+
+      const voice = pickVoice();
+      const say = (text, volume) => {
+        const u = new SpeechSynthesisUtterance(text);
+        if (voice) u.voice = voice;
+        u.lang = voice ? voice.lang : 'en-US';
+        u.rate = 0.9;
+        u.volume = volume;
+        return u;
+      };
+
+      // The speech engine clips the start of its very first phrase while the audio
+      // wakes up, which swallowed "my". Lead with a silent phrase the first time.
+      if (!warmedUp) {
+        synth.speak(say('my', 0));
+        warmedUp = true;
+      }
+      const u = say('my labs', 1);
+      u.onend = stop;
+      u.onerror = stop;
+      synth.speak(u);
+      setTimeout(stop, 4000); // safety net if onend never fires
+    });
+
+    // ---- Agent loop orbit (R = 92 around 140,140) ----
+    const orbitDot = document.getElementById('orbitDot');
+    const orbitGlow = document.getElementById('orbitGlow');
+    const orbitTrail = document.getElementById('orbitTrail');
+    const nodes = {
+      plan: [document.getElementById('wash-plan'), document.getElementById('label-plan')],
+      act: [document.getElementById('wash-act'), document.getElementById('label-act')],
+      observe: [document.getElementById('wash-observe'), document.getElementById('label-observe')]
+    };
+
+    const CX = 140, CY = 140, R = 92, PERIOD_MS = 9600;
+
+    function polar(angleDeg) {
+      const rad = ((angleDeg - 90) * Math.PI) / 180;
+      return { x: CX + R * Math.cos(rad), y: CY + R * Math.sin(rad) };
+    }
+
+    function arc(startAngle, endAngle) {
+      const s = polar(startAngle), e = polar(endAngle);
+      const sweep = ((endAngle - startAngle) + 360) % 360;
+      return `M ${s.x.toFixed(2)} ${s.y.toFixed(2)} A ${R} ${R} 0 ${sweep > 180 ? 1 : 0} 1 ${e.x.toFixed(2)} ${e.y.toFixed(2)}`;
+    }
+
+    function drawAt(angle) {
+      const p = polar(angle);
+      orbitDot.setAttribute('cx', p.x.toFixed(2));
+      orbitDot.setAttribute('cy', p.y.toFixed(2));
+      orbitGlow.setAttribute('cx', p.x.toFixed(2));
+      orbitGlow.setAttribute('cy', p.y.toFixed(2));
+      orbitTrail.setAttribute('d', arc(angle - 44, angle));
+      const active = angle >= 330 || angle < 60 ? 'plan' : angle < 180 ? 'act' : 'observe';
+      for (const [name, els] of Object.entries(nodes)) {
+        els.forEach((el) => el.classList.toggle('active', name === active));
+      }
+    }
+
+    let rafId = null, startTime = null;
+    function tick(ts) {
+      if (startTime === null) startTime = ts;
+      drawAt((((ts - startTime) % PERIOD_MS) / PERIOD_MS) * 360);
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function setMotion() {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = null;
+      startTime = null;
+      if (reduceMotion.matches) drawAt(20); // still frame: dot just past "plan"
+      else rafId = requestAnimationFrame(tick);
+    }
+
+    reduceMotion.addEventListener('change', setMotion);
+    setMotion();
+
+    // ---- Spec drawer ----
+    const baySpecs = {
+      experiments: {
+        index: 'SPEC SHEET // 01',
+        title: 'Experiments',
+        summary: 'Projects from my agentic engineering coursework, each on its own subdomain like project.meilabs.dev.',
+        rows: [
+          ['Address', '*.meilabs.dev'],
+          ['Hosted on', 'Cloudflare Workers'],
+          ['Status', 'Setting up the bench']
+        ]
+      },
+      prototypes: {
+        index: 'SPEC SHEET // 02',
+        title: 'Prototypes',
+        summary: 'Quick builds to check whether an idea holds up before it earns a real home.',
+        rows: [
+          ['Lifespan', 'Short'],
+          ['Status', 'Setting up the bench']
+        ]
+      },
+      next: {
+        index: 'SPEC SHEET // 03',
+        title: 'Whatever’s next',
+        summary: 'It started with AI agents. It probably won’t stay there.',
+        rows: [
+          ['Scope', 'Open'],
+          ['Status', 'Open slot']
+        ]
+      }
+    };
+
+    const drawerBackdrop = document.getElementById('drawerBackdrop');
+    const drawerPanel = document.getElementById('drawerPanel');
+    const drawerClose = document.getElementById('drawerClose');
+    const mainEl = document.getElementById('main');
+    const pageChrome = [document.querySelector('.masthead'), mainEl, document.querySelector('.site-footer')];
+    let lastOpener = null;
+
+    function renderSpecs(rows) {
+      const box = document.getElementById('drawerSpecs');
+      box.replaceChildren(...rows.map(([k, v]) => {
+        const row = document.createElement('div');
+        row.className = 'spec-row';
+        const key = document.createElement('span');
+        key.className = 'spec-key mono';
+        key.textContent = k;
+        const val = document.createElement('span');
+        val.className = 'spec-val mono';
+        val.textContent = v;
+        row.append(key, val);
+        return row;
+      }));
+    }
+
+    function openDrawer(bayKey, opener) {
+      const data = baySpecs[bayKey];
+      if (!data) return;
+      lastOpener = opener || null;
+      document.getElementById('drawerIndex').textContent = data.index;
+      document.getElementById('drawerTitle').textContent = data.title;
+      document.getElementById('drawerSummary').textContent = data.summary;
+      renderSpecs(data.rows);
+      drawerBackdrop.classList.add('open');
+      drawerPanel.classList.add('open');
+      pageChrome.forEach((el) => el.setAttribute('inert', ''));
+      drawerClose.focus();
+    }
+
+    function closeDrawer() {
+      if (!drawerPanel.classList.contains('open')) return;
+      drawerBackdrop.classList.remove('open');
+      drawerPanel.classList.remove('open');
+      pageChrome.forEach((el) => el.removeAttribute('inert'));
+      if (lastOpener) lastOpener.focus();
+    }
+
+    document.querySelectorAll('.ledger-card').forEach((card) => {
+      const btn = card.querySelector('.card-open');
+      btn.addEventListener('click', () => openDrawer(card.dataset.bay, btn));
+    });
+
+    // Keep Tab inside the open drawer
+    drawerPanel.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return;
+      const focusables = [...drawerPanel.querySelectorAll('button, [href], [tabindex]:not([tabindex="-1"])')];
+      if (!focusables.length) return;
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+
+    drawerBackdrop.addEventListener('click', closeDrawer);
+    drawerClose.addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { closeDrawer(); closeThemeMenu(true); }
+    });
+  </script>
 </body>
 </html>
