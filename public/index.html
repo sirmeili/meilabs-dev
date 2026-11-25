@@ -149,8 +149,27 @@
     }
 
     @media (max-width: 760px) {
-      .hero, .uses { grid-template-columns: 1fr; }
-      .loop { justify-self: start; max-width: 280px; }
+      .uses { grid-template-columns: 1fr; }
+
+      /* Phone: compact loop sits beside the wordmark */
+      .hero {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "say say" "title loop" "lede lede";
+        column-gap: 12px; row-gap: 0;
+      }
+      .hero > .intro { display: contents; }
+      .say { grid-area: say; }
+      h1 { grid-area: title; }
+      .lede { grid-area: lede; }
+      .loop { grid-area: loop; width: min(116px, 30vw); max-width: none; justify-self: end; align-self: center; }
+      .loop .center { display: none; }
+      .loop .lbl { font-size: 30px; }
+      .loop .lbl-b { transform: translateY(16px); }
+      .loop .ring { stroke-width: 3; stroke-dasharray: 6 12; }
+      .loop .arc { stroke-width: 4; }
+      .loop .node { stroke-width: 4; r: 12px; }
+      .loop .core { r: 34px; }
+      .loop .runner { r: 10px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .status i { animation: none; }
@@ -172,7 +191,7 @@
     </header>
 
     <main class="hero">
-      <div>
+      <div class="intro">
         <div class="say"><span>meilabs.dev</span><span>/<b>maɪ</b> læbz/</span><span>“my labs”</span></div>
         <h1>mei<span class="labs">labs</span></h1>
         <p class="lede">A test bench for <strong>agentic engineering</strong>. This is where I build, break and ship the projects from my learning path, and whatever comes after.</p>
@@ -183,16 +202,16 @@
           <circle class="ring" cx="160" cy="160" r="110"/>
           <path class="arc" d="M160 50 A110 110 0 0 1 255.3 215"/>
           <circle class="core" cx="160" cy="160" r="46"/>
-          <text x="160" y="157" text-anchor="middle">agent</text>
-          <text x="160" y="174" text-anchor="middle" class="sub">loop</text>
+          <text x="160" y="157" text-anchor="middle" class="center">agent</text>
+          <text x="160" y="174" text-anchor="middle" class="center sub">loop</text>
 
           <circle class="node" cx="160" cy="50" r="9"/>
           <circle class="node" cx="255.3" cy="215" r="9"/>
           <circle class="node" cx="64.7" cy="215" r="9"/>
 
-          <text x="160" y="26" text-anchor="middle">plan</text>
-          <text x="262" y="246" text-anchor="middle">act</text>
-          <text x="58" y="246" text-anchor="middle">observe</text>
+          <text x="160" y="26" text-anchor="middle" class="lbl">plan</text>
+          <text x="262" y="246" text-anchor="middle" class="lbl lbl-b">act</text>
+          <text x="58" y="246" text-anchor="middle" class="lbl lbl-b">observe</text>
 
           <circle class="runner" r="5">
             <animateMotion dur="9s" repeatCount="indefinite" path="M160 50 A110 110 0 1 1 159.99 50"/>
