@@ -1,0 +1,79 @@
+# meilabs.dev
+
+The vocabulary of meilabs.dev, the owner's public record of what they build and learn. Each Track's topic terms live in that Track's own teach workspace, not here.
+
+## Site
+
+**Owner**:
+The one person whose work and learning meilabs.dev records.
+_Avoid_: Author, admin, user
+
+**Visitor**:
+Anyone reading meilabs.dev. A Visitor can file Suggestions.
+_Avoid_: User, reader
+
+**meilabs.dev**:
+The umbrella site, made up of three Sections.
+_Avoid_: agenticJourney, the journal
+
+**Section**:
+One of the site's top-level parts: Projects, Prototypes or Learning.
+
+**Project**:
+Something the owner builds to be used, usually in its own repo, with a detail page on meilabs.dev.
+
+**Prototype**:
+A quick build that tests an idea, possibly in its own repo. It stays a Prototype even if the idea grows into a Project; the two are separate items that link to each other.
+_Avoid_: Experiment, spike
+
+**meilabs file**:
+The small file a Project or Prototype repo carries to describe itself to meilabs.dev.
+_Avoid_: Manifest, project file
+
+**Entry**:
+A dated post about anything on the site, in the owner's own words. It may start as an AI draft, but once the owner approves it, it is never rewritten.
+_Avoid_: Post, blog post, journal entry
+
+**Course**:
+An outside learning resource the owner works through and tracks, such as a course, book or video series. It may link to one or more Tracks.
+_Avoid_: Resource, class
+
+## Learning
+
+**Learning**:
+The Section that holds the Tracks.
+_Avoid_: Lessons (as a section name)
+
+**Track**:
+One topic the owner is learning, run as its own teach workspace (for example agentic engineering).
+_Avoid_: Course, subject
+
+**Mission**:
+Why the owner is learning a Track, and what success looks like.
+_Avoid_: Goal, objective
+
+**Area**:
+A sub-topic within one Track. Every Lesson and Learning record belongs to at most one Area.
+_Avoid_: Topic, category
+
+**Lesson**:
+A self-contained HTML tutorial that teach writes for a Track, labelled as written by the AI tutor.
+_Avoid_: Tutorial
+
+**Learning record**:
+A short note of something the owner learned or established in a Track, shown as "What I've learned".
+_Avoid_: Lesson, takeaway, insight
+
+## Suggestions
+
+**Suggestion**:
+A GitHub issue proposing something to learn or try, filed by a visitor or by the Advisor.
+
+**Next up**:
+A Suggestion the owner has accepted.
+
+**Advisor**:
+The agent that compares the owner's Areas and Learning records against the Landscape and files Suggestions.
+
+**Landscape**:
+The owner's curated map of a field, which the Advisor compares against.
