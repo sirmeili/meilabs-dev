@@ -111,4 +111,8 @@ An issue filed as a Suggestion that isn't one. It is never shown.
 The agent that compares the owner's Areas and Learning records against the Landscape and files Suggestions.
 
 **Landscape**:
-The owner's curated map of a field, which the Advisor compares against.
+The owner's curated map of a field, which the Advisor compares against. Each Track has at most one.
+
+**Region**:
+One part of the field in a Landscape, with its sources and what beginner and working practice look like. A Region becomes an Area, under the same name, once the owner starts learning it.
+_Avoid_: Area (for a Landscape entry), topic
