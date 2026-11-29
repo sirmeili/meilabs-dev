@@ -71,10 +71,24 @@ _Avoid_: Lesson, takeaway, insight
 ## Suggestions
 
 **Suggestion**:
-A GitHub issue proposing something to learn or try, filed by a visitor or by the Advisor.
+A GitHub issue proposing something to learn or try (an Area, a Course, a skill or a plugin) or a Prototype to build, filed by a Visitor or by the Advisor. It appears on the site only after the owner triages it.
+_Avoid_: Request, idea
+
+**Untriaged**:
+A Suggestion the owner hasn't decided on yet. It isn't shown on the site.
 
 **Next up**:
-A Suggestion the owner has accepted.
+A Suggestion the owner has accepted and plans to act on.
+
+**Done**:
+A Suggestion that became something on the site, such as an Entry, Area or Prototype, and links to it.
+
+**Declined**:
+A Suggestion the owner turned down, shown with their reason. It can be reopened later.
+_Avoid_: Rejected
+
+**Spam**:
+An issue filed as a Suggestion that isn't one. It is never shown.
 
 **Advisor**:
 The agent that compares the owner's Areas and Learning records against the Landscape and files Suggestions.
