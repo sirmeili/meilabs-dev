@@ -13,11 +13,11 @@ Anyone reading meilabs.dev. A Visitor can file Suggestions.
 _Avoid_: User, reader
 
 **meilabs.dev**:
-The umbrella site, made up of three Sections.
+The umbrella site, made up of four Sections.
 _Avoid_: agenticJourney, the journal
 
 **Section**:
-One of the site's top-level parts: Projects, Prototypes or Learning.
+One of the site's top-level parts: Projects, Prototypes, Learning or Skills.
 
 **Project**:
 Something the owner builds to be used, usually in its own repo, with a detail page on meilabs.dev.
