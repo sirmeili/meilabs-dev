@@ -34,6 +34,10 @@ _Avoid_: Manifest, project file
 A dated post about anything on the site, in the owner's own words. It may start as an AI draft, but once the owner approves it, it is never rewritten.
 _Avoid_: Post, blog post, journal entry
 
+**Source**:
+Something an Entry is based on, such as a commit, issue, Learning record, Course or link. Shown on the Entry as "Based on".
+_Avoid_: Citation, reference
+
 **Course**:
 An outside learning resource the owner works through and tracks, such as a course, book or video series. It may link to one or more Tracks.
 _Avoid_: Resource, class
