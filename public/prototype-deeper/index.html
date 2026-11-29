@@ -879,6 +879,37 @@
     #protoBar .tagp { background: #E13C24; color: #fff; padding: 5px 8px; border-radius: 999px; font-size: 10px; letter-spacing: .08em; }
     .site-footer { padding-bottom: 90px; }
 
+    /* ---------- Round 2 ---------- */
+    /* Content sits on cards, like the bays, so it reads over the grid paper */
+    .rows, .recs, .area-acc, .spec, .entry-body, .mission, .sources { background: var(--bg-card); border: 1px solid var(--border-hairline); }
+    .row, .rec { padding-left: 16px; padding-right: 16px; }
+    .row:last-child, .rec:last-child { border-bottom: 0; }
+    .area-acc summary, .area-acc .inner { padding-left: 16px; padding-right: 16px; }
+    .spec { padding: 4px 16px; } .spec .spec-row:last-child { border-bottom: 0; }
+    .entry-body, .sources { padding: 18px 20px; }
+    .mission { border-left: 3px solid var(--accent); padding: 12px 16px; }
+    .month { padding-left: 0; }
+    .crumbs { padding: 8px 12px; margin-top: 16px; background: var(--bg-card); border: 1px solid var(--border-hairline); display: inline-flex; }
+    .page-lead { background: color-mix(in srgb, var(--bg-page) 88%, transparent); }
+
+    /* Pop-out site menu from the brand icon: flask at rest, hamburger on hover/focus/open */
+    .nav-toggle { cursor: pointer; padding: 0; }
+    .nav-toggle .ico-hb { display: none; }
+    .nav-toggle:hover .ico-hb, .nav-toggle:focus-visible .ico-hb, .nav-toggle[aria-expanded="true"] .ico-hb { display: block; }
+    .nav-toggle:hover .ico-flask, .nav-toggle:focus-visible .ico-flask, .nav-toggle[aria-expanded="true"] .ico-flask { display: none; }
+    .nav-toggle:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    #navBackdrop { position: fixed; inset: 0; background: rgba(15,17,21,.35); backdrop-filter: blur(2px); opacity: 0; pointer-events: none; transition: opacity .22s ease; z-index: 40; }
+    #navBackdrop.open { opacity: 1; pointer-events: auto; }
+    #navPanel { position: fixed; top: 0; left: 0; bottom: 0; width: 100%; max-width: 320px; background: var(--bg-card); border-right: 1px solid var(--border-hairline); box-shadow: 12px 0 40px rgba(0,0,0,.18);
+      padding: calc(22px + env(safe-area-inset-top, 0px)) 22px 22px max(22px, env(safe-area-inset-left, 0px)); overflow-y: auto; transform: translateX(-100%); visibility: hidden;
+      transition: transform .26s cubic-bezier(.22,1,.36,1), visibility 0s linear .26s; z-index: 50; }
+    #navPanel.open { transform: none; visibility: visible; transition: transform .26s cubic-bezier(.22,1,.36,1), visibility 0s; }
+    #navPanel .np-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; color: var(--accent); font-weight: 600; }
+    #navPanel ul { list-style: none; }
+    #navPanel .rail-tree { font-size: 13px; }
+    #navPanel .rail-tree a.home { font-weight: 600; color: var(--text-primary); text-transform: uppercase; letter-spacing: .08em; font-size: 11px; }
+
   </style>
 </head>
 <body>
@@ -886,16 +917,17 @@
   <header class="masthead">
     <div class="container masthead-inner">
       <div class="brand-group">
-        <a href="#home" aria-label="meilabs home"><span class="brand-mark" aria-hidden="true">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <button type="button" id="navToggle" class="brand-mark nav-toggle" aria-label="Open site menu" aria-expanded="false" aria-controls="navPanel">
+          <svg class="ico-hb" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <svg class="ico-flask" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M10 2v7.31" />
             <path d="M14 9.3V1.99" />
             <path d="M8.5 2h7" />
             <path d="M14 9.3a6.5 6.5 0 1 1-4 0" />
             <path d="M5.52 16h12.96" />
           </svg>
-        </span>
-        <span class="brand-name">meiLabs</span></a>
+        </button>
+        <a href="#home" aria-label="meilabs home"><span class="brand-name">meiLabs</span></a>
         <span class="spec-tag mono">SPEC // 01-A</span>
       </div>
 
@@ -938,6 +970,8 @@
       </div>
     </div>
   </header>
+  <div id="navBackdrop"></div>
+  <nav id="navPanel" aria-label="Site menu" tabindex="-1"><div class="np-head mono"><span>INDEX // ALL PAGES</span><button type="button" id="navClose" class="drawer-close mono">ESC / CLOSE</button></div><ul class="rail-tree mono" id="navTree"></ul></nav>
   <div id="chrome"></div>
   <main id="main"></main>
   <footer class="site-footer">
@@ -1500,7 +1534,7 @@
     }
 
     function render() {
-      const r = route(); if (!r) return;
+      const r = route(); if (!r) return; route.last = r;
       document.body.dataset.nav = NAV; document.body.dataset.fail = FAIL;
       const main = $('#main'), chrome = $('#chrome');
       chrome.innerHTML = NAV === 'C' ? `<div class="tabbar"><div class="container tabbar-inner mono">${[['', 'Home'], ...SECTIONS.map((s) => [s.id, s.name])].map(([id, n]) => `<a href="#${id || 'home'}" class="${(r.sec || '') === id ? 'on' : ''}">${n}</a>`).join('')}</div></div>` : '';
@@ -1578,6 +1612,29 @@
       if (e.key === 'f' || e.key === 'F') setVariant(NAV, cyc(FAILS, FAIL, 1));
       if (e.key === 'Escape') closeDrawer();
     });
+
+    // ---------- pop-out site menu (brand icon) ----------
+    const navPanel = $('#navPanel'), navBackdrop = $('#navBackdrop'), navToggle = $('#navToggle');
+    function navTree() {
+      const r = route.last || {};
+      return `<li class="lvl1"><a href="#home" class="home">Home</a></li>` + SECTIONS.map((s) => {
+        let kids = '';
+        if (s.id === 'learning') kids = `<ul class="lvl2">${D.tracks.map((t) => `<li><a href="#track-${t.id}">${esc(t.name)}</a>${t.areas.length ? `<ul class="lvl3">${t.areas.map((a) => `<li><a href="#area-${t.id}--${a.id}" class="${r.area === a.id ? 'on' : ''}">${esc(a.name)}</a></li>`).join('')}</ul>` : ''}</li>`).join('')}<li><a href="#learning">Courses</a></li></ul>`;
+        if (s.id === 'projects') kids = `<ul class="lvl2">${D.projects.map((p) => `<li><a href="#project-${p.id}">${esc(p.name)}</a></li>`).join('')}</ul>`;
+        if (s.id === 'prototypes') kids = `<ul class="lvl2">${D.prototypes.map((p) => `<li><a href="#prototype-${p.id}">${esc(p.name)}</a></li>`).join('')}</ul>`;
+        return `<li class="lvl1"><a href="#${s.id}">${s.name}</a>${kids}</li>`;
+      }).join('') + `<li class="lvl1"><a href="#suggestions">Whatever\u2019s next</a></li>`;
+    }
+    function openNav() {
+      $('#navTree').innerHTML = navTree();
+      $('#navTree').querySelectorAll('a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === (location.hash || '#home')));
+      navPanel.classList.add('open'); navBackdrop.classList.add('open'); navToggle.setAttribute('aria-expanded', 'true'); $('#navClose').focus();
+    }
+    function closeNav() { if (!navPanel.classList.contains('open')) return; navPanel.classList.remove('open'); navBackdrop.classList.remove('open'); navToggle.setAttribute('aria-expanded', 'false'); navToggle.focus(); }
+    navToggle.addEventListener('click', () => navPanel.classList.contains('open') ? closeNav() : openNav());
+    navBackdrop.addEventListener('click', closeNav); $('#navClose').addEventListener('click', closeNav);
+    navPanel.addEventListener('click', (e) => { if (e.target.closest('a')) closeNav(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeNav(); });
     window.addEventListener('hashchange', () => { closeDrawer(); render(); });
     render();
 
