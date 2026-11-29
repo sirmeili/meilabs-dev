@@ -35,12 +35,29 @@ A dated post about anything on the site, in the owner's own words. It may start 
 _Avoid_: Post, blog post, journal entry
 
 **Source**:
-Something an Entry is based on, such as a commit, issue, Learning record, Course or link. Shown on the Entry as "Based on".
+Something an Entry is based on, such as a commit, issue, Learning record, Course, Skill or link. Shown on the Entry as "Based on".
 _Avoid_: Citation, reference
 
 **Course**:
 An outside learning resource the owner works through and tracks, such as a course, book or video series. It may link to one or more Tracks.
 _Avoid_: Resource, class
+
+## Skills
+
+**Skills**:
+The Section that holds the Skills, a core part of how the owner works rather than just something they built.
+
+**Skill**:
+A packaged workflow an agent can follow, grounded in work the owner actually did. Every Skill has a home: the repo it lives in.
+_Avoid_: Plugin, command, prompt
+
+**Installable**:
+A Skill whose home is meiskills, the owner's shared catalog. Its page shows how to install it.
+_Avoid_: Shared skill, published skill
+
+**Repo skill**:
+A Skill whose home is the one repo it serves. It's shown as an example of how it was used there, not offered for install.
+_Avoid_: Project skill, local skill
 
 ## Learning
 
