@@ -13,11 +13,11 @@ Anyone reading meilabs.dev. A Visitor can file Suggestions.
 _Avoid_: User, reader
 
 **meilabs.dev**:
-The umbrella site, made up of three Sections.
+The umbrella site, made up of four Sections.
 _Avoid_: agenticJourney, the journal
 
 **Section**:
-One of the site's top-level parts: Projects, Prototypes or Learning.
+One of the site's top-level parts: Projects, Prototypes, Learning or Skills.
 
 **Project**:
 Something the owner builds to be used, usually in its own repo, with a detail page on meilabs.dev.
@@ -34,9 +34,34 @@ _Avoid_: Manifest, project file
 A dated post about anything on the site, in the owner's own words. It may start as an AI draft, but once the owner approves it, it is never rewritten.
 _Avoid_: Post, blog post, journal entry
 
+**Source**:
+Something an Entry is based on, such as a commit, issue, Learning record, Course, Skill or link. Shown on the Entry as "Based on".
+_Avoid_: Citation, reference
+
+**Thread**:
+A group of related Sources that tell one story, such as a feature built, an approach dropped or a tool adopted. /journal proposes Entries one Thread at a time, and a Thread may become one Entry, several, or none. Threads aren't shown on the site; Visitors see only the Entries.
+_Avoid_: Story, topic
+
 **Course**:
 An outside learning resource the owner works through and tracks, such as a course, book or video series. It may link to one or more Tracks.
 _Avoid_: Resource, class
+
+## Skills
+
+**Skills**:
+The Section that holds the Skills, a core part of how the owner works rather than just something they built.
+
+**Skill**:
+A packaged workflow an agent can follow, grounded in work the owner actually did. Every Skill has a home: the repo it lives in.
+_Avoid_: Plugin, command, prompt
+
+**Installable**:
+A Skill whose home is meiskills, the owner's shared catalog. Its page shows how to install it.
+_Avoid_: Shared skill, published skill
+
+**Repo skill**:
+A Skill whose home is the one repo it serves. It's shown as an example of how it was used there, not offered for install.
+_Avoid_: Project skill, local skill
 
 ## Learning
 
@@ -67,13 +92,31 @@ _Avoid_: Lesson, takeaway, insight
 ## Suggestions
 
 **Suggestion**:
-A GitHub issue proposing something to learn or try, filed by a visitor or by the Advisor.
+A GitHub issue proposing something to learn or try (an Area, a Course, a skill or a plugin) or a Prototype to build, filed by a Visitor or by the Advisor. It appears on the site only after the owner triages it.
+_Avoid_: Request, idea
+
+**Untriaged**:
+A Suggestion the owner hasn't decided on yet. It isn't shown on the site.
 
 **Next up**:
-A Suggestion the owner has accepted.
+A Suggestion the owner has accepted and plans to act on.
+
+**Done**:
+A Suggestion that became something on the site, such as an Entry, Area or Prototype, and links to it.
+
+**Declined**:
+A Suggestion the owner turned down, shown with their reason. It can be reopened later.
+_Avoid_: Rejected
+
+**Spam**:
+An issue filed as a Suggestion that isn't one. It is never shown.
 
 **Advisor**:
 The agent that compares the owner's Areas and Learning records against the Landscape and files Suggestions.
 
 **Landscape**:
-The owner's curated map of a field, which the Advisor compares against.
+The owner's curated map of a field, which the Advisor compares against. Each Track has at most one.
+
+**Region**:
+One part of the field in a Landscape, with its sources and what beginner and working practice look like. A Region becomes an Area, under the same name, once the owner starts learning it.
+_Avoid_: Area (for a Landscape entry), topic
