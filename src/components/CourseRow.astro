@@ -1,0 +1,31 @@
+---
+// One Course in a ledger list (the Courses page, and later the Learning,
+// Track and Area pages): when it started, title, kind and provider, its
+// Tracks, and its status, or the "Abandoned" stamp with what it taught me.
+import { courseHref, type CourseRecord } from '../courses/collection.ts';
+import { courseFailureStamp, courseLabel, courseSummary } from '../courses/model.ts';
+import { formatDay } from '../entries/model.ts';
+import { statusTone } from '../nav/drawer.ts';
+import Stamp from './Stamp.astro';
+import '../styles/ledger.css';
+import '../styles/courses.css';
+
+interface Props {
+  course: CourseRecord;
+}
+
+const { course } = Astro.props;
+const { title, status, started, tracks, taught } = course.data;
+const stamp = courseFailureStamp(status);
+const label = courseLabel(status);
+---
+<li class="row" data-status={status}>
+  <span class="when mono">{started ? formatDay(started) : ''}</span>
+  <div class="what">
+    <a class="ttl" href={courseHref(course.id)}>{title}</a>
+    <div class="sub">{courseSummary(course.data)}</div>
+    {tracks.length > 0 && <div class="attach mono">{tracks.join(' · ')}</div>}
+    {stamp && taught && <div class="taught"><b>What it taught me:</b> {taught}</div>}
+  </div>
+  {stamp ? <Stamp label={stamp} class="kind" /> : <span class:list={['tag', 'mono', 'kind', statusTone(label)]}>{label}</span>}
+</li>

@@ -5,7 +5,7 @@
 // a Repo skill (a folder in some repo, opted in by that repo's meilabs.yaml,
 // ticket #35). Everything else about a Skill is the same for both.
 import { parse as parseYaml } from 'yaml';
-import { aboutLink, type AboutLink, type AboutType } from '../entries/model.ts';
+import { aboutLink, type AboutLink, type AboutType, type RefTitles } from '../entries/model.ts';
 
 /** The meiskills marketplace: the home of every Installable Skill. */
 export const MEISKILLS_REPO = 'sirmeili/meiskills';
@@ -172,8 +172,8 @@ export function folderUrl(skill: Pick<Skill, 'home' | 'folder'>): string | undef
 }
 
 /** "Came from" refs as links (same addresses and labels as an Entry's `about:`). */
-export function cameFromLinks(refs: readonly CameFromRef[]): AboutLink[] {
-  return refs.map((ref) => aboutLink(ref));
+export function cameFromLinks(refs: readonly CameFromRef[], titles?: RefTitles): AboutLink[] {
+  return refs.map((ref) => aboutLink(ref, titles));
 }
 
 /** A commit's first line. */

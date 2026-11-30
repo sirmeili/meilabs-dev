@@ -1,0 +1,9 @@
+/* Course pages: the details table (a card of .spec-row rows, from the
+   deeper-pages prototype's .spec) and the verdict card. Rows, stamps and the
+   failure banner come from ledger.css. */
+.spec { max-width: 520px; background: var(--bg-card); border: 1px solid var(--border-hairline); padding: 4px 16px; margin-bottom: 22px; }
+.spec .spec-row { padding: 9px 0; }
+.spec .spec-row:last-child { border-bottom: 0; }
+.spec .spec-val a { color: inherit; }
+.course-verdict { font-size: 1.05rem; line-height: 1.7; max-width: 64ch; display: grid; gap: 14px; background: var(--bg-card); border: 1px solid var(--border-hairline); padding: 18px 20px; }
+.row .sub { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
