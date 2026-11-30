@@ -18,7 +18,7 @@ export interface Issue {
   body: string;
   state: 'open' | 'closed';
   /** Why it was closed (or reopened); null while it never was. */
-  stateReason: 'completed' | 'not_planned' | 'reopened' | null;
+  stateReason: 'completed' | 'not_planned' | 'duplicate' | 'reopened' | null;
   labels: string[];
   /** GitHub login of whoever opened it. */
   author: string;

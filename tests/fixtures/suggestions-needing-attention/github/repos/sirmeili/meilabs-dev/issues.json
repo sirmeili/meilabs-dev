@@ -122,5 +122,45 @@
     ],
     "author": "heidi",
     "createdAt": "2026-10-08T10:00:00Z"
+  },
+  {
+    "number": 9,
+    "title": "Suggestion: Already suggested",
+    "body": "### Kind\n\nCourse\n\n### What and why\n\nx\n\n### Links\n\n_No response_\n\n### Credit\n\n- [ ] Show my GitHub username on the site if this is accepted.",
+    "state": "closed",
+    "stateReason": "duplicate",
+    "labels": [
+      "suggestion"
+    ],
+    "author": "dan-dupes",
+    "createdAt": "2026-09-01T10:00:00Z",
+    "closedAt": "2026-10-01T10:00:00Z",
+    "comments": [
+      {
+        "author": "sirmeili",
+        "body": "Reason: Same as an earlier one.",
+        "createdAt": "2026-10-01T10:00:00Z"
+      }
+    ]
+  },
+  {
+    "number": 10,
+    "title": "Suggestion: A duplicate that still became something",
+    "body": "### Kind\n\nCourse\n\n### What and why\n\nx\n\n### Links\n\n_No response_\n\n### Credit\n\n- [ ] Show my GitHub username on the site if this is accepted.",
+    "state": "closed",
+    "stateReason": "duplicate",
+    "labels": [
+      "suggestion"
+    ],
+    "author": "erin-echoes",
+    "createdAt": "2026-09-02T10:00:00Z",
+    "closedAt": "2026-10-02T10:00:00Z",
+    "comments": [
+      {
+        "author": "sirmeili",
+        "body": "Became: https://meilabs.dev/courses/evals-in-practice/",
+        "createdAt": "2026-10-02T10:00:00Z"
+      }
+    ]
   }
 ]

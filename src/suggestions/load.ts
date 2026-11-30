@@ -60,7 +60,7 @@ export async function loadSuggestions({ contentRoot, github }: { contentRoot: st
       warnings.push({ rule: 'suggestion-closing-comment-missing', message: `${where} is closed as completed, but has no closing comment by ${SITE_REPO.owner} starting "Became: <url>"; shown without a link` });
     }
     if (suggestion.state === 'declined' && !suggestion.reason) {
-      warnings.push({ rule: 'suggestion-closing-comment-missing', message: `${where} is closed as not planned, but has no closing comment by ${SITE_REPO.owner} starting "Reason: <text>"; shown without a reason` });
+      warnings.push({ rule: 'suggestion-closing-comment-missing', message: `${where} is closed as ${issue.stateReason === 'duplicate' ? 'a duplicate' : 'not planned'}, but has no closing comment by ${SITE_REPO.owner} starting "Reason: <text>"; shown without a reason` });
     }
 
     for (const kind of labelSlugs(issue.labels, 'kind')) {

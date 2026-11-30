@@ -6,6 +6,7 @@
 //   Next up    open with `next-up`                   shown
 //   Done       closed as completed                   "Became: <url>" from the Owner's closing comment
 //   Declined   closed as not planned                 "Reason: <text>" from the Owner's closing comment
+//              or as a duplicate (unless the Owner's closing comment says "Became:", then Done)
 //   Spam       has `spam`                            never shown
 // Pull requests never reach here (the GitHub source drops them); an issue
 // that also has a `wayfinder:*` label is skipped.
@@ -58,11 +59,13 @@ export function labelSlugs(labels: string[], prefix: string): string[] {
   return labels.filter((l) => l.startsWith(`${prefix}:`)).map((l) => l.slice(prefix.length + 1).trim());
 }
 
-function stateOf(issue: Issue): SuggestionState | null {
+function stateOf(issue: Issue, owner: string): SuggestionState | null {
   const has = (label: string) => issue.labels.includes(label);
   if (has('spam')) return null;
   if (issue.state === 'open') return has('next-up') && !has('needs-triage') ? 'next-up' : null;
-  return issue.stateReason === 'not_planned' ? 'declined' : 'done';
+  if (issue.stateReason === 'not_planned') return 'declined';
+  if (issue.stateReason === 'duplicate') return ownerClosingComment(issue, owner, 'Became:') ? 'done' : 'declined';
+  return 'done';
 }
 
 /** Whether the issue form's Credit box ("Show my GitHub username…") was ticked. */
@@ -95,7 +98,7 @@ export function stripFormPrefix(title: string): string {
 export function toSuggestion(issue: Issue, owner: string): Suggestion | null {
   if (!issue.labels.includes(SUGGESTION_LABEL)) return null;
   if (issue.labels.some((l) => l.startsWith('wayfinder:'))) return null;
-  const state = stateOf(issue);
+  const state = stateOf(issue, owner);
   if (!state) return null;
   const suggestion: Suggestion = {
     number: issue.number,

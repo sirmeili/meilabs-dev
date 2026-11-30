@@ -126,6 +126,21 @@ describe('Suggestions needing the Owner’s attention', () => {
     expect(card?.querySelector('.s-reason')).toBeNull();
   });
 
+  it('shows a Suggestion closed as a duplicate as Declined, not Done, with the Owner’s reason', async () => {
+    const doc = await (await buildFixture(CASE)).page('/suggestions/');
+    const card = group(doc, 'Considered, not now').find((c) => text(c.querySelector('.s-title')) === 'Already suggested');
+
+    expect(titles(group(doc, 'Done'))).not.toContain('Already suggested');
+    expect(text(card?.querySelector('.s-reason'))).toBe('Same as an earlier one.');
+  });
+
+  it('shows a Suggestion closed as a duplicate as Done when the Owner’s closing comment says what it became', async () => {
+    const doc = await (await buildFixture(CASE)).page('/suggestions/');
+    const card = group(doc, 'Done').find((c) => text(c.querySelector('.s-title')) === 'A duplicate that still became something');
+
+    expect(card?.querySelector('a.s-became')?.getAttribute('href')).toBe('https://meilabs.dev/courses/evals-in-practice/');
+  });
+
   it.each([
     ['a kind: slug that isn’t a Kind', 'kind:podcast'],
     ['a track: slug that isn’t a Track', 'track:cooking'],
