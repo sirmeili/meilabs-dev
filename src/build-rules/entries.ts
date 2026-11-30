@@ -10,6 +10,7 @@ import { readLearning } from '../learning/files.ts';
 import { learningRefs } from '../learning/model.ts';
 import type { GitHubSource } from '../github/index.ts';
 import { findSkills } from '../skills/discover.ts';
+import { stubIds } from '../projects/load.ts';
 import type { BuildRule, Finding } from './index.ts';
 
 interface EntryFile {
@@ -32,14 +33,16 @@ async function readEntryFiles(contentRoot: string): Promise<EntryFile[]> {
 
 /**
  * The items a ref can name, by type. Types missing here have no items yet, so
- * any ref to one is broken; the tickets that add Projects and Prototypes fill
- * theirs in. Learning adds `track`, `area` and `record` (Sources only).
+ * any ref to one is broken. Learning adds `track`, `area` and `record` (Sources
+ * only).
  */
 async function knownAboutItems(contentRoot: string, github: GitHubSource): Promise<Record<string, Set<string>>> {
   return {
     course: await courseSlugs(contentRoot),
     ...learningRefs((await readLearning(contentRoot)).tracks),
     skill: new Set((await findSkills(github)).map((s) => s.id)),
+    project: new Set(await stubIds(contentRoot, 'project')),
+    prototype: new Set(await stubIds(contentRoot, 'prototype')),
   };
 }
 

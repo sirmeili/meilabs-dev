@@ -1,0 +1,58 @@
+---
+// A Project page: summary, details table, and its Entries. A failed
+// (abandoned) Project opens with the failure banner.
+import Base from '../../layouts/Base.astro';
+import EntryRow from '../../components/EntryRow.astro';
+import FailureBanner from '../../components/FailureBanner.astro';
+import ItemTrackArea from '../../components/ItemTrackArea.astro';
+import StatusTag from '../../components/StatusTag.astro';
+import { getPublishedEntries } from '../../entries/collection.ts';
+import { formatDay } from '../../entries/model.ts';
+import { sectionCrumbs } from '../../nav/breadcrumbs.ts';
+import { getCatalog } from '../../projects/catalog.ts';
+import { bareUrl, entriesAbout, grewFrom, itemFailureStamp, itemHref, type Project } from '../../projects/model.ts';
+import { sectionByKey } from '../../sections/index.ts';
+import '../../styles/ledger.css';
+import '../../styles/items.css';
+
+export async function getStaticPaths() {
+  const { projects } = await getCatalog();
+  return projects.map((project) => ({ params: { id: project.id }, props: { project } }));
+}
+
+interface Props {
+  project: Project;
+}
+
+const { project } = Astro.props;
+const catalog = await getCatalog();
+const origin = grewFrom(catalog, project);
+const entries = entriesAbout(await getPublishedEntries(), project);
+const stamp = itemFailureStamp(project);
+const section = sectionByKey('projects');
+---
+<Base title={project.name} description={project.summary} crumbs={sectionCrumbs(section, { title: project.name })}>
+  <div class="container">
+    <article class="page">
+      <div class="page-kicker mono"><span class="rule" aria-hidden="true"></span><span>PROJECT</span></div>
+      <h1 class="page-title">{project.name}</h1>
+      <p class="page-lead">{project.summary}</p>
+      {stamp && <FailureBanner label={stamp} why={project.why} taught={project.taught} />}
+      <div class="spec mono">
+        <div class="spec-row"><span class="spec-key">Status</span><span class="spec-val"><StatusTag item={project} /></span></div>
+        {project.started && <div class="spec-row"><span class="spec-key">Started</span><span class="spec-val">{formatDay(project.started)}</span></div>}
+        {project.links.repo && <div class="spec-row"><span class="spec-key">Repo</span><span class="spec-val"><a class="link" href={project.links.repo}>{project.repo}</a></span></div>}
+        {project.links.live && <div class="spec-row"><span class="spec-key">Live at</span><span class="spec-val"><a class="link" href={project.links.live}>{bareUrl(project.links.live)}</a></span></div>}
+        <ItemTrackArea track={project.track} area={project.area} />
+        {origin && <div class="spec-row"><span class="spec-key">Grew from</span><span class="spec-val"><a class="link grew-from" href={itemHref(origin)}>{origin.name}</a></span></div>}
+        {project.tags.length > 0 && <div class="spec-row"><span class="spec-key">Tags</span><span class="spec-val">{project.tags.join(', ')}</span></div>}
+      </div>
+      <section class="block project-entries" aria-labelledby="project-entries-title">
+        <h2 class="section-title mono" id="project-entries-title">Entries on this Project</h2>
+        {entries.length > 0
+          ? <ul class="rows">{entries.map((entry) => <EntryRow entry={entry} />)}</ul>
+          : <div class="card empty-state mono">No Entries yet.</div>}
+      </section>
+    </article>
+  </div>
+</Base>

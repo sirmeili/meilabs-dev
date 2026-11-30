@@ -70,7 +70,7 @@ describe('Skill page', () => {
     const links = [...doc.querySelectorAll('.came-from a')].map((a) => ({ text: text(a), href: a.getAttribute('href') }));
 
     expect(links).toEqual([
-      { text: 'agentic-engineering', href: '/learning/agentic-engineering/' },
+      { text: 'Agentic engineering', href: '/learning/agentic-engineering/' },
       { text: 'widget', href: '/projects/widget/' },
     ]);
   });
