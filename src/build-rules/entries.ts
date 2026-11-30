@@ -4,7 +4,8 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { isoDay, parseEntryFilename } from '../entries/files.ts';
-import { parseAboutRef, parseSource } from '../entries/model.ts';
+import { parseAboutRef, parseSource, type Source } from '../entries/model.ts';
+import { courseSlugs } from '../courses/files.ts';
 import type { BuildRule, Finding } from './index.ts';
 
 interface EntryFile {
@@ -26,12 +27,24 @@ async function readEntryFiles(contentRoot: string): Promise<EntryFile[]> {
 }
 
 /**
- * The items an `about:` ref can name, by type. None exist yet, so every
- * `about:` ref is broken; the tickets that add Projects, Prototypes, Tracks,
- * Areas and Courses fill these in.
+ * The items a ref can name, by type. Types missing here have no items yet, so
+ * any ref to one is broken; the tickets that add Projects, Prototypes, Tracks
+ * and Areas fill these in.
  */
-function knownAboutItems(): Record<string, Set<string>> {
-  return {};
+async function knownAboutItems(contentRoot: string): Promise<Record<string, Set<string>>> {
+  return {
+    course: await courseSlugs(contentRoot),
+  };
+}
+
+/** Whether a well-formed Source names something that exists (commits and issues are format-checked only). */
+function sourceExists(source: Source, known: Record<string, Set<string>>): boolean {
+  switch (source.kind) {
+    case 'course':
+      return !!known.course?.has(source.slug);
+    default:
+      return true;
+  }
 }
 
 /** "project: widget", how a ref reads in a message. */
@@ -44,7 +57,7 @@ function showRef(ref: unknown): string {
 
 export const entryRules: BuildRule = async ({ contentRoot }) => {
   const errors: Finding[] = [];
-  const known = knownAboutItems();
+  const known = await knownAboutItems(contentRoot);
   for (const { name, data } of await readEntryFiles(contentRoot)) {
     const file = `entries/${name}`;
     const about = Array.isArray(data.about) ? data.about : [];
@@ -56,11 +69,14 @@ export const entryRules: BuildRule = async ({ contentRoot }) => {
     }
     const sources = Array.isArray(data.sources) ? data.sources : [];
     for (const source of sources) {
-      if (!parseSource(source)) {
+      const parsed = parseSource(source);
+      if (!parsed) {
         errors.push({
           rule: 'broken-ref',
-          message: `${file} has a Source "${showRef(source)}" that isn't a url (with a title), commit or issue`,
+          message: `${file} has a Source "${showRef(source)}" that isn't a url (with a title), commit, issue or course`,
         });
+      } else if (!sourceExists(parsed, known)) {
+        errors.push({ rule: 'broken-ref', message: `${file} has a Source "${showRef(source)}", which doesn't exist` });
       }
     }
     const named = parseEntryFilename(name);

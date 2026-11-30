@@ -11,6 +11,7 @@ import { z } from 'astro/zod';
 import { readBuildConfig } from './config.ts';
 import { ENTRY_KINDS } from './entries/model.ts';
 import { parseEntryFilename } from './entries/files.ts';
+import { COURSE_KINDS, COURSE_STATUSES } from './courses/model.ts';
 
 const { contentRoot } = readBuildConfig();
 
@@ -57,4 +58,29 @@ const entries = defineCollection({
   }),
 });
 
-export const collections = { entries };
+const courses = defineCollection({
+  loader: freshGlob({
+    pattern: '*.md',
+    base: pathToFileURL(path.join(contentRoot, 'courses') + path.sep),
+    // The id is the filename without .md, so the page is /courses/<slug>/.
+    generateId: ({ entry }) => entry.replace(/\.md$/, ''),
+  }),
+  // The body is the verdict.
+  schema: z.object({
+    title: z.string().min(1),
+    kind: z.enum(COURSE_KINDS),
+    provider: z.string().min(1),
+    url: z.url(),
+    status: z.enum(COURSE_STATUSES),
+    started: z.coerce.date().optional(),
+    finished: z.coerce.date().optional(),
+    /** Track slugs. Shown as plain text until Tracks exist to check them against. */
+    tracks: z.array(z.string()).default([]),
+    /** Abandoned Courses: why it stopped, for the failure banner. */
+    why: z.string().optional(),
+    /** Abandoned Courses: what it taught me. */
+    taught: z.string().optional(),
+  }),
+});
+
+export const collections = { entries, courses };

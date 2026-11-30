@@ -1,6 +1,7 @@
 ---
 // The "Based on" footer: an Entry's Sources, each with an icon for its medium.
 import { parseSource, viewSource } from '../entries/model.ts';
+import { refTitles } from '../entries/refs.ts';
 import '../styles/ledger.css';
 
 interface Props {
@@ -8,7 +9,8 @@ interface Props {
   sources: unknown[];
 }
 
-const views = Astro.props.sources.map(parseSource).flatMap((s) => (s ? [viewSource(s)] : []));
+const titles = await refTitles();
+const views = Astro.props.sources.map(parseSource).flatMap((s) => (s ? [viewSource(s, titles)] : []));
 ---
 {views.length > 0 && (
   <section class="block" aria-labelledby="based-on-heading">

@@ -4,6 +4,7 @@
 // and its kind, or the "Dead end" stamp.
 import type { EntryRecord } from '../entries/collection.ts';
 import { aboutLinks, failureStamp, formatDay, kindLabel } from '../entries/model.ts';
+import { refTitles } from '../entries/refs.ts';
 import Stamp from './Stamp.astro';
 import '../styles/ledger.css';
 
@@ -13,7 +14,7 @@ interface Props {
 
 const { entry } = Astro.props;
 const { title, date, kind, about, taught } = entry.data;
-const links = aboutLinks(about);
+const links = aboutLinks(about, await refTitles());
 const stamp = failureStamp(kind);
 const kindClass = kind === 'milestone' ? 'ok' : undefined;
 ---
