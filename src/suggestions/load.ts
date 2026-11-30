@@ -23,14 +23,11 @@ export interface LoadedSuggestions {
 export const SITE_REPO_NAME = `${SITE_REPO.owner}/${SITE_REPO.repo}`;
 
 /**
- * Which `area:` slugs are valid, per Track slug. An Area in the Track's
- * areas.yaml counts.
- *
- * Hook for the Landscape ticket (#37): Region slugs from a Track's
- * LANDSCAPE.md also count. Add them to the Track's set here.
+ * Which `area:` slugs are valid, per Track slug: the Areas in the Track's
+ * areas.yaml, and the Regions in its Landscape (a Region not yet an Area).
  */
-export async function validAreaSlugs(_contentRoot: string, tracks: Track[]): Promise<Map<string, Set<string>>> {
-  return new Map(tracks.map((t) => [t.slug, new Set(t.areas.map((a) => a.slug))]));
+export function validAreaSlugs(tracks: Track[]): Map<string, Set<string>> {
+  return new Map(tracks.map((t) => [t.slug, new Set([...t.areas.map((a) => a.slug), ...(t.landscape?.regions ?? [])])]));
 }
 
 export async function loadSuggestions({ contentRoot, github }: { contentRoot: string; github: GitHubSource }): Promise<LoadedSuggestions> {
@@ -47,7 +44,7 @@ export async function loadSuggestions({ contentRoot, github }: { contentRoot: st
     return { suggestions: [], tracks: trackInfo, warnings };
   }
 
-  const areaSlugs = await validAreaSlugs(contentRoot, tracks);
+  const areaSlugs = validAreaSlugs(tracks);
   const anyArea = new Set([...areaSlugs.values()].flatMap((s) => [...s]));
   const suggestions: Suggestion[] = [];
   for (const issue of issues) {
@@ -74,7 +71,7 @@ export async function loadSuggestions({ contentRoot, github }: { contentRoot: st
       const known = trackSlugs.length ? trackSlugs.some((t) => areaSlugs.get(t)?.has(area)) : anyArea.has(area);
       if (!known) {
         const inTrack = trackSlugs.length ? ` in Track ${trackSlugs.join(', ')}` : '';
-        warnings.push({ rule: 'unknown-suggestion-label', message: `${where} has label "area:${area}", which isn't an Area${inTrack}` });
+        warnings.push({ rule: 'unknown-suggestion-label', message: `${where} has label "area:${area}", which isn't an Area or a Region${inTrack}` });
       }
     }
   }
