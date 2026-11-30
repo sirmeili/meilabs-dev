@@ -1,0 +1,9 @@
+name: Widget
+summary: A small widget that counts things.
+status: active
+links:
+  live: https://widget.meilabs.dev
+started: 2026-10-01
+tags: [counting, tools]
+track: agentic-engineering
+area: evals

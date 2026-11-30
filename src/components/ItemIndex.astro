@@ -1,0 +1,28 @@
+---
+// The Projects or Prototypes index page: every item, newest first, with its
+// status. Failed ones keep their place, stamped.
+import Base from '../layouts/Base.astro';
+import ItemRow from './ItemRow.astro';
+import { sectionCrumbs } from '../nav/breadcrumbs.ts';
+import { getCatalog } from '../projects/catalog.ts';
+import { sectionByKey } from '../sections/index.ts';
+import '../styles/ledger.css';
+
+interface Props {
+  sectionKey: 'projects' | 'prototypes';
+}
+
+const { sectionKey } = Astro.props;
+const section = sectionByKey(sectionKey);
+const items = (await getCatalog())[sectionKey];
+---
+<Base title={section.title} crumbs={sectionCrumbs(section)}>
+  <div class="container page">
+    <div class="page-kicker mono"><span class="rule" aria-hidden="true"></span><span>{section.bay.tag}</span></div>
+    <h1 class="page-title">{section.title}</h1>
+    <p class="page-lead">{section.summary}</p>
+    {items.length > 0
+      ? <ul class="rows">{items.map((item) => <ItemRow item={item} />)}</ul>
+      : <div class="card empty-state mono">Nothing here yet.</div>}
+  </div>
+</Base>

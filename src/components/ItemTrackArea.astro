@@ -1,0 +1,12 @@
+---
+// The Track and Area rows of a Project's details table. Shown as plain slugs
+// until Tracks and Areas have pages (#29); then link them here.
+interface Props {
+  track?: string;
+  area?: string;
+}
+
+const { track, area } = Astro.props;
+---
+{track && <div class="spec-row"><span class="spec-key">Track</span><span class="spec-val">{track}</span></div>}
+{area && <div class="spec-row"><span class="spec-key">Area</span><span class="spec-val">{area}</span></div>}

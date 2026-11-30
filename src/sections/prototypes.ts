@@ -1,5 +1,7 @@
-// The Prototypes Section. Ticket #31 fills `items` from the Prototype stubs.
+// The Prototypes Section: its items are the Prototype stubs, newest first.
 import type { Section } from '../nav/types.ts';
+import { getCatalog } from '../projects/catalog.ts';
+import { itemHref, itemStatus } from '../projects/model.ts';
 
 export const prototypes: Section = {
   key: 'prototypes',
@@ -11,4 +13,6 @@ export const prototypes: Section = {
     desc: 'Quick builds to check whether an idea holds up. Each one ends with a verdict.',
     footer: (items) => `${items.length} PROTOTYPES`,
   },
+  items: async () =>
+    (await getCatalog()).prototypes.map((item) => ({ title: item.name, href: itemHref(item), status: itemStatus(item) })),
 };

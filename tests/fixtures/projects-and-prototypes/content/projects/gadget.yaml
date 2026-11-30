@@ -1,0 +1,6 @@
+# Overrides the repo's summary and live address; keeps its repo link.
+repo: sirmeili/gadget
+summary: The stub's summary wins.
+links:
+  live: https://gadget.meilabs.dev
+grew-from-prototype: fast-loop
