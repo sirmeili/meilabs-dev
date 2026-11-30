@@ -65,7 +65,7 @@ interface ItemBase {
   id: string;
   /** "owner/name", from the stub. */
   repo: string;
-  /** Private repos (#32): no repo link, no commit history. Always false until then. */
+  /** A private repo: its page shows "private repo", with no repo link and no commit history. */
   private: boolean;
 }
 

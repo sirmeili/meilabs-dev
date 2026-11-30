@@ -17,3 +17,9 @@ export function getCatalog(): Promise<Catalog> {
   })();
   return loaded;
 }
+
+/** The private repos ("owner/name", lowercased) behind Projects and Prototypes. */
+export async function privateRepos(): Promise<Set<string>> {
+  const { projects, prototypes } = await getCatalog();
+  return new Set([...projects, ...prototypes].filter((i) => i.private).map((i) => i.repo.toLowerCase()));
+}

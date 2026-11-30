@@ -1,7 +1,9 @@
 ---
 // The "Based on" footer: an Entry's Sources, each with an icon for its medium.
-import { parseSource, viewSource } from '../entries/model.ts';
+// Commits in private repos are left out.
+import { isShownSource, parseSource, viewSource } from '../entries/model.ts';
 import { refTitles } from '../entries/refs.ts';
+import { privateRepos } from '../projects/catalog.ts';
 import '../styles/ledger.css';
 
 interface Props {
@@ -10,7 +12,10 @@ interface Props {
 }
 
 const titles = await refTitles();
-const views = Astro.props.sources.map(parseSource).flatMap((s) => (s ? [viewSource(s, titles)] : []));
+const hidden = await privateRepos();
+const views = Astro.props.sources
+  .map(parseSource)
+  .flatMap((s) => (s && isShownSource(s, hidden) ? [viewSource(s, titles)] : []));
 ---
 {views.length > 0 && (
   <section class="block" aria-labelledby="based-on-heading">

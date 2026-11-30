@@ -1,0 +1,4 @@
+# A private stub whose summary overrides the fetched one.
+repo: sirmeili/hidden-probe
+private: true
+summary: The stub's summary wins, even for a private repo.

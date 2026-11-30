@@ -50,9 +50,11 @@ const section = sectionByKey('prototypes');
           <p class="v-led-to"><b>Led to:</b> {grewInto.map((p, i) => <>{i > 0 && ', '}<a class="link" href={itemHref(p)}>{p.name}</a></>)}</p>
         )}
       </div>
-      {(prototype.links.repo || prototype.links.live) && (
+      {(prototype.private || prototype.links.repo || prototype.links.live) && (
         <div class="spec mono">
-          {prototype.links.repo && <div class="spec-row"><span class="spec-key">Repo</span><span class="spec-val"><a class="link" href={prototype.links.repo}>{prototype.repo}</a></span></div>}
+          {prototype.private
+            ? <div class="spec-row"><span class="spec-key">Repo</span><span class="spec-val private-repo">private repo</span></div>
+            : prototype.links.repo && <div class="spec-row"><span class="spec-key">Repo</span><span class="spec-val"><a class="link" href={prototype.links.repo}>{prototype.repo}</a></span></div>}
           {prototype.links.live && <div class="spec-row"><span class="spec-key">Live at</span><span class="spec-val"><a class="link" href={prototype.links.live}>{bareUrl(prototype.links.live)}</a></span></div>}
         </div>
       )}
