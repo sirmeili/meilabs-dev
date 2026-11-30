@@ -18,8 +18,26 @@ export function getCatalog(): Promise<Catalog> {
   return loaded;
 }
 
-/** The private repos ("owner/name", lowercased) behind Projects and Prototypes. */
-export async function privateRepos(): Promise<Set<string>> {
+const visibilities = new Map<string, Promise<boolean>>();
+
+/**
+ * Which of `repos` ("owner/name") are private, lowercased: those a stub marks
+ * `private: true`, and those GitHub says are private, stubbed or not. A repo
+ * that can't be read throws; the build rules (src/build-rules/entries.ts)
+ * have already failed the build on any Source whose repo can't be read.
+ */
+export async function privateRepos(repos: Iterable<string>): Promise<Set<string>> {
   const { projects, prototypes } = await getCatalog();
-  return new Set([...projects, ...prototypes].filter((i) => i.private).map((i) => i.repo.toLowerCase()));
+  const marked = new Set([...projects, ...prototypes].filter((i) => i.private).map((i) => i.repo.toLowerCase()));
+  const github = createGitHubSource(readBuildConfig().github);
+  const found = new Set<string>();
+  for (const repo of new Set([...repos].map((r) => r.toLowerCase()))) {
+    let isPrivate = visibilities.get(repo);
+    if (!isPrivate) {
+      isPrivate = marked.has(repo) ? Promise.resolve(true) : github.getVisibility(repo).then((v) => v === 'private');
+      visibilities.set(repo, isPrivate);
+    }
+    if (await isPrivate) found.add(repo);
+  }
+  return found;
 }

@@ -1,7 +1,7 @@
 // Private Projects and Prototypes (#32): a full page marked "private repo",
 // with nothing that links into the private repo.
 import { describe, expect, it } from 'vitest';
-import { buildFixture } from '../support/fixture-build.ts';
+import { buildFixture, expectBuildError } from '../support/fixture-build.ts';
 
 const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
 
@@ -47,6 +47,25 @@ describe('an Entry citing a private commit', () => {
 
     expect(hrefs).toEqual(['https://github.com/sirmeili/open-tool/commit/def5678', 'https://example.com/article']);
     expect(repoLinks(doc, 'sirmeili/secret-sauce')).toEqual([]);
+  });
+});
+
+describe('an Entry citing a commit in a private repo with no stub', () => {
+  it('leaves the commit out of "Based on", going by GitHub’s word on the repo', async () => {
+    const doc = await page('/entries/side-lab-notes/');
+    const hrefs = [...doc.querySelectorAll('.sources li a')].map((a) => a.getAttribute('href'));
+
+    expect(hrefs).toEqual(['https://github.com/sirmeili/open-tool/commit/def5678']);
+    expect(repoLinks(doc, 'sirmeili/side-lab')).toEqual([]);
+  });
+});
+
+describe('an Entry citing a commit in a repo the build can’t read', () => {
+  it('fails the build, since it can’t tell whether the repo is private', async () => {
+    const error = await expectBuildError('an-entry-citing-a-commit-in-an-unreadable-repo', 'source-repo-unreadable');
+
+    expect(error.message).toContain('entries/2026-11-07-ghost-commit.md');
+    expect(error.message).toContain('sirmeili/vanished');
   });
 });
 

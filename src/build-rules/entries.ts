@@ -8,7 +8,7 @@ import { parseAboutRef, parseSource, type Source } from '../entries/model.ts';
 import { courseSlugs } from '../courses/files.ts';
 import { readLearning } from '../learning/files.ts';
 import { learningRefs } from '../learning/model.ts';
-import type { GitHubSource } from '../github/index.ts';
+import { RepoUnreadableError, type GitHubSource } from '../github/index.ts';
 import { findSkills } from '../skills/discover.ts';
 import { stubIds } from '../projects/load.ts';
 import type { BuildRule, Finding } from './index.ts';
@@ -60,6 +60,17 @@ function sourceExists(source: Source, known: Record<string, Set<string>>): boole
   }
 }
 
+/** Why a repo can't be read, or undefined when it can. */
+async function repoUnreadable(github: GitHubSource, repo: string): Promise<string | undefined> {
+  try {
+    await github.getVisibility(repo);
+    return undefined;
+  } catch (e) {
+    if (!(e instanceof RepoUnreadableError)) throw e;
+    return e.message;
+  }
+}
+
 /** "project: widget", how a ref reads in a message. */
 function showRef(ref: unknown): string {
   if (ref && typeof ref === 'object') {
@@ -90,6 +101,16 @@ export const entryRules: BuildRule = async ({ contentRoot, github }) => {
         });
       } else if (!sourceExists(parsed, known)) {
         errors.push({ rule: 'broken-ref', message: `${file} has a Source "${showRef(source)}", which doesn't exist` });
+      }
+      if (parsed?.kind === 'commit') {
+        // "Based on" hides commits in private repos, so it must know each repo's visibility.
+        const unreadable = await repoUnreadable(github, parsed.repo);
+        if (unreadable) {
+          errors.push({
+            rule: 'source-repo-unreadable',
+            message: `${file} has a Source "${showRef(source)}", but ${unreadable}, so there's no telling whether it's private`,
+          });
+        }
       }
     }
     const named = parseEntryFilename(name);
