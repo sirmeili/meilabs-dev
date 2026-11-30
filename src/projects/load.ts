@@ -87,6 +87,21 @@ async function readStubs(contentRoot: string, kind: ItemKind, errors: Finding[])
 }
 
 /**
+ * The repos named by valid stubs of every kind, once each, with whether any
+ * stub marks it `private: true`. For finders that only need the repos (Repo
+ * skills); stub problems are reported by loadCatalog.
+ */
+export async function stubRepos(contentRoot: string): Promise<{ repo: string; markedPrivate: boolean }[]> {
+  const repos = new Map<string, boolean>();
+  for (const kind of ITEM_KINDS) {
+    for (const stub of await readStubs(contentRoot, kind, [])) {
+      repos.set(stub.repo, (repos.get(stub.repo) ?? false) || stub.fields.private === true);
+    }
+  }
+  return [...repos].map(([repo, markedPrivate]) => ({ repo, markedPrivate }));
+}
+
+/**
  * How the stub's repo may be read and shown. A stub marks a private repo
  * with `private: true`; GitHub's word on the visibility is checked against
  * it, so a private repo is never treated as public. (A stub may mark a
@@ -178,12 +193,17 @@ function shownText(value: unknown, at = ''): [string, string][] {
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** The first link in `text` into the repo (github.com/<owner>/<repo>, or anything under it), if any. */
+export function linkIntoRepo(text: string, repo: string): string | undefined {
+  const intoRepo = new RegExp(`(?:https?://)?(?:www\\.)?github\\.com/${escapeRegExp(repo)}(?![\\w.-])\\S*`, 'i');
+  return text.match(intoRepo)?.[0];
+}
+
 /** The leak guard: a private item must never link into its own repo (github.com/<owner>/<repo>/…). */
 const privateRepoNotLinked: ItemCheck = (item) => {
   if (!item.private) return [];
-  const intoRepo = new RegExp(`(?:https?://)?(?:www\\.)?github\\.com/${escapeRegExp(item.repo)}(?![\\w.-])\\S*`, 'i');
   return shownText(item).flatMap(([field, value]) => {
-    const link = value.match(intoRepo)?.[0];
+    const link = linkIntoRepo(value, item.repo);
     return link
       ? [{ rule: 'private-repo-leak', message: `${STUB_FOLDERS[item.kind]}/${item.id}.yaml: ${field} links into the private repo ${item.repo} (${link})` }]
       : [];

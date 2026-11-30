@@ -60,7 +60,7 @@ const entries = defineCollection({
 });
 
 /** Skills, found through the GitHub source (src/skills/). */
-const skills = defineCollection({ loader: skillsLoader(github) });
+const skills = defineCollection({ loader: skillsLoader(github, contentRoot) });
 
 const courses = defineCollection({
   loader: freshGlob({

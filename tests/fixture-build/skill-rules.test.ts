@@ -18,4 +18,17 @@ describe('Skill build rules', () => {
     const build = await buildFixture('an-entry-citing-a-missing-skill');
     expect(build.errors).toHaveLength(1);
   });
+
+  it('fail the build when two Skills share a folder name (one page address), naming both homes', async () => {
+    const error = await expectBuildError('two-skills-with-one-folder-name', 'duplicate-skill', '"tidy"');
+
+    expect(error.message).toContain('sirmeili/meiskills');
+    expect(error.message).toContain('sirmeili/widget');
+  });
+
+  it('fail the build when a private Repo skill links into its own repo', async () => {
+    const error = await expectBuildError('a-private-repo-skill-linking-into-its-own-repo', 'private-repo-leak', 'leaky');
+
+    expect(error.message).toContain('https://github.com/sirmeili/probe/blob/main/README.md');
+  });
 });
