@@ -1,0 +1,28 @@
+---
+// One Project or Prototype in a ledger list: started date, name, summary (a
+// Prototype's question and answer), and its status, or the failure stamp
+// with what it taught me.
+import { formatDay } from '../entries/model.ts';
+import { itemFailureStamp, itemHref, type Item } from '../projects/model.ts';
+import StatusTag from './StatusTag.astro';
+import '../styles/ledger.css';
+import '../styles/items.css';
+
+interface Props {
+  item: Item;
+}
+
+const { item } = Astro.props;
+const failed = !!itemFailureStamp(item);
+---
+<li class="row" data-kind={item.kind}>
+  <span class="when mono">{item.started ? formatDay(item.started) : ''}</span>
+  <div class="what">
+    <a class="ttl" href={itemHref(item)}>{item.name}</a>
+    {item.kind === 'project'
+      ? <div class="sub">{item.summary}</div>
+      : <div class="sub"><b>Q:</b> {item.question}{item.answer && <><br /><b>A:</b> {item.answer}</>}</div>}
+    {failed && item.taught && <div class="taught"><b>What it taught me:</b> {item.taught}</div>}
+  </div>
+  <StatusTag item={item} />
+</li>

@@ -1,0 +1,8 @@
+name: No cache
+question: Can the build skip its cache and stay under a minute?
+summary: Every build from scratch.
+verdict: refuted
+answer: No. Cold builds took four minutes.
+why: Cold builds were four times too slow.
+taught: Measure the cold path before removing a cache.
+started: 2026-09-01

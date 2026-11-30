@@ -5,6 +5,7 @@ import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { isoDay, parseEntryFilename } from '../entries/files.ts';
 import { parseAboutRef, parseSource } from '../entries/model.ts';
+import { stubIds } from '../projects/load.ts';
 import type { BuildRule, Finding } from './index.ts';
 
 interface EntryFile {
@@ -26,12 +27,14 @@ async function readEntryFiles(contentRoot: string): Promise<EntryFile[]> {
 }
 
 /**
- * The items an `about:` ref can name, by type. None exist yet, so every
- * `about:` ref is broken; the tickets that add Projects, Prototypes, Tracks,
- * Areas and Courses fill these in.
+ * The items an `about:` ref can name, by type. The tickets that add
+ * Projects, Prototypes, Tracks, Areas and Courses fill these in.
  */
-function knownAboutItems(): Record<string, Set<string>> {
-  return {};
+async function knownAboutItems(contentRoot: string): Promise<Record<string, Set<string>>> {
+  return {
+    project: new Set(await stubIds(contentRoot, 'project')),
+    prototype: new Set(await stubIds(contentRoot, 'prototype')),
+  };
 }
 
 /** "project: widget", how a ref reads in a message. */
@@ -44,7 +47,7 @@ function showRef(ref: unknown): string {
 
 export const entryRules: BuildRule = async ({ contentRoot }) => {
   const errors: Finding[] = [];
-  const known = knownAboutItems();
+  const known = await knownAboutItems(contentRoot);
   for (const { name, data } of await readEntryFiles(contentRoot)) {
     const file = `entries/${name}`;
     const about = Array.isArray(data.about) ? data.about : [];

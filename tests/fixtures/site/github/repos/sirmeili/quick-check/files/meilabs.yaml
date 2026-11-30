@@ -1,0 +1,5 @@
+name: Quick check
+question: Is a one-file check enough to catch a broken build?
+summary: One script, run before every push.
+verdict: open
+started: 2026-11-15

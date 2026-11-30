@@ -1,5 +1,7 @@
-// The Projects Section. Ticket #31 fills `items` from the Project stubs.
+// The Projects Section: its items are the Project stubs, newest first.
 import type { Section } from '../nav/types.ts';
+import { getCatalog } from '../projects/catalog.ts';
+import { itemHref, itemStatus } from '../projects/model.ts';
 
 export const projects: Section = {
   key: 'projects',
@@ -12,4 +14,6 @@ export const projects: Section = {
     pill: 'project.meilabs.dev',
     footer: (items) => `${items.length} PROJECTS`,
   },
+  items: async () =>
+    (await getCatalog()).projects.map((item) => ({ title: item.name, href: itemHref(item), status: itemStatus(item) })),
 };
