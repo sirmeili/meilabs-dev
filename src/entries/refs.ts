@@ -2,6 +2,7 @@
 // reads as. Each item type adds its titles here, keyed by `refKey(type, id)`.
 import { getCourses } from '../courses/collection.ts';
 import { getTracks } from '../learning/collection.ts';
+import { getSkills } from '../skills/collection.ts';
 import { refKey, type RefTitles } from './model.ts';
 
 export async function refTitles(): Promise<RefTitles> {
@@ -12,5 +13,6 @@ export async function refTitles(): Promise<RefTitles> {
     for (const area of track.areas) titles.set(refKey('area', `${track.slug}/${area.slug}`), area.title);
     for (const record of track.records) titles.set(refKey('record', `${track.slug}/${record.id}`), record.title);
   }
+  for (const skill of await getSkills()) titles.set(refKey('skill', skill.id), skill.data.name);
   return titles;
 }

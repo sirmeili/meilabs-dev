@@ -8,6 +8,8 @@ import { parseAboutRef, parseSource, type Source } from '../entries/model.ts';
 import { courseSlugs } from '../courses/files.ts';
 import { readLearning } from '../learning/files.ts';
 import { learningRefs } from '../learning/model.ts';
+import type { GitHubSource } from '../github/index.ts';
+import { findSkills } from '../skills/discover.ts';
 import type { BuildRule, Finding } from './index.ts';
 
 interface EntryFile {
@@ -33,10 +35,11 @@ async function readEntryFiles(contentRoot: string): Promise<EntryFile[]> {
  * any ref to one is broken; the tickets that add Projects and Prototypes fill
  * theirs in. Learning adds `track`, `area` and `record` (Sources only).
  */
-async function knownAboutItems(contentRoot: string): Promise<Record<string, Set<string>>> {
+async function knownAboutItems(contentRoot: string, github: GitHubSource): Promise<Record<string, Set<string>>> {
   return {
     course: await courseSlugs(contentRoot),
     ...learningRefs((await readLearning(contentRoot)).tracks),
+    skill: new Set((await findSkills(github)).map((s) => s.id)),
   };
 }
 
@@ -47,6 +50,8 @@ function sourceExists(source: Source, known: Record<string, Set<string>>): boole
       return !!known.course?.has(source.slug);
     case 'record':
       return !!known.record?.has(`${source.track}/${source.id}`);
+    case 'skill':
+      return !!known.skill?.has(source.id);
     default:
       return true;
   }
@@ -60,9 +65,9 @@ function showRef(ref: unknown): string {
   return String(ref);
 }
 
-export const entryRules: BuildRule = async ({ contentRoot }) => {
+export const entryRules: BuildRule = async ({ contentRoot, github }) => {
   const errors: Finding[] = [];
-  const known = await knownAboutItems(contentRoot);
+  const known = await knownAboutItems(contentRoot, github);
   for (const { name, data } of await readEntryFiles(contentRoot)) {
     const file = `entries/${name}`;
     const about = Array.isArray(data.about) ? data.about : [];
@@ -78,7 +83,7 @@ export const entryRules: BuildRule = async ({ contentRoot }) => {
       if (!parsed) {
         errors.push({
           rule: 'broken-ref',
-          message: `${file} has a Source "${showRef(source)}" that isn't a url (with a title), commit, issue, course or record`,
+          message: `${file} has a Source "${showRef(source)}" that isn't a url (with a title), commit, issue, course, skill or record`,
         });
       } else if (!sourceExists(parsed, known)) {
         errors.push({ rule: 'broken-ref', message: `${file} has a Source "${showRef(source)}", which doesn't exist` });

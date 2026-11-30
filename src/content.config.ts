@@ -11,9 +11,10 @@ import { z } from 'astro/zod';
 import { readBuildConfig } from './config.ts';
 import { ENTRY_KINDS } from './entries/model.ts';
 import { parseEntryFilename } from './entries/files.ts';
+import { skillsLoader } from './skills/loader.ts';
 import { COURSE_KINDS, COURSE_STATUSES } from './courses/model.ts';
 
-const { contentRoot } = readBuildConfig();
+const { contentRoot, github } = readBuildConfig();
 
 /** One `{<type>: <id>}` ref, e.g. `{project: widget}` or `{commit: owner/repo@sha}`. */
 const ref = z.record(z.string(), z.unknown());
@@ -57,6 +58,9 @@ const entries = defineCollection({
     taught: z.string().optional(),
   }),
 });
+
+/** Skills, found through the GitHub source (src/skills/). */
+const skills = defineCollection({ loader: skillsLoader(github) });
 
 const courses = defineCollection({
   loader: freshGlob({
@@ -107,4 +111,4 @@ const learningRecords = defineCollection({
   schema: z.object({ area: z.unknown().optional(), status: z.unknown().optional() }),
 });
 
-export const collections = { entries, courses, missions, learningRecords };
+export const collections = { entries, courses, skills, missions, learningRecords };

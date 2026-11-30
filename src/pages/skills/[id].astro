@@ -1,0 +1,129 @@
+---
+// A Skill page: what it does, where it lives, how to install it, where it
+// came from, its SKILL.md (collapsed), the Entries citing it, and its history.
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import EntryRow from '../../components/EntryRow.astro';
+import { formatDay } from '../../entries/model.ts';
+import { refTitles } from '../../entries/refs.ts';
+import { sectionCrumbs } from '../../nav/breadcrumbs.ts';
+import { sectionByKey } from '../../sections/index.ts';
+import { entriesCiting, getSkills, type SkillRecord } from '../../skills/collection.ts';
+import { cameFromLinks, folderUrl, homeBadge, installCommands } from '../../skills/model.ts';
+import '../../styles/ledger.css';
+import '../../styles/skills.css';
+
+export async function getStaticPaths() {
+  return (await getSkills()).map((skill) => ({ params: { id: skill.id }, props: { skill } }));
+}
+
+interface Props {
+  skill: SkillRecord;
+}
+
+const { skill } = Astro.props;
+const { name, description, home, cameFrom, adaptedFrom, commits } = skill.data;
+const section = sectionByKey('skills');
+const where = folderUrl({ home, folder: skill.data.folder });
+const commands = installCommands({ id: skill.id, home });
+const came = cameFromLinks(cameFrom, await refTitles());
+const citing = await entriesCiting(skill.id);
+const { Content } = await render(skill);
+---
+<Base title={name} description={description || undefined} crumbs={sectionCrumbs(section, { title: name })}>
+  <div class="container">
+    <article class="page">
+      <div class="page-kicker mono"><span class="rule" aria-hidden="true"></span><span>SKILL // {home.kind === 'installable' ? home.plugin : home.repo}</span></div>
+      <h1 class="page-title">{name}</h1>
+      {description && <p class="page-lead">{description}</p>}
+
+      <ul class="block card skill-facts mono">
+        <li class="skill-home-fact">
+          <span class="k">Home</span>
+          <span class="badge">{homeBadge(home)}</span>{' '}
+          {home.kind === 'installable' ? (
+            <>plugin <a class="link" href={where}>{home.plugin}</a> in {home.repo}</>
+          ) : where ? (
+            <a class="link" href={where}>{home.repo}</a>
+          ) : (
+            <span class="private-repo">private repo</span>
+          )}
+        </li>
+        {came.length > 0 && (
+          <li class="came-from">
+            <span class="k">Came from</span>
+            {came.map((l, i) => <>{i > 0 && ', '}<a class="link" href={l.href} data-came-from-type={l.type}>{l.label}</a></>)}
+          </li>
+        )}
+        {adaptedFrom && (
+          <li>
+            <span class="k">Credit</span>
+            <span class="adapted-from">Adapted from {adaptedFrom.url ? <a class="link" href={adaptedFrom.url}>{adaptedFrom.name}</a> : adaptedFrom.name}</span>
+          </li>
+        )}
+      </ul>
+
+      {commands.length > 0 && (
+        <section class="block install" aria-labelledby="install-heading">
+          <div class="section-divider">
+            <h2 id="install-heading" class="section-label mono">INSTALL</h2>
+            <div class="section-line" aria-hidden="true"></div>
+          </div>
+          <div class="card commands mono">
+            {commands.map((c) => (
+              <div class="command"><span class="k">{c.label}</span><code>{c.command}</code></div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section class="block" aria-labelledby="skill-md-heading">
+        <div class="section-divider">
+          <h2 id="skill-md-heading" class="section-label mono">WHAT IT TELLS THE AGENT</h2>
+          <div class="section-line" aria-hidden="true"></div>
+        </div>
+        <details class="card skill-md">
+          <summary class="mono">Show SKILL.md</summary>
+          <div class="skill-md-body"><Content /></div>
+        </details>
+      </section>
+
+      <section class="block cited-by" aria-labelledby="cited-heading">
+        <div class="section-divider">
+          <h2 id="cited-heading" class="section-label mono">ENTRIES BASED ON IT</h2>
+          <div class="section-line" aria-hidden="true"></div>
+        </div>
+        {citing.length === 0 ? (
+          <div class="card empty-state mono">No Entry cites it yet.</div>
+        ) : (
+          <ul class="rows">{citing.map((entry) => <EntryRow entry={entry} />)}</ul>
+        )}
+      </section>
+
+      <section class="block skill-history" aria-labelledby="history-heading">
+        <div class="section-divider">
+          <h2 id="history-heading" class="section-label mono">HISTORY</h2>
+          <div class="section-line" aria-hidden="true"></div>
+        </div>
+        <div class="card mono">
+          {home.kind === 'installable' && home.version && (
+            <p class="plugin-version">{home.plugin} v{home.version}</p>
+          )}
+          {commits.length > 0 ? (
+            <ul class="history">
+              {commits.map((c) => (
+                <li>
+                  <span class="when">{formatDay(new Date(c.date))}</span>
+                  <a class="link sha" href={c.url}>{c.sha.slice(0, 7)}</a>
+                  <span class="msg">{c.message}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="empty-state">No history to show.</p>
+          )}
+        </div>
+      </section>
+    </article>
+  </div>
+</Base>

@@ -29,6 +29,15 @@ describe('fixture GitHub source', () => {
     await expect(github.getVisibility('sirmeili/unreadable')).rejects.toBeInstanceOf(RepoUnreadableError);
     await expect(github.readFile('sirmeili/unreadable', 'meilabs.yaml')).rejects.toBeInstanceOf(RepoUnreadableError);
     await expect(github.listCommits('sirmeili/unreadable', 'src')).rejects.toBeInstanceOf(RepoUnreadableError);
+    await expect(github.listFolders('sirmeili/unreadable', 'skills')).rejects.toBeInstanceOf(RepoUnreadableError);
+  });
+
+  it('lists the folders in a folder by name, leaving out files', async () => {
+    expect(await github.listFolders('sirmeili/widget', 'skills')).toEqual(['alpha', 'beta']);
+  });
+
+  it('lists no folders for a path the repo doesn’t have', async () => {
+    expect(await github.listFolders('sirmeili/widget', 'no-such-folder')).toEqual([]);
   });
 
   it('lists recent commits for a path, newest first', async () => {

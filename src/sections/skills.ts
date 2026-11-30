@@ -1,6 +1,7 @@
-// The Skills Section. Ticket #33 fills `items` with the Installable Skills;
-// ticket #35 adds Repo skills.
+// The Skills Section: every Skill, Installable (from meiskills) or Repo skill
+// (#35). The drawer and the site menu list them by name.
 import type { Section } from '../nav/types.ts';
+import { getSkills } from '../skills/collection.ts';
 
 export const skills: Section = {
   key: 'skills',
@@ -12,4 +13,5 @@ export const skills: Section = {
     desc: 'The workflows I’ve packaged for agents, grounded in work I actually did.',
     footer: (items) => `${items.length} SKILLS`,
   },
+  items: async () => (await getSkills()).map((s) => ({ title: s.data.name, href: `/skills/${s.id}/` })),
 };

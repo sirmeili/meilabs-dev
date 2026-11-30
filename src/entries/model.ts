@@ -122,6 +122,7 @@ export type Source =
   | { kind: 'commit'; repo: string; sha: string }
   | { kind: 'issue'; repo: string; number: number }
   | { kind: 'course'; slug: string }
+  | { kind: 'skill'; id: string }
   /** A Learning record: `record: <track>/NNNN-<slug>`. */
   | { kind: 'record'; track: string; id: string; number: number };
 
@@ -163,6 +164,10 @@ export function parseSource(raw: unknown): Source | null {
   if (keys[0] === 'course') {
     // Whether the Course exists is a build rule.
     return value ? { kind: 'course', slug: value } : null;
+  }
+  if (keys[0] === 'skill') {
+    // Whether the Skill exists is a build rule (src/build-rules/entries.ts).
+    return value.trim() ? { kind: 'skill', id: value.trim() } : null;
   }
   return null;
 }
@@ -247,5 +252,7 @@ export function viewSource(source: Source, titles?: RefTitles): SourceView {
         href: `/courses/${source.slug}/`,
         text: titles?.get(refKey('course', source.slug)) ?? source.slug,
       };
+    case 'skill':
+      return { label: 'Skill', icon: 'link', href: `/skills/${source.id}/`, text: titles?.get(refKey('skill', source.id)) ?? source.id };
   }
 }
