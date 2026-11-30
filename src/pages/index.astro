@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import AgentLoop from '../components/AgentLoop.astro';
 import SpecDrawer from '../components/SpecDrawer.astro';
+import RecentEntries from '../components/RecentEntries.astro';
 import type { DrawerSpec } from '../scripts/spec-drawer.ts';
 import { RIGHT_NOW, SITE_PURPOSE } from '../site.ts';
 
@@ -119,6 +120,8 @@ const specs = Object.fromEntries(bays.map((b) => [b.key, b.spec]));
       </ul>
     </div>
   </section>
+
+  <RecentEntries />
 
   <SpecDrawer slot="after-page" specs={specs} />
 </Base>

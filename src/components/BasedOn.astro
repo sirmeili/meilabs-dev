@@ -1,0 +1,33 @@
+---
+// The "Based on" footer: an Entry's Sources, each with an icon for its medium.
+import { parseSource, viewSource } from '../entries/model.ts';
+import '../styles/ledger.css';
+
+interface Props {
+  /** Raw `sources:` from the Entry; the build rules have already checked them. */
+  sources: unknown[];
+}
+
+const views = Astro.props.sources.map(parseSource).flatMap((s) => (s ? [viewSource(s)] : []));
+---
+{views.length > 0 && (
+  <section class="block" aria-labelledby="based-on-heading">
+    <div class="section-divider">
+      <h2 id="based-on-heading" class="section-label mono">BASED ON</h2>
+      <div class="section-line" aria-hidden="true"></div>
+    </div>
+    <ul class="sources mono">
+      {views.map((v) => (
+        <li>
+          <span class="k">{v.label}</span>
+          <svg class="medium-icon" data-icon={v.icon} viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            {v.icon === 'play' && <><rect x="1.5" y="3" width="13" height="10" rx="2" /><path d="M6.5 6v4l3.5-2z" fill="currentColor" /></>}
+            {v.icon === 'podcast' && <><rect x="6" y="1.5" width="4" height="7.5" rx="2" /><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5M5.5 14.5h5" /></>}
+            {v.icon === 'link' && <path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.5 2.5 0 0 1 3.5 3.5L10.5 8M9 11.5l-1.2 1.2a2.5 2.5 0 0 1-3.5-3.5L5.5 8" />}
+          </svg>
+          <a class="link" href={v.href}>{v.text}</a>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}

@@ -1,0 +1,58 @@
+---
+import Base from '../../layouts/Base.astro';
+import EntryRow from '../../components/EntryRow.astro';
+import { getPublishedEntries } from '../../entries/collection.ts';
+import { ABOUT_TYPES, ENTRY_KINDS, aboutLinks, byMonth, kindLabel } from '../../entries/model.ts';
+import '../../styles/ledger.css';
+
+const entries = await getPublishedEntries();
+const months = byMonth(entries);
+// Only offer "about" filters for the types some Entry is about.
+const aboutTypes = ABOUT_TYPES.filter((t) => entries.some((e) => aboutLinks(e.data.about).some((l) => l.type === t)));
+---
+<Base title="Entries" description="Dated notes in my own words, about anything on the site. Dead ends stay in.">
+  <div class="container">
+    <nav class="crumbs mono" aria-label="Breadcrumb">
+      <a href="/">meilabs</a><span class="sep">/</span><span aria-current="page">Entries</span>
+    </nav>
+    <div class="page">
+      <div class="page-kicker mono"><span class="rule"></span><span>TIMELINE // <span class="entry-count">{entries.length} {entries.length === 1 ? 'ENTRY' : 'ENTRIES'}</span></span></div>
+      <h1 class="page-title">Entries</h1>
+      <p class="page-lead">Dated notes in my own words, about anything on the site. Dead ends stay in.</p>
+
+      {entries.length > 0 && (
+        <div class="filters mono" id="entry-filters">
+          <div class="grp" data-filter="kind" role="group" aria-label="Filter by kind">
+            <span aria-hidden="true">KIND</span>
+            <button type="button" data-value="all" aria-pressed="true">all</button>
+            {ENTRY_KINDS.map((k) => <button type="button" data-value={k} aria-pressed="false">{kindLabel(k)}</button>)}
+          </div>
+          {aboutTypes.length > 0 && (
+            <div class="grp" data-filter="about" role="group" aria-label="Filter by what it’s about">
+              <span aria-hidden="true">ON</span>
+              <button type="button" data-value="all" aria-pressed="true">all</button>
+              {aboutTypes.map((t) => <button type="button" data-value={t} aria-pressed="false">{t}</button>)}
+            </div>
+          )}
+        </div>
+      )}
+
+      <div id="timeline">
+        {months.map((group) => (
+          <section class="timeline-month">
+            <h2 class="month mono">{group.month}</h2>
+            <ul class="rows">
+              {group.entries.map((entry) => <EntryRow entry={entry} />)}
+            </ul>
+          </section>
+        ))}
+      </div>
+      <p class="no-match mono" id="no-match" hidden={entries.length > 0}>{entries.length ? 'No Entries match.' : 'No Entries yet.'}</p>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { setUpEntryFilter } from '../../scripts/entry-filter.ts';
+  setUpEntryFilter();
+</script>

@@ -1,0 +1,32 @@
+---
+// One Entry in a ledger list (Recent Entries, the timeline, and later the
+// Entries on Course, Track and Project pages): date, title, what it's about,
+// and its kind, or the "Dead end" stamp.
+import type { EntryRecord } from '../entries/collection.ts';
+import { aboutLinks, failureStamp, formatDay, kindLabel } from '../entries/model.ts';
+import Stamp from './Stamp.astro';
+import '../styles/ledger.css';
+
+interface Props {
+  entry: EntryRecord;
+}
+
+const { entry } = Astro.props;
+const { title, date, kind, about, taught } = entry.data;
+const links = aboutLinks(about);
+const stamp = failureStamp(kind);
+const kindClass = kind === 'milestone' ? 'ok' : undefined;
+---
+<li class="row" data-kind={kind} data-about={[...new Set(links.map((l) => l.type))].join(' ')}>
+  <span class="when mono">{formatDay(date)}</span>
+  <div class="what">
+    <a class="ttl" href={`/entries/${entry.id}/`}>{title}</a>
+    {links.length > 0 && (
+      <div class="attach mono">
+        {links.map((l, i) => <>{i > 0 && ' · '}<a href={l.href} data-about-type={l.type}>{l.label}</a></>)}
+      </div>
+    )}
+    {stamp && taught && <div class="taught"><b>What it taught me:</b> {taught}</div>}
+  </div>
+  {stamp ? <Stamp label={stamp} class="kind" /> : <span class:list={['tag', 'mono', 'kind', kindClass]}>{kindLabel(kind)}</span>}
+</li>

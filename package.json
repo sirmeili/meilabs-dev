@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "astro": "6.4.8"
+    "astro": "6.4.8",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

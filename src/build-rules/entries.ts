@@ -1,0 +1,80 @@
+// Build rules for Entries (entries/YYYY-MM-DD-<slug>.md under the content root).
+// They read the files themselves: Astro's content sync only checks the shape.
+import { readdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { parse as parseYaml } from 'yaml';
+import { isoDay, parseEntryFilename } from '../entries/files.ts';
+import { parseAboutRef, parseSource } from '../entries/model.ts';
+import type { BuildRule, Finding } from './index.ts';
+
+interface EntryFile {
+  name: string;
+  data: Record<string, unknown>;
+}
+
+async function readEntryFiles(contentRoot: string): Promise<EntryFile[]> {
+  const dir = path.join(contentRoot, 'entries');
+  const names = await readdir(dir).catch(() => [] as string[]);
+  const files: EntryFile[] = [];
+  for (const name of names.filter((n) => n.endsWith('.md')).sort()) {
+    const text = await readFile(path.join(dir, name), 'utf8');
+    const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? '';
+    const data = parseYaml(front) as unknown;
+    files.push({ name, data: data && typeof data === 'object' ? (data as Record<string, unknown>) : {} });
+  }
+  return files;
+}
+
+/**
+ * The items an `about:` ref can name, by type. None exist yet, so every
+ * `about:` ref is broken; the tickets that add Projects, Prototypes, Tracks,
+ * Areas and Courses fill these in.
+ */
+function knownAboutItems(): Record<string, Set<string>> {
+  return {};
+}
+
+/** "project: widget", how a ref reads in a message. */
+function showRef(ref: unknown): string {
+  if (ref && typeof ref === 'object') {
+    return Object.entries(ref).map(([k, v]) => `${k}: ${String(v)}`).join(', ') || '{}';
+  }
+  return String(ref);
+}
+
+export const entryRules: BuildRule = async ({ contentRoot }) => {
+  const errors: Finding[] = [];
+  const known = knownAboutItems();
+  for (const { name, data } of await readEntryFiles(contentRoot)) {
+    const file = `entries/${name}`;
+    const about = Array.isArray(data.about) ? data.about : [];
+    for (const ref of about) {
+      const parsed = parseAboutRef(ref);
+      if (!parsed || !known[parsed.type]?.has(parsed.id)) {
+        errors.push({ rule: 'broken-ref', message: `${file} is about "${showRef(ref)}", which doesn't exist` });
+      }
+    }
+    const sources = Array.isArray(data.sources) ? data.sources : [];
+    for (const source of sources) {
+      if (!parseSource(source)) {
+        errors.push({
+          rule: 'broken-ref',
+          message: `${file} has a Source "${showRef(source)}" that isn't a url (with a title), commit or issue`,
+        });
+      }
+    }
+    const named = parseEntryFilename(name);
+    if (!named) {
+      errors.push({ rule: 'entry-filename', message: `${file} isn't named YYYY-MM-DD-<slug>.md` });
+      continue;
+    }
+    const date = isoDay(data.date);
+    if (date !== named.date) {
+      errors.push({
+        rule: 'entry-date-mismatch',
+        message: `${file} is named for ${named.date} but its date is ${date ?? String(data.date)}`,
+      });
+    }
+  }
+  return { errors };
+};

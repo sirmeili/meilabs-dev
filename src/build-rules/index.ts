@@ -6,6 +6,7 @@
 // finding a stable kebab-case `rule` id: fixture tests match on it.
 import { stat } from 'node:fs/promises';
 import type { GitHubSource } from '../github/index.ts';
+import { entryRules } from './entries.ts';
 
 export interface Finding {
   /** Stable id of the rule, e.g. "content-root-missing". */
@@ -30,7 +31,7 @@ const contentRootExists: BuildRule = async ({ contentRoot }) => {
   return isDir ? {} : { errors: [{ rule: 'content-root-missing', message: `no content folder at ${contentRoot}` }] };
 };
 
-export const rules: BuildRule[] = [contentRootExists];
+export const rules: BuildRule[] = [contentRootExists, entryRules];
 
 export async function runBuildRules(ctx: BuildRuleContext, ruleList: BuildRule[] = rules): Promise<BuildRuleResults> {
   const errors: Finding[] = [];
