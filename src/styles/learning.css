@@ -35,3 +35,19 @@ a.tile:hover { background: var(--bg-pill); }
 .area-chips a { text-decoration: none; font-size: 12px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border-hairline); background: var(--bg-card); color: var(--text-secondary); }
 .area-chips a:hover { border-color: var(--border-strong); color: var(--text-primary); }
 .empty-note { font-size: 11.5px; color: var(--text-muted); }
+
+/* The Lesson viewer (teach's pages in an iframe, under the AI-tutor bar).
+   Ported from the deeper-pages prototype (.lesson-frame, .lesson-bar, .lesson-pick). */
+.lesson-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.lesson-pick a { font-size: 12px; padding: 5px 10px; border: 1px solid var(--border-hairline); background: var(--bg-card); color: var(--text-secondary); border-radius: 4px; text-decoration: none; }
+.lesson-pick a:hover { border-color: var(--border-strong); color: var(--text-primary); }
+.lesson-pick a.on { border-color: var(--accent); color: var(--text-primary); }
+.lesson-frame { border: 1px solid var(--border-strong); background: var(--bg-card); }
+.lesson-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--border-hairline); font-size: 11px; color: var(--text-muted); }
+.lesson-bar .ai { color: var(--accent); font-weight: 600; letter-spacing: 0.06em; }
+.lesson-bar .lesson-meta { flex: 1; }
+.lesson-bar a { color: var(--text-secondary); }
+.lesson-frame iframe { width: 100%; height: 480px; border: 0; display: block; background: #fff; }
+.resources { padding: 14px 18px; font-size: 14px; line-height: 1.6; color: var(--text-secondary); display: grid; gap: 8px; }
+.resources h2 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-weight: 500; margin-top: 6px; }
+.resources ul { padding-left: 1.2em; }

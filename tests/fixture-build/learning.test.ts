@@ -14,7 +14,7 @@ async function page(sitePath: string) {
 const TRACK = '/learning/agentic-engineering/';
 
 describe('the Learning index', () => {
-  it('shows a tile per Track with its Mission line, counts and start date', async () => {
+  it('shows a tile per Track with its Mission line, counts of Areas, records and Lessons, and start date', async () => {
     const doc = await page('/learning/');
     const tiles = [...doc.querySelectorAll('.track-tiles a.tile')].map((tile) => ({
       href: tile.getAttribute('href'),
@@ -28,13 +28,13 @@ describe('the Learning index', () => {
         href: TRACK,
         name: 'Agentic engineering',
         mission: 'I want to ship software written with AI agents that I can trust in production.',
-        foot: '3 AREAS · 4 RECORDS SINCE 02 OCT 2026',
+        foot: '3 AREAS · 4 RECORDS · 3 LESSONS SINCE 02 OCT 2026',
       },
       {
         href: '/learning/languages/',
         name: 'Programming languages',
         mission: "I want to read and write a few more languages well enough to review an agent's code in them.",
-        foot: '0 AREAS · 0 RECORDS SINCE 19 NOV 2026',
+        foot: '0 AREAS · 0 RECORDS · 0 LESSONS SINCE 19 NOV 2026',
       },
     ]);
   });
@@ -74,9 +74,9 @@ describe('a Track page', () => {
         href: `${TRACK}testing-ai-written-code/`,
         name: 'Testing AI-written code',
         status: 'working',
-        counts: '2 RECORDS · 0 LESSONS · 1 ENTRY',
+        counts: '2 RECORDS · 1 LESSON · 1 ENTRY',
       },
-      { href: `${TRACK}evals/`, name: 'Evals', status: 'exploring', counts: '1 RECORD · 0 LESSONS · 0 ENTRIES' },
+      { href: `${TRACK}evals/`, name: 'Evals', status: 'exploring', counts: '1 RECORD · 1 LESSON · 0 ENTRIES' },
       { href: `${TRACK}orchestration/`, name: 'Orchestration', status: 'parked', counts: '0 RECORDS · 0 LESSONS · 0 ENTRIES' },
     ]);
   });

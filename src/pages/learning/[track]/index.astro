@@ -6,11 +6,12 @@ import Base from '../../../layouts/Base.astro';
 import CourseRow from '../../../components/CourseRow.astro';
 import EntryRow from '../../../components/EntryRow.astro';
 import LearningDivider from '../../../components/LearningDivider.astro';
+import LessonViewer from '../../../components/LessonViewer.astro';
 import RecordList from '../../../components/RecordList.astro';
 import { getCourses } from '../../../courses/collection.ts';
 import { getPublishedEntries } from '../../../entries/collection.ts';
 import { formatDay } from '../../../entries/model.ts';
-import { entriesInArea, entriesInTrack, getTracks, missionHtml, recordHtml } from '../../../learning/collection.ts';
+import { entriesInArea, entriesInTrack, getTracks, missionHtml, recordHtml, resourcesHtml } from '../../../learning/collection.ts';
 import { areaHref, countLabel, newestFirst, type Track } from '../../../learning/model.ts';
 import { sectionCrumbs } from '../../../nav/breadcrumbs.ts';
 import { sectionByKey } from '../../../sections/index.ts';
@@ -28,15 +29,17 @@ interface Props {
 const { track } = Astro.props;
 const mission = (await missionHtml()).get(track.slug) ?? '';
 const bodies = await recordHtml();
+const resources = (await resourcesHtml()).get(track.slug);
 const entries = await getPublishedEntries();
 const trackEntries = entriesInTrack(entries, track.slug);
 const courses = (await getCourses()).filter((c) => c.data.tracks.includes(track.slug));
+const areaTitle = (slug?: string) => track.areas.find((a) => a.slug === slug)?.title;
+const lessons = track.lessons.map((l) => ({ title: l.title, href: l.href, note: areaTitle(l.area) }));
 const tone = { working: 'ok', exploring: 'warn', parked: undefined } as const;
 const tiles = track.areas.map((area) => ({
   area,
   records: track.records.filter((r) => r.area === area.slug).length,
-  // Lessons arrive with ticket #30.
-  lessons: 0,
+  lessons: track.lessons.filter((l) => l.area === area.slug).length,
   entries: entriesInArea(entries, track.slug, area.slug).length,
 }));
 ---
@@ -76,7 +79,29 @@ const tiles = track.areas.map((area) => ({
         </section>
       )}
 
-      {/* #30: the Track's Lessons ("Written by the AI tutor") go here. */}
+      {lessons.length > 0 && (
+        <section class="block track-lessons" id="lessons" aria-labelledby="lessons-heading">
+          <LearningDivider id="lessons-heading" label="LESSONS" note="WRITTEN BY THE AI TUTOR" />
+          <LessonViewer name="lessons" kind="Lesson" pages={lessons} />
+        </section>
+      )}
+
+      {track.reference.length > 0 && (
+        <section class="block track-reference" id="reference" aria-labelledby="reference-heading">
+          <LearningDivider id="reference-heading" label="REFERENCE" note="WRITTEN BY THE AI TUTOR" />
+          <LessonViewer name="reference" kind="Reference page" pages={track.reference} />
+        </section>
+      )}
+
+      {resources && (
+        <section class="block track-resources" id="resources" aria-labelledby="resources-heading">
+          <LearningDivider id="resources-heading" label="RESOURCES" note="WRITTEN BY THE AI TUTOR" />
+          <div class="lesson-frame">
+            <div class="lesson-bar mono"><span class="ai">WRITTEN BY THE AI TUTOR</span><span class="lesson-meta">RESOURCES.md</span></div>
+            <div class="resources"><Fragment set:html={resources} /></div>
+          </div>
+        </section>
+      )}
 
       {courses.length > 0 && (
         <section class="block track-courses" aria-labelledby="courses-heading">

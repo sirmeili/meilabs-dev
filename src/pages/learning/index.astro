@@ -1,6 +1,6 @@
 ---
-// The Learning index: a tile per Track (Mission line, Areas and Learning
-// records counted, start date), then the Courses.
+// The Learning index: a tile per Track (Mission line, Areas, Learning
+// records and Lessons counted, start date), then the Courses.
 import Base from '../../layouts/Base.astro';
 import CourseRow from '../../components/CourseRow.astro';
 import LearningDivider from '../../components/LearningDivider.astro';
@@ -33,7 +33,7 @@ const courses = await getCourses();
                 <div class="t-name">{track.title}</div>
                 <div class="t-desc">{track.missionLine}</div>
                 <div class="t-foot mono">
-                  <span>{countLabel(track.areas.length, 'AREA', 'AREAS')} · {countLabel(track.records.length, 'RECORD', 'RECORDS')}</span>
+                  <span>{countLabel(track.areas.length, 'AREA', 'AREAS')} · {countLabel(track.records.length, 'RECORD', 'RECORDS')} · {countLabel(track.lessons.length, 'LESSON', 'LESSONS')}</span>
                   <span>{track.started ? `SINCE ${formatDay(track.started)}` : 'NOT STARTED'}</span>
                 </div>
               </a>

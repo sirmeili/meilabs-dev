@@ -6,6 +6,9 @@
 //   learning/<track>/MISSION.md                 title (H1) and Mission line (## Why)
 //   learning/<track>/areas.yaml                 the Areas (optional: none = "Not started yet")
 //   learning/<track>/learning-records/NNNN-<slug>.md   the Learning records
+//   learning/<track>/lessons/*.html             the Lessons (Area from <meta name="area">)
+//   learning/<track>/reference/*.html           the reference pages
+//   learning/<track>/RESOURCES.md               the resources (rendered on the Track page)
 //   learning/<track>/NOTES.md                   never read, never published
 //
 // Dates come from git: a Track starts with the first commit touching its
@@ -17,15 +20,21 @@ import { promisify } from 'node:util';
 import { parse as parseYaml } from 'yaml';
 import {
   AREA_STATUSES,
+  PUBLISHED_FOLDERS,
   RESERVED_AREA_SLUGS,
   markdownTitle,
   parseMission,
+  parseTutorHtml,
+  tutorPageHref,
   parseRecordFilename,
   parseRecordStatus,
   type Area,
   type AreaStatus,
   type LearningRecord,
+  type Lesson,
+  type PublishedFolder,
   type Track,
+  type TutorPage,
 } from './model.ts';
 
 /** A problem with a Track, as a build rule reports it. */
@@ -126,6 +135,18 @@ async function readAreas(trackDir: string, file: string, findings: LearningFindi
   return areas;
 }
 
+/** The `*.html` pages in one of a Track's tutor folders, in filename order, with their titles and Areas. */
+async function readTutorPages(trackDir: string, track: string, folder: PublishedFolder): Promise<Lesson[]> {
+  const names = (await readdir(path.join(trackDir, folder)).catch(() => [] as string[])).filter((n) => n.endsWith('.html')).sort();
+  const pages: Lesson[] = [];
+  for (const name of names) {
+    const { title, area } = parseTutorHtml(await readFile(path.join(trackDir, folder, name), 'utf8'));
+    const id = name.slice(0, -'.html'.length);
+    pages.push({ track, id, title: title ?? id, href: tutorPageHref(track, folder, name), ...(area !== undefined ? { area } : {}) });
+  }
+  return pages;
+}
+
 async function readTrack(learningDir: string, slug: string, findings: LearningFinding[]): Promise<Track> {
   const trackDir = path.join(learningDir, slug);
   const rel = (p: string) => `learning/${slug}/${p}`;
@@ -193,6 +214,17 @@ async function readTrack(learningDir: string, slug: string, findings: LearningFi
     }
   }
 
+  const lessons = await readTutorPages(trackDir, slug, 'lessons');
+  for (const lesson of lessons) {
+    if (lesson.area !== undefined && !areas.some((a) => a.slug === lesson.area)) {
+      findings.push({
+        rule: 'unknown-area',
+        message: `${rel(`lessons/${lesson.id}.html`)} is in Area "${lesson.area}", which ${rel('areas.yaml')} doesn't declare`,
+      });
+    }
+  }
+  const reference: TutorPage[] = (await readTutorPages(trackDir, slug, 'reference')).map(({ area: _, ...page }) => page);
+
   return {
     slug,
     title: mission.title ?? slug,
@@ -200,6 +232,8 @@ async function readTrack(learningDir: string, slug: string, findings: LearningFi
     started: oldest(dates.values()),
     areas,
     records,
+    lessons,
+    reference,
   };
 }
 
@@ -212,6 +246,45 @@ async function load(contentRoot: string): Promise<Learning> {
     tracks.push(await readTrack(learningDir, item.name, findings));
   }
   return { tracks, findings };
+}
+
+/** A file in one of a Track's published folders (lessons/, reference/, assets/). */
+export interface TutorFile {
+  track: string;
+  folder: PublishedFolder;
+  /** Its path inside the folder, with `/` separators. */
+  file: string;
+  /** Its absolute path on disk. */
+  source: string;
+}
+
+async function filesUnder(dir: string, prefix = ''): Promise<{ file: string; source: string }[]> {
+  const found: { file: string; source: string }[] = [];
+  const items = await readdir(dir, { withFileTypes: true }).catch(() => []);
+  for (const item of items.filter((d) => !d.name.startsWith('.')).sort((a, b) => a.name.localeCompare(b.name))) {
+    const source = path.join(dir, item.name);
+    const file = prefix ? `${prefix}/${item.name}` : item.name;
+    if (item.isDirectory()) found.push(...(await filesUnder(source, file)));
+    else if (item.isFile()) found.push({ file, source });
+  }
+  return found;
+}
+
+/**
+ * Every file the site publishes as it is from the Tracks' lessons/, reference/
+ * and assets/ folders (dotfiles skipped). Nothing else in a teach workspace,
+ * NOTES.md above all, is published this way.
+ */
+export async function readTutorFiles(contentRoot: string): Promise<TutorFile[]> {
+  const { tracks } = await readLearning(contentRoot);
+  const files: TutorFile[] = [];
+  for (const track of tracks) {
+    for (const folder of PUBLISHED_FOLDERS) {
+      const dir = path.join(contentRoot, 'learning', track.slug, folder);
+      for (const { file, source } of await filesUnder(dir)) files.push({ track: track.slug, folder, file, source });
+    }
+  }
+  return files;
 }
 
 const cache = new Map<string, Promise<Learning>>();

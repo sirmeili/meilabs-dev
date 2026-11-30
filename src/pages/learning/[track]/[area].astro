@@ -6,6 +6,7 @@ import Base from '../../../layouts/Base.astro';
 import CourseRow from '../../../components/CourseRow.astro';
 import EntryRow from '../../../components/EntryRow.astro';
 import LearningDivider from '../../../components/LearningDivider.astro';
+import LessonViewer from '../../../components/LessonViewer.astro';
 import RecordList from '../../../components/RecordList.astro';
 import { getCourses } from '../../../courses/collection.ts';
 import { getPublishedEntries } from '../../../entries/collection.ts';
@@ -33,6 +34,7 @@ const records = newestFirst(track.records.filter((r) => r.area === area.slug));
 const entries = entriesInArea(await getPublishedEntries(), track.slug, area.slug);
 // Courses list Tracks, not Areas: an Area shows its Track's Courses.
 const courses = (await getCourses()).filter((c) => c.data.tracks.includes(track.slug));
+const lessons = track.lessons.filter((l) => l.area === area.slug).map((l) => ({ title: l.title, href: l.href }));
 const others = track.areas.filter((a) => a.slug !== area.slug);
 const { prev, next } = areaPrevNext(track.areas, area.slug);
 ---
@@ -61,7 +63,12 @@ const { prev, next } = areaPrevNext(track.areas, area.slug);
         <RecordList track={track} records={records} bodies={bodies} class="area-records" />
       </section>
 
-      {/* #30: the Area's Lessons ("Written by the AI tutor") go here. */}
+      {lessons.length > 0 && (
+        <section class="block area-lessons" id="lessons" aria-labelledby="lessons-heading">
+          <LearningDivider id="lessons-heading" label="LESSONS" note="WRITTEN BY THE AI TUTOR" />
+          <LessonViewer name="lessons" kind="Lesson" pages={lessons} />
+        </section>
+      )}
 
       {courses.length > 0 && (
         <section class="block area-courses" aria-labelledby="courses-heading">

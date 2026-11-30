@@ -20,6 +20,11 @@ export async function missionHtml(): Promise<Map<string, string>> {
   return new Map((await getCollection('missions')).map((m) => [m.id, withoutTitle(m.rendered?.html)]));
 }
 
+/** Each Track's rendered RESOURCES.md, by Track slug. */
+export async function resourcesHtml(): Promise<Map<string, string>> {
+  return new Map((await getCollection('resources')).map((r) => [r.id, withoutTitle(r.rendered?.html)]));
+}
+
 /** Each Learning record's rendered body, by "<track>/<NNNN-slug>". */
 export async function recordHtml(): Promise<Map<string, string>> {
   return new Map((await getCollection('learningRecords')).map((r) => [r.id, withoutTitle(r.rendered?.html)]));

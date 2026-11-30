@@ -100,6 +100,15 @@ const missions = defineCollection({
   }),
 });
 
+/** Each Track's RESOURCES.md (teach's resources); id = the Track's slug. */
+const resources = defineCollection({
+  loader: freshGlob({
+    pattern: '*/RESOURCES.md',
+    base: pathToFileURL(path.join(contentRoot, 'learning') + path.sep),
+    generateId: ({ entry }) => entry.split('/')[0],
+  }),
+});
+
 /** Each Learning record; id = "<track>/<NNNN-slug>", as a `record:` ref names it. */
 const learningRecords = defineCollection({
   loader: freshGlob({
@@ -111,4 +120,4 @@ const learningRecords = defineCollection({
   schema: z.object({ area: z.unknown().optional(), status: z.unknown().optional() }),
 });
 
-export const collections = { entries, courses, skills, missions, learningRecords };
+export const collections = { entries, courses, skills, missions, resources, learningRecords };

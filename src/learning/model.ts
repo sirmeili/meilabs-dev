@@ -44,6 +44,61 @@ export interface Track {
   areas: Area[];
   /** In number order. */
   records: LearningRecord[];
+  /** teach's `lessons/*.html`, in filename order. */
+  lessons: Lesson[];
+  /** teach's `reference/*.html`, in filename order. */
+  reference: TutorPage[];
+}
+
+/** An HTML page the AI tutor (teach) wrote, published unmodified. */
+export interface TutorPage {
+  /** The Track's slug. */
+  track: string;
+  /** The filename without `.html`, e.g. "0001-red-then-green". */
+  id: string;
+  /** From `<title>`, else the first `<h1>`, else the id. */
+  title: string;
+  /** Where it's published: /learning/<track>/<folder>/<file>. */
+  href: string;
+}
+
+/** A Lesson: a tutor page in `lessons/`, in one Area or none (`<meta name="area">`). */
+export interface Lesson extends TutorPage {
+  area?: string;
+}
+
+/** The folders of a Track published as they are, under /learning/<track>/. NOTES.md is never among them. */
+export const PUBLISHED_FOLDERS = ['lessons', 'reference', 'assets'] as const;
+export type PublishedFolder = (typeof PUBLISHED_FOLDERS)[number];
+
+export const tutorPageHref = (track: string, folder: PublishedFolder, file: string) => `/learning/${track}/${folder}/${file}`;
+
+const decode = (s: string) =>
+  s
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&amp;/g, '&');
+
+/** The attributes of each `<meta>` tag in an HTML document. */
+function metaTags(html: string): Record<string, string>[] {
+  return [...html.matchAll(/<meta\b([^>]*)>/gi)].map(([, attrs]) =>
+    Object.fromEntries(
+      [...attrs.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g)].map(([, k, a, b, c]) => [
+        k.toLowerCase(),
+        decode(a ?? b ?? c ?? ''),
+      ]),
+    ),
+  );
+}
+
+/** A tutor page's title and (for Lessons) Area, read from its HTML. */
+export function parseTutorHtml(html: string): { title?: string; area?: string } {
+  const strip = (s: string) => decode(s.replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim() || undefined;
+  const title = strip(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? '') ?? strip(/<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1] ?? '');
+  const area = metaTags(html).find((m) => m.name?.toLowerCase() === 'area')?.content?.trim() || undefined;
+  return { title, area };
 }
 
 /** Title and Mission line from MISSION.md (teach's format: "# Mission: {Topic}", then "## Why"). */
