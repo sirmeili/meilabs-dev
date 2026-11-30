@@ -1,0 +1,19 @@
+name: Site problem
+description: Something on meilabs.dev is broken, wrong or hard to use.
+title: "Site problem: "
+labels: ["site-problem"]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The URL where you saw it.
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead. Browser and device help too.
+    validations:
+      required: true

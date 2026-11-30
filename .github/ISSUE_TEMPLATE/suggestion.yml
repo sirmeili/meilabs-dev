@@ -1,0 +1,47 @@
+name: Suggestion
+description: Suggest something for me to learn or try, or a Prototype to build.
+title: "Suggestion: "
+labels: ["suggestion", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. I read every Suggestion and decide on it before it appears on the site. Site bugs go in the "Site problem" form instead.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Area to learn
+        - Course
+        - Skill
+        - Plugin
+        - Prototype idea
+    validations:
+      required: true
+  - type: dropdown
+    id: track
+    attributes:
+      label: Track
+      options:
+        - Agentic engineering
+        - Programming languages
+        - Not sure / new Track
+  - type: textarea
+    id: what-and-why
+    attributes:
+      label: What and why
+      description: What should I learn, try or build, and why do you think it's worth it?
+    validations:
+      required: true
+  - type: textarea
+    id: links
+    attributes:
+      label: Links
+      description: Optional. Anything that helps, such as a course, repo, article or video.
+  - type: checkboxes
+    id: credit
+    attributes:
+      label: Credit
+      options:
+        - label: Show my GitHub username on the site if this is accepted.
