@@ -1,0 +1,61 @@
+// The GitHub source: the only module that talks to GitHub. Callers get plain
+// data; HTTP, tokens and paging stay inside the implementations.
+//
+// Repos are named "owner/name", as stubs name them.
+
+export type Visibility = 'public' | 'private';
+
+export interface IssueComment {
+  /** GitHub login of the comment's author. */
+  author: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface Issue {
+  number: number;
+  title: string;
+  body: string;
+  state: 'open' | 'closed';
+  /** Why it was closed (or reopened); null while it never was. */
+  stateReason: 'completed' | 'not_planned' | 'reopened' | null;
+  labels: string[];
+  /** GitHub login of whoever opened it. */
+  author: string;
+  url: string;
+  createdAt: string;
+  closedAt: string | null;
+  /** Every comment, oldest first. */
+  comments: IssueComment[];
+}
+
+export interface Commit {
+  sha: string;
+  message: string;
+  date: string;
+  url: string;
+}
+
+export interface GitHubSource {
+  /** Issues in a repo (never pull requests), lowest number first, optionally only those with a label. */
+  listIssues(repo: string, opts?: { label?: string }): Promise<Issue[]>;
+  /** Throws RepoUnreadableError when the repo can't be read with the tokens we have. */
+  getVisibility(repo: string): Promise<Visibility>;
+  /** The file's text, or null when the repo has no such file. Throws RepoUnreadableError for an unreadable repo. */
+  readFile(repo: string, path: string): Promise<string | null>;
+  /** Recent commits touching a path (a file or a folder), newest first. */
+  listCommits(repo: string, path: string, opts?: { limit?: number }): Promise<Commit[]>;
+}
+
+/** The repo doesn't exist, or the tokens we have can't read it. */
+export class RepoUnreadableError extends Error {
+  readonly repo: string;
+
+  constructor(repo: string, detail?: string) {
+    super(`can't read GitHub repo ${repo}${detail ? `: ${detail}` : ''}`);
+    this.name = 'RepoUnreadableError';
+    this.repo = repo;
+  }
+}
+
+export const DEFAULT_COMMIT_LIMIT = 10;

@@ -1,0 +1,33 @@
+name: Site
+
+# The PR check: tests and a fixture build, with no secrets, so fork PRs can run
+# it too. This is the status check the `main` ruleset requires.
+# The build-and-deploy job joins this workflow in a later change.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Tests and fixture build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.13.1
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Fixture build tests
+        run: npm test
+      - name: Fixture build
+        run: npm run build:fixture
+      - name: Install Chromium for the browser tests
+        run: npx playwright install --with-deps chromium
+      - name: Browser tests
+        run: npm run test:browser

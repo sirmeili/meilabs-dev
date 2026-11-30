@@ -1,0 +1,71 @@
+// The fixture GitHub source serves the GitHubSource calls from files on disk,
+// so fixture builds see what a live build would. Its layout is documented in
+// src/github/fixture.ts.
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { createGitHubSource, RepoUnreadableError } from '../../src/github/index.ts';
+import { repoRoot } from '../../src/config.ts';
+
+const github = createGitHubSource({
+  kind: 'fixture',
+  dir: path.join(repoRoot, 'tests', 'fixtures', 'github-source', 'github'),
+});
+
+describe('fixture GitHub source', () => {
+  it('reads a file at a path in a repo', async () => {
+    expect(await github.readFile('sirmeili/widget', 'meilabs.yaml')).toBe('name: Widget\nstatus: active\n');
+  });
+
+  it('returns null for a file the repo doesn’t have', async () => {
+    expect(await github.readFile('sirmeili/widget', 'no-such-file.yaml')).toBeNull();
+  });
+
+  it('gets a repo’s visibility', async () => {
+    expect(await github.getVisibility('sirmeili/widget')).toBe('public');
+    expect(await github.getVisibility('sirmeili/secret-lab')).toBe('private');
+  });
+
+  it('refuses every call on a repo it can’t read', async () => {
+    await expect(github.getVisibility('sirmeili/unreadable')).rejects.toBeInstanceOf(RepoUnreadableError);
+    await expect(github.readFile('sirmeili/unreadable', 'meilabs.yaml')).rejects.toBeInstanceOf(RepoUnreadableError);
+    await expect(github.listCommits('sirmeili/unreadable', 'src')).rejects.toBeInstanceOf(RepoUnreadableError);
+  });
+
+  it('lists recent commits for a path, newest first', async () => {
+    const commits = await github.listCommits('sirmeili/widget', 'plugins/a');
+
+    expect(commits.map((c) => c.sha)).toEqual(['ccc3333', 'aaa1111']);
+    expect(commits[0]).toEqual({
+      sha: 'ccc3333',
+      message: 'Tune plugin a',
+      date: '2026-11-20T10:00:00Z',
+      url: 'https://github.com/sirmeili/widget/commit/ccc3333',
+    });
+  });
+
+  it('limits how many commits it lists', async () => {
+    const commits = await github.listCommits('sirmeili/widget', 'plugins/a', { limit: 1 });
+
+    expect(commits.map((c) => c.sha)).toEqual(['ccc3333']);
+  });
+
+  it('lists issues with their labels, body and comments, leaving out pull requests', async () => {
+    const issues = await github.listIssues('sirmeili/meilabs-dev');
+
+    expect(issues.map((i) => i.number)).toEqual([7, 12]);
+    expect(issues[1]).toMatchObject({
+      number: 12,
+      state: 'closed',
+      stateReason: 'completed',
+      labels: ['suggestion', 'kind:course'],
+      author: 'visitor1',
+      comments: [{ author: 'sirmeili', body: 'Became: https://meilabs.dev/courses/x', createdAt: '2026-11-21T09:00:00Z' }],
+    });
+  });
+
+  it('lists only issues with a given label', async () => {
+    const issues = await github.listIssues('sirmeili/meilabs-dev', { label: 'kind:course' });
+
+    expect(issues.map((i) => i.number)).toEqual([12]);
+  });
+});

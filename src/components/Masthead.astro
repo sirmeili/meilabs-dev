@@ -1,0 +1,45 @@
+---
+// Site header: brand, pronunciation button, status pill and theme picker.
+import ThemePicker from './ThemePicker.astro';
+---
+<header class="masthead">
+  <div class="container masthead-inner">
+    <div class="brand-group">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 2v7.31" />
+          <path d="M14 9.3V1.99" />
+          <path d="M8.5 2h7" />
+          <path d="M14 9.3a6.5 6.5 0 1 1-4 0" />
+          <path d="M5.52 16h12.96" />
+        </svg>
+      </span>
+      <span class="brand-name">meiLabs</span>
+      <span class="spec-tag mono">SPEC // 01-A</span>
+    </div>
+
+    <button type="button" id="pronounceBtn" class="pronounce-btn mono" title="Hear how to say it" aria-label="meilabs.dev is pronounced my labs. Play pronunciation.">
+      <span aria-hidden="true">meilabs.dev</span>
+      <span class="pronounce-ipa" aria-hidden="true">/maɪ læbz/</span>
+      <span class="pronounce-gloss" aria-hidden="true">&ldquo;my labs&rdquo;</span>
+      <span class="eq-bars" aria-hidden="true">
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+      </span>
+    </button>
+
+    <div class="masthead-right">
+      <div class="status-pill mono">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>Setting up the bench</span>
+      </div>
+      <ThemePicker />
+    </div>
+  </div>
+</header>
+
+<script>
+  import { setUpPronounceButton } from '../scripts/pronounce.ts';
+  setUpPronounceButton();
+</script>

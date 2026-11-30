@@ -1,0 +1,101 @@
+// Fixture GitHub source: serves the same calls from files on disk, for
+// fixture builds and the PR check. Layout, under the fixture folder:
+//
+//   repos/<owner>/<name>/repo.json      {"visibility": "public" | "private"}
+//                                       No repo.json = the repo can't be read.
+//   repos/<owner>/<name>/files/<path>   the repo's files, as they are
+//   repos/<owner>/<name>/commits.json   [{sha, message, date, paths: [...], url?}]
+//   repos/<owner>/<name>/issues.json    [{number, title, body?, state, stateReason?, labels?,
+//                                         author, url?, createdAt, closedAt?, isPullRequest?,
+//                                         comments?: [{author, body, createdAt}]}]
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import {
+  DEFAULT_COMMIT_LIMIT,
+  RepoUnreadableError,
+  type Commit,
+  type GitHubSource,
+  type Issue,
+  type Visibility,
+} from './types.ts';
+
+interface FixtureCommit extends Omit<Commit, 'url'> {
+  url?: string;
+  paths: string[];
+}
+
+type FixtureIssue = Partial<Issue> & Pick<Issue, 'number' | 'title' | 'state' | 'author' | 'createdAt'> & {
+  isPullRequest?: boolean;
+};
+
+export function createFixtureGitHubSource(dir: string): GitHubSource {
+  const repoDir = (repo: string) => path.join(dir, 'repos', ...repo.split('/'));
+
+  async function readText(file: string): Promise<string | null> {
+    try {
+      return await readFile(file, 'utf8');
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      throw e;
+    }
+  }
+
+  async function readJson<T>(file: string, fallback: T): Promise<T> {
+    const text = await readText(file);
+    return text === null ? fallback : (JSON.parse(text) as T);
+  }
+
+  async function visibility(repo: string): Promise<Visibility> {
+    const meta = await readJson<{ visibility?: Visibility } | null>(path.join(repoDir(repo), 'repo.json'), null);
+    if (!meta) throw new RepoUnreadableError(repo, 'no repo.json in the fixture');
+    return meta.visibility ?? 'public';
+  }
+
+  return {
+    getVisibility: visibility,
+
+    async readFile(repo, filePath) {
+      await visibility(repo);
+      return readText(path.join(repoDir(repo), 'files', filePath));
+    },
+
+    async listCommits(repo, forPath, opts = {}) {
+      await visibility(repo);
+      const prefix = forPath.replace(/\/+$/, '');
+      const touches = (p: string) => p === prefix || p.startsWith(`${prefix}/`);
+      const commits = await readJson<FixtureCommit[]>(path.join(repoDir(repo), 'commits.json'), []);
+      return commits
+        .filter((c) => c.paths.some(touches))
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .slice(0, opts.limit ?? DEFAULT_COMMIT_LIMIT)
+        .map((c) => ({
+          sha: c.sha,
+          message: c.message,
+          date: c.date,
+          url: c.url ?? `https://github.com/${repo}/commit/${c.sha}`,
+        }));
+    },
+
+    async listIssues(repo, opts = {}) {
+      await visibility(repo);
+      const issues = await readJson<FixtureIssue[]>(path.join(repoDir(repo), 'issues.json'), []);
+      return issues
+        .filter((i) => !i.isPullRequest)
+        .filter((i) => !opts.label || (i.labels ?? []).includes(opts.label))
+        .sort((a, b) => a.number - b.number)
+        .map((i) => ({
+          number: i.number,
+          title: i.title,
+          body: i.body ?? '',
+          state: i.state,
+          stateReason: i.stateReason ?? null,
+          labels: i.labels ?? [],
+          author: i.author,
+          url: i.url ?? `https://github.com/${repo}/issues/${i.number}`,
+          createdAt: i.createdAt,
+          closedAt: i.closedAt ?? null,
+          comments: i.comments ?? [],
+        }));
+    },
+  };
+}

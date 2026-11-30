@@ -1,0 +1,35 @@
+[
+  {
+    "number": 12,
+    "title": "Try the evals course",
+    "body": "### Kind\n\nCourse",
+    "state": "closed",
+    "stateReason": "completed",
+    "labels": ["suggestion", "kind:course"],
+    "author": "visitor1",
+    "createdAt": "2026-11-15T09:00:00Z",
+    "closedAt": "2026-11-21T09:00:00Z",
+    "comments": [
+      { "author": "sirmeili", "body": "Became: https://meilabs.dev/courses/x", "createdAt": "2026-11-21T09:00:00Z" }
+    ]
+  },
+  {
+    "number": 9,
+    "title": "A pull request",
+    "body": "",
+    "state": "open",
+    "labels": ["suggestion"],
+    "author": "visitor2",
+    "createdAt": "2026-11-12T09:00:00Z",
+    "isPullRequest": true
+  },
+  {
+    "number": 7,
+    "title": "Learn about evals",
+    "body": "### Kind\n\nArea to learn",
+    "state": "open",
+    "labels": ["suggestion", "needs-triage"],
+    "author": "visitor3",
+    "createdAt": "2026-11-10T09:00:00Z"
+  }
+]
