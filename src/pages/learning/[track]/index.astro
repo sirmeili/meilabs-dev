@@ -1,0 +1,96 @@
+---
+// A Track page: the Mission, the Area map, what I've learned (newest first),
+// the Courses that list the Track and the Entries in it. A Track with no
+// Areas shows its Mission and "Not started yet".
+import Base from '../../../layouts/Base.astro';
+import CourseRow from '../../../components/CourseRow.astro';
+import EntryRow from '../../../components/EntryRow.astro';
+import LearningDivider from '../../../components/LearningDivider.astro';
+import RecordList from '../../../components/RecordList.astro';
+import { getCourses } from '../../../courses/collection.ts';
+import { getPublishedEntries } from '../../../entries/collection.ts';
+import { formatDay } from '../../../entries/model.ts';
+import { entriesInArea, entriesInTrack, getTracks, missionHtml, recordHtml } from '../../../learning/collection.ts';
+import { areaHref, countLabel, newestFirst, type Track } from '../../../learning/model.ts';
+import { sectionCrumbs } from '../../../nav/breadcrumbs.ts';
+import { sectionByKey } from '../../../sections/index.ts';
+import '../../../styles/ledger.css';
+import '../../../styles/learning.css';
+
+export async function getStaticPaths() {
+  return (await getTracks()).map((track) => ({ params: { track: track.slug }, props: { track } }));
+}
+
+interface Props {
+  track: Track;
+}
+
+const { track } = Astro.props;
+const mission = (await missionHtml()).get(track.slug) ?? '';
+const bodies = await recordHtml();
+const entries = await getPublishedEntries();
+const trackEntries = entriesInTrack(entries, track.slug);
+const courses = (await getCourses()).filter((c) => c.data.tracks.includes(track.slug));
+const tone = { working: 'ok', exploring: 'warn', parked: undefined } as const;
+const tiles = track.areas.map((area) => ({
+  area,
+  records: track.records.filter((r) => r.area === area.slug).length,
+  // Lessons arrive with ticket #30.
+  lessons: 0,
+  entries: entriesInArea(entries, track.slug, area.slug).length,
+}));
+---
+<Base title={track.title} description={track.missionLine || undefined} crumbs={sectionCrumbs(sectionByKey('learning'), { title: track.title })}>
+  <div class="container">
+    <div class="page">
+      <div class="page-kicker mono"><span class="rule"></span><span>TRACK // LEARNING</span></div>
+      <h1 class="page-title">{track.title}</h1>
+      {track.started && <div class="meta-row mono"><span class="track-started">STARTED {formatDay(track.started)}</span></div>}
+      <div class="mission">
+        <span class="mission-label mono">MISSION</span>
+        <Fragment set:html={mission} />
+      </div>
+
+      {track.areas.length === 0
+        ? <p class="page-lead not-started">Not started yet</p>
+        : (
+          <section class="block" aria-labelledby="area-map-heading">
+            <LearningDivider id="area-map-heading" label="AREA MAP" note={countLabel(track.areas.length, 'AREA', 'AREAS')} />
+            <div class="tiles area-map">
+              {tiles.map(({ area, records, lessons, entries: n }) => (
+                <a class="tile" href={areaHref(track.slug, area.slug)}>
+                  <div class="t-top mono"><span>AREA</span><span class:list={['t-status', tone[area.status]]}>{area.status}</span></div>
+                  <div class="t-name">{area.title}</div>
+                  <div class="t-desc">{area.summary}</div>
+                  <div class="t-foot mono"><span>{countLabel(records, 'RECORD', 'RECORDS')} · {countLabel(lessons, 'LESSON', 'LESSONS')} · {countLabel(n, 'ENTRY', 'ENTRIES')}</span></div>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+
+      {track.records.length > 0 && (
+        <section class="block" id="learned" aria-labelledby="learned-heading">
+          <LearningDivider id="learned-heading" label="WHAT I’VE LEARNED" note="NEWEST FIRST" />
+          <RecordList track={track} records={newestFirst(track.records)} bodies={bodies} showArea />
+        </section>
+      )}
+
+      {/* #30: the Track's Lessons ("Written by the AI tutor") go here. */}
+
+      {courses.length > 0 && (
+        <section class="block track-courses" aria-labelledby="courses-heading">
+          <LearningDivider id="courses-heading" label="COURSES" />
+          <ul class="rows">{courses.map((course) => <CourseRow course={course} />)}</ul>
+        </section>
+      )}
+
+      {trackEntries.length > 0 && (
+        <section class="block track-entries" aria-labelledby="entries-heading">
+          <LearningDivider id="entries-heading" label="ENTRIES IN THIS TRACK" />
+          <ul class="rows">{trackEntries.map((entry) => <EntryRow entry={entry} />)}</ul>
+        </section>
+      )}
+    </div>
+  </div>
+</Base>

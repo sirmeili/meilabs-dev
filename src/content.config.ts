@@ -74,7 +74,7 @@ const courses = defineCollection({
     status: z.enum(COURSE_STATUSES),
     started: z.coerce.date().optional(),
     finished: z.coerce.date().optional(),
-    /** Track slugs. Shown as plain text until Tracks exist to check them against. */
+    /** Track slugs; a build rule (src/build-rules/learning.ts) checks they exist. */
     tracks: z.array(z.string()).default([]),
     /** Abandoned Courses: why it stopped, for the failure banner. */
     why: z.string().optional(),
@@ -83,4 +83,28 @@ const courses = defineCollection({
   }),
 });
 
-export const collections = { entries, courses };
+// The Learning Section's Markdown, loaded only to render it: everything else
+// about Tracks, Areas and Learning records (titles, dates from git, Areas,
+// supersession, the build rules) comes from src/learning/files.ts.
+
+/** Each Track's MISSION.md; id = the Track's slug. */
+const missions = defineCollection({
+  loader: freshGlob({
+    pattern: '*/MISSION.md',
+    base: pathToFileURL(path.join(contentRoot, 'learning') + path.sep),
+    generateId: ({ entry }) => entry.split('/')[0],
+  }),
+});
+
+/** Each Learning record; id = "<track>/<NNNN-slug>", as a `record:` ref names it. */
+const learningRecords = defineCollection({
+  loader: freshGlob({
+    pattern: '*/learning-records/*.md',
+    base: pathToFileURL(path.join(contentRoot, 'learning') + path.sep),
+    generateId: ({ entry }) => entry.replace(/\/learning-records\//, '/').replace(/\.md$/, ''),
+  }),
+  // Checked by the build rules, so a bad value fails with a [meilabs] line.
+  schema: z.object({ area: z.unknown().optional(), status: z.unknown().optional() }),
+});
+
+export const collections = { entries, courses, missions, learningRecords };

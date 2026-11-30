@@ -1,10 +1,12 @@
 ---
 // One Course in a ledger list (the Courses page, and later the Learning,
 // Track and Area pages): when it started, title, kind and provider, its
-// Tracks, and its status, or the "Abandoned" stamp with what it taught me.
+// Tracks (linked), and its status, or the "Abandoned" stamp with what it taught me.
 import { courseHref, type CourseRecord } from '../courses/collection.ts';
 import { courseFailureStamp, courseLabel, courseSummary } from '../courses/model.ts';
-import { formatDay } from '../entries/model.ts';
+import { formatDay, refKey } from '../entries/model.ts';
+import { refTitles } from '../entries/refs.ts';
+import { trackHref } from '../learning/model.ts';
 import { statusTone } from '../nav/drawer.ts';
 import Stamp from './Stamp.astro';
 import '../styles/ledger.css';
@@ -18,13 +20,14 @@ const { course } = Astro.props;
 const { title, status, started, tracks, taught } = course.data;
 const stamp = courseFailureStamp(status);
 const label = courseLabel(status);
+const titles = await refTitles();
 ---
 <li class="row" data-status={status}>
   <span class="when mono">{started ? formatDay(started) : ''}</span>
   <div class="what">
     <a class="ttl" href={courseHref(course.id)}>{title}</a>
     <div class="sub">{courseSummary(course.data)}</div>
-    {tracks.length > 0 && <div class="attach mono">{tracks.join(' · ')}</div>}
+    {tracks.length > 0 && <div class="attach mono">{tracks.map((t, i) => <>{i > 0 && ' · '}<a href={trackHref(t)}>{titles.get(refKey('track', t)) ?? t}</a></>)}</div>}
     {stamp && taught && <div class="taught"><b>What it taught me:</b> {taught}</div>}
   </div>
   {stamp ? <Stamp label={stamp} class="kind" /> : <span class:list={['tag', 'mono', 'kind', statusTone(label)]}>{label}</span>}

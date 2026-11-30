@@ -1,0 +1,44 @@
+---
+// Learning records, as given (the caller orders them). Each has its anchor
+// (`#lr-NNNN`), which is where `record:` refs land. A superseded record is
+// struck through in red, with a handwritten "changed my mind <date> →" note
+// linking to the record that replaced it.
+import { formatDay } from '../entries/model.ts';
+import { areaHref, recordAnchor, recordHref, replacement, type LearningRecord, type Track } from '../learning/model.ts';
+import '../styles/learning.css';
+
+interface Props {
+  track: Track;
+  records: LearningRecord[];
+  /** Rendered bodies by "<track>/<NNNN-slug>". */
+  bodies: Map<string, string>;
+  /** Link each record's Area (on the Track page; not on an Area page). */
+  showArea?: boolean;
+  class?: string;
+}
+
+const { track, records, bodies, showArea = false, class: className } = Astro.props;
+const areaTitle = (slug: string) => track.areas.find((a) => a.slug === slug)?.title ?? slug;
+const views = records.map((record) => ({ record, by: replacement(track, record) }));
+---
+{records.length > 0
+  ? (
+    <ul class:list={['recs', className]}>
+      {views.map(({ record, by }) => (
+        <li class:list={['rec', { superseded: record.supersededBy !== undefined }]} id={recordAnchor(record.number)}>
+          <div class="r-title">{record.title}</div>
+          <div class="r-body" set:html={bodies.get(`${track.slug}/${record.id}`) ?? ''} />
+          <div class="r-meta mono">
+            <span>LR-{String(record.number).padStart(4, '0')}</span>
+            {record.date && <> · <span>{formatDay(record.date)}</span></>}
+            {showArea && record.area && <> · <a href={areaHref(track.slug, record.area)}>{areaTitle(record.area)}</a></>}
+            {by && (
+              <> · <span class="margin-note">changed my mind{by.date ? ` ${formatDay(by.date).toLowerCase()}` : ''} →</span>{' '}
+                <a class="link superseded-by" href={recordHref(track.slug, by.number)}>{by.title}</a></>
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+  : <p class:list={['empty-note', 'mono', className]}>No Learning records yet.</p>}

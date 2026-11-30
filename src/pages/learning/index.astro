@@ -1,5 +1,54 @@
 ---
-// Stub until this Section's ticket replaces it with the real index page.
-import SectionStub from '../../components/SectionStub.astro';
+// The Learning index: a tile per Track (Mission line, Areas and Learning
+// records counted, start date), then the Courses.
+import Base from '../../layouts/Base.astro';
+import CourseRow from '../../components/CourseRow.astro';
+import LearningDivider from '../../components/LearningDivider.astro';
+import { COURSES_HREF, getCourses } from '../../courses/collection.ts';
+import { formatDay } from '../../entries/model.ts';
+import { getTracks } from '../../learning/collection.ts';
+import { countLabel, trackHref } from '../../learning/model.ts';
+import { sectionCrumbs } from '../../nav/breadcrumbs.ts';
+import { sectionByKey } from '../../sections/index.ts';
+import '../../styles/ledger.css';
+import '../../styles/learning.css';
+
+const section = sectionByKey('learning');
+const tracks = await getTracks();
+const courses = await getCourses();
 ---
-<SectionStub sectionKey="learning" />
+<Base title={section.title} description={section.summary} crumbs={sectionCrumbs(section)}>
+  <div class="container">
+    <div class="page">
+      <div class="page-kicker mono"><span class="rule" aria-hidden="true"></span><span>{section.bay.tag}</span></div>
+      <h1 class="page-title">{section.title}</h1>
+      <p class="page-lead">{section.summary}</p>
+
+      {tracks.length > 0
+        ? (
+          <div class="tiles track-tiles">
+            {tracks.map((track) => (
+              <a class="tile" href={trackHref(track.slug)}>
+                <div class="t-top mono"><span>TRACK</span></div>
+                <div class="t-name">{track.title}</div>
+                <div class="t-desc">{track.missionLine}</div>
+                <div class="t-foot mono">
+                  <span>{countLabel(track.areas.length, 'AREA', 'AREAS')} · {countLabel(track.records.length, 'RECORD', 'RECORDS')}</span>
+                  <span>{track.started ? `SINCE ${formatDay(track.started)}` : 'NOT STARTED'}</span>
+                </div>
+              </a>
+            ))}
+          </div>
+        )
+        : <div class="card empty-state mono">No Tracks yet.</div>}
+
+      <section class="block learning-courses" aria-labelledby="courses-heading">
+        <LearningDivider id="courses-heading" label="COURSES" note="OUTSIDE LEARNING" />
+        {courses.length > 0
+          ? <ul class="rows">{courses.map((course) => <CourseRow course={course} />)}</ul>
+          : <p class="empty-note mono">No Courses yet.</p>}
+        <a class="drawer-go mono" href={COURSES_HREF}>All Courses &rarr;</a>
+      </section>
+    </div>
+  </div>
+</Base>

@@ -187,6 +187,8 @@ describe('NOTES.md', () => {
     expect(build.passed).toBe(true);
     const files = await filesUnder(fixtureOutDir('site'));
 
+    expect(files.length).toBeGreaterThan(0);
+
     expect(files.filter((f) => /notes/i.test(path.basename(f)))).toEqual([]);
     for (const file of files) {
       expect(await readFile(file, 'utf8'), file).not.toContain('SCRATCHPAD-NEVER-PUBLISH');
@@ -236,12 +238,16 @@ describe('Tracks and Areas in the navigation', () => {
 });
 
 describe('Entries about Tracks and Areas', () => {
-  it('link to the Track and Area pages', async () => {
+  it('link to the Track and Area pages, by name', async () => {
     const doc = await page('/entries/');
-    const links = [...doc.querySelectorAll('li.row .attach a')].map((a) => [a.getAttribute('data-about-type'), a.getAttribute('href')]);
+    const links = [...doc.querySelectorAll('li.row .attach a')].map((a) => [
+      a.getAttribute('data-about-type'),
+      a.getAttribute('href'),
+      text(a),
+    ]);
 
-    expect(links).toContainEqual(['track', TRACK]);
-    expect(links).toContainEqual(['area', `${TRACK}testing-ai-written-code/`]);
+    expect(links).toContainEqual(['track', TRACK, 'Agentic engineering']);
+    expect(links).toContainEqual(['area', `${TRACK}testing-ai-written-code/`, 'Testing AI-written code']);
   });
 
   it('can be filtered on the timeline by Track and Area', async () => {
@@ -255,7 +261,7 @@ describe('Entries about Tracks and Areas', () => {
     const source = [...doc.querySelectorAll('ul.sources li')].find((li) => text(li.querySelector('.k')) === 'Learning record');
 
     expect(source?.querySelector('a')?.getAttribute('href')).toBe(`${TRACK}#lr-0003`);
-    expect(text(source?.querySelector('a'))).toBe('agentic-engineering/0003-a-test-counts-once-it-has-failed');
+    expect(text(source?.querySelector('a'))).toBe("A test only counts once I've seen it fail");
   });
 });
 
@@ -283,5 +289,25 @@ describe('Learning build rules', () => {
 
     const build = await buildFixture('broken-learning-refs');
     expect(build.errors.map((e) => e.rule)).toEqual(Array(5).fill('broken-ref'));
+  });
+});
+
+describe('Courses on the Learning pages', () => {
+  it('lists the Courses after the Tracks on the Learning index', async () => {
+    const doc = await (await buildFixture('courses')).page('/learning/');
+
+    expect(texts(doc.querySelectorAll('.learning-courses li.row a.ttl'))).toEqual([
+      'Evals in practice',
+      'The Rust book',
+      'Agents from scratch',
+    ]);
+  });
+
+  it('lists on a Track page the Courses that list the Track, linking back to it by name', async () => {
+    const doc = await (await buildFixture('courses')).page('/learning/languages/');
+    const rows = [...doc.querySelectorAll('.track-courses li.row')];
+
+    expect(texts(rows.map((r) => r.querySelector('a.ttl')!))).toEqual(['The Rust book']);
+    expect(text(rows[0].querySelector('.attach a[href="/learning/languages/"]'))).toBe('Programming languages');
   });
 });

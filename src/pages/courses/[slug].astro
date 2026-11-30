@@ -7,7 +7,9 @@ import Stamp from '../../components/Stamp.astro';
 import { COURSES_HREF, getCourses, type CourseRecord } from '../../courses/collection.ts';
 import { courseFailureStamp, courseLabel, courseSummary, isAboutCourse } from '../../courses/model.ts';
 import { getPublishedEntries } from '../../entries/collection.ts';
-import { formatDay } from '../../entries/model.ts';
+import { formatDay, refKey } from '../../entries/model.ts';
+import { refTitles } from '../../entries/refs.ts';
+import { trackHref } from '../../learning/model.ts';
 import { sectionCrumbs } from '../../nav/breadcrumbs.ts';
 import { statusTone } from '../../nav/drawer.ts';
 import { sectionByKey } from '../../sections/index.ts';
@@ -28,6 +30,7 @@ const stamp = courseFailureStamp(status);
 const summary = courseSummary(course.data);
 const entries = (await getPublishedEntries()).filter((e) => isAboutCourse(e.data.about, course.id));
 const { Content } = await render(course);
+const titles = await refTitles();
 const crumbs = sectionCrumbs(sectionByKey('learning'), { title: 'Courses', href: COURSES_HREF }, { title });
 ---
 <Base title={title} description={summary} crumbs={crumbs}>
@@ -46,7 +49,7 @@ const crumbs = sectionCrumbs(sectionByKey('learning'), { title: 'Courses', href:
         </span></div>
         {started && <div class="spec-row"><span class="spec-key">Started</span><span class="spec-val">{formatDay(started)}</span></div>}
         {finished && <div class="spec-row"><span class="spec-key">{stamp ? 'Stopped' : 'Finished'}</span><span class="spec-val">{formatDay(finished)}</span></div>}
-        <div class="spec-row"><span class="spec-key">Tracks</span><span class="spec-val">{tracks.length ? tracks.join(', ') : '—'}</span></div>
+        <div class="spec-row"><span class="spec-key">Tracks</span><span class="spec-val">{tracks.length ? tracks.map((t, i) => <>{i > 0 && ', '}<a class="link" href={trackHref(t)}>{titles.get(refKey('track', t)) ?? t}</a></>) : '—'}</span></div>
       </div>
 
       <section class="block" aria-labelledby="verdict-heading">

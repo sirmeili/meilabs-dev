@@ -1,0 +1,86 @@
+---
+// An Area page: its Learning records, the Courses of its Track and the
+// Entries about it, a row of the Track's other Areas, and previous/next
+// links in areas.yaml order.
+import Base from '../../../layouts/Base.astro';
+import CourseRow from '../../../components/CourseRow.astro';
+import EntryRow from '../../../components/EntryRow.astro';
+import LearningDivider from '../../../components/LearningDivider.astro';
+import RecordList from '../../../components/RecordList.astro';
+import { getCourses } from '../../../courses/collection.ts';
+import { getPublishedEntries } from '../../../entries/collection.ts';
+import { entriesInArea, getTracks, recordHtml } from '../../../learning/collection.ts';
+import { areaHref, areaPrevNext, newestFirst, trackHref, type Area, type Track } from '../../../learning/model.ts';
+import { sectionCrumbs } from '../../../nav/breadcrumbs.ts';
+import { sectionByKey } from '../../../sections/index.ts';
+import '../../../styles/ledger.css';
+import '../../../styles/learning.css';
+
+export async function getStaticPaths() {
+  return (await getTracks()).flatMap((track) =>
+    track.areas.map((area) => ({ params: { track: track.slug, area: area.slug }, props: { track, area } })),
+  );
+}
+
+interface Props {
+  track: Track;
+  area: Area;
+}
+
+const { track, area } = Astro.props;
+const bodies = await recordHtml();
+const records = newestFirst(track.records.filter((r) => r.area === area.slug));
+const entries = entriesInArea(await getPublishedEntries(), track.slug, area.slug);
+// Courses list Tracks, not Areas: an Area shows its Track's Courses.
+const courses = (await getCourses()).filter((c) => c.data.tracks.includes(track.slug));
+const others = track.areas.filter((a) => a.slug !== area.slug);
+const { prev, next } = areaPrevNext(track.areas, area.slug);
+---
+<Base
+  title={`${area.title} · ${track.title}`}
+  description={area.summary}
+  crumbs={sectionCrumbs(sectionByKey('learning'), { title: track.title, href: trackHref(track.slug) }, { title: area.title })}
+>
+  <div class="container">
+    <div class="page">
+      {others.length > 0 && (
+        <nav class="area-chips other-areas" aria-label={`Other Areas in ${track.title}`}>
+          {others.map((a) => <a href={areaHref(track.slug, a.slug)}>{a.title}</a>)}
+        </nav>
+      )}
+      <div class="page-kicker mono"><span class="rule"></span><span>AREA // {track.title.toUpperCase()}</span></div>
+      <h1 class="page-title">{area.title}</h1>
+      <p class="page-lead">{area.summary}</p>
+      <div class="meta-row mono">
+        <span>STATUS <span class="tag area-status">{area.status}</span></span>
+        <span>TRACK <a class="link" href={trackHref(track.slug)}>{track.title}</a></span>
+      </div>
+
+      <section class="block" aria-labelledby="learned-heading">
+        <LearningDivider id="learned-heading" label="WHAT I’VE LEARNED" note="NEWEST FIRST" />
+        <RecordList track={track} records={records} bodies={bodies} class="area-records" />
+      </section>
+
+      {/* #30: the Area's Lessons ("Written by the AI tutor") go here. */}
+
+      {courses.length > 0 && (
+        <section class="block area-courses" aria-labelledby="courses-heading">
+          <LearningDivider id="courses-heading" label="COURSES" note="IN THIS TRACK" />
+          <ul class="rows">{courses.map((course) => <CourseRow course={course} />)}</ul>
+        </section>
+      )}
+
+      <section class="block" aria-labelledby="entries-heading">
+        <LearningDivider id="entries-heading" label="ENTRIES IN THIS AREA" />
+        {entries.length > 0
+          ? <ul class="rows area-entries">{entries.map((entry) => <EntryRow entry={entry} />)}</ul>
+          : <p class="empty-note mono area-entries">No Entries yet.</p>}
+      </section>
+
+      <nav class="prev-next mono" aria-label={`Areas in ${track.title}`}>
+        {prev && <a class="link prev" rel="prev" href={areaHref(track.slug, prev.slug)}>&larr; {prev.title}</a>}
+        {next && <a class="link next" rel="next" href={areaHref(track.slug, next.slug)}>{next.title} &rarr;</a>}
+      </nav>
+    </div>
+  </div>
+</Base>

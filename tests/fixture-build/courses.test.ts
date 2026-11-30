@@ -33,9 +33,10 @@ describe('Course page', () => {
       Status: 'finished',
       Started: '01 SEP 2026',
       Finished: '15 OCT 2026',
-      Tracks: 'agentic-engineering',
+      Tracks: 'Agentic engineering',
     });
     expect(doc.querySelector('.course-details a[href="https://example.com/evals-in-practice"]')).not.toBeNull();
+    expect(doc.querySelector('.course-details a[href="/learning/agentic-engineering/"]')).not.toBeNull();
     expect(text(doc.querySelector('.course-verdict'))).toBe('Worth it for the grading chapter alone.');
   });
 
