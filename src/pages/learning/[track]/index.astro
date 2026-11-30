@@ -8,6 +8,7 @@ import EntryRow from '../../../components/EntryRow.astro';
 import LearningDivider from '../../../components/LearningDivider.astro';
 import LessonViewer from '../../../components/LessonViewer.astro';
 import RecordList from '../../../components/RecordList.astro';
+import SuggestionCard from '../../../components/SuggestionCard.astro';
 import { getCourses } from '../../../courses/collection.ts';
 import { getPublishedEntries } from '../../../entries/collection.ts';
 import { formatDay } from '../../../entries/model.ts';
@@ -17,6 +18,8 @@ import { sectionCrumbs } from '../../../nav/breadcrumbs.ts';
 import { sectionByKey } from '../../../sections/index.ts';
 import '../../../styles/ledger.css';
 import '../../../styles/learning.css';
+import '../../../styles/suggestions.css';
+import { getSuggestions, nextUp } from '../../../suggestions/collection.ts';
 
 export async function getStaticPaths() {
   return (await getTracks()).map((track) => ({ params: { track: track.slug }, props: { track } }));
@@ -35,6 +38,8 @@ const trackEntries = entriesInTrack(entries, track.slug);
 const courses = (await getCourses()).filter((c) => c.data.tracks.includes(track.slug));
 const areaTitle = (slug?: string) => track.areas.find((a) => a.slug === slug)?.title;
 const lessons = track.lessons.map((l) => ({ title: l.title, href: l.href, note: areaTitle(l.area) }));
+const trackNextUp = await nextUp(track.slug);
+const { tracks: suggestionTracks } = await getSuggestions();
 const tone = { working: 'ok', exploring: 'warn', parked: undefined } as const;
 const tiles = track.areas.map((area) => ({
   area,
@@ -114,6 +119,14 @@ const tiles = track.areas.map((area) => ({
         <section class="block track-entries" aria-labelledby="entries-heading">
           <LearningDivider id="entries-heading" label="ENTRIES IN THIS TRACK" />
           <ul class="rows">{trackEntries.map((entry) => <EntryRow entry={entry} />)}</ul>
+        </section>
+      )}
+
+      {trackNextUp.length > 0 && (
+        <section class="block track-next-up" aria-labelledby="next-up-heading">
+          <LearningDivider id="next-up-heading" label="NEXT UP" note="SUGGESTIONS" />
+          <ul class="suggestion-list">{trackNextUp.map((s) => <SuggestionCard suggestion={s} tracks={suggestionTracks} />)}</ul>
+          <p class="suggest-cta mono"><a class="link" href="/suggestions/">All Suggestions →</a></p>
         </section>
       )}
     </div>

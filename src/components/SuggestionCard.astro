@@ -1,0 +1,42 @@
+---
+// One Suggestion: title, Kind / Track / Area, credit, what it became (Done)
+// or why not (Declined), and links to the issue and to the Suggestion form.
+import { SITE_REPO_NAME, type LoadedSuggestions } from '../suggestions/load.ts';
+import { creditLine, KINDS, suggestionFormUrl, type Suggestion } from '../suggestions/model.ts';
+import { suggestionAnchor } from '../suggestions/collection.ts';
+import { areaHref, trackHref } from '../learning/model.ts';
+
+interface Props {
+  suggestion: Suggestion;
+  tracks: LoadedSuggestions['tracks'];
+}
+
+const { suggestion: s, tracks } = Astro.props;
+const track = s.track ? tracks.get(s.track) : undefined;
+const areaTitle = s.track && s.area ? track?.areas.get(s.area) : undefined;
+/** A meilabs.dev link shows as its path; anything else as the full URL. */
+function becameLabel(url: string): string {
+  try {
+    const u = new URL(url);
+    return u.hostname === 'meilabs.dev' ? u.pathname : url;
+  } catch {
+    return url;
+  }
+}
+---
+<li class="suggestion card" id={suggestionAnchor(s.number)}>
+  <div class="s-labels mono">
+    {s.kind && <span class="s-kind">{KINDS[s.kind] ?? s.kind}</span>}
+    {s.track && (track ? <a class="s-track" href={trackHref(s.track)}>{track.title}</a> : <span class="s-track">{s.track}</span>)}
+    {s.area && (areaTitle && s.track ? <a class="s-area" href={areaHref(s.track, s.area)}>{areaTitle}</a> : <span class="s-area">{s.area}</span>)}
+  </div>
+  <h3 class="s-title">{s.title}</h3>
+  <p class="s-credit">
+    {creditLine(s.credit)}{s.became && <> → became <a class="s-became link" href={s.became}>{becameLabel(s.became)}</a></>}
+  </p>
+  {s.reason && <p class="s-reason">{s.reason}</p>}
+  <div class="s-links mono">
+    <a class="s-issue" href={s.url}>Issue #{s.number} →</a>
+    <a class="s-form" href={suggestionFormUrl(SITE_REPO_NAME)}>Suggest something →</a>
+  </div>
+</li>

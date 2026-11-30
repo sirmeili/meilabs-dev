@@ -10,6 +10,7 @@ import { entryRules } from './entries.ts';
 import { learningRules } from './learning.ts';
 import { skillRules } from './skills.ts';
 import { projectRules } from './projects.ts';
+import { suggestionRules } from './suggestions.ts';
 
 export interface Finding {
   /** Stable id of the rule, e.g. "content-root-missing". */
@@ -34,7 +35,7 @@ const contentRootExists: BuildRule = async ({ contentRoot }) => {
   return isDir ? {} : { errors: [{ rule: 'content-root-missing', message: `no content folder at ${contentRoot}` }] };
 };
 
-export const rules: BuildRule[] = [contentRootExists, entryRules, skillRules, projectRules, learningRules];
+export const rules: BuildRule[] = [contentRootExists, entryRules, skillRules, projectRules, learningRules, suggestionRules];
 
 export async function runBuildRules(ctx: BuildRuleContext, ruleList: BuildRule[] = rules): Promise<BuildRuleResults> {
   const errors: Finding[] = [];
