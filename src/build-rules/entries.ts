@@ -4,7 +4,8 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { isoDay, parseEntryFilename } from '../entries/files.ts';
-import { parseAboutRef, parseSource } from '../entries/model.ts';
+import { parseAboutRef, parseSource, type Source } from '../entries/model.ts';
+import { courseSlugs } from '../courses/files.ts';
 import { readLearning } from '../learning/files.ts';
 import { learningRefs } from '../learning/model.ts';
 import type { BuildRule, Finding } from './index.ts';
@@ -28,13 +29,27 @@ async function readEntryFiles(contentRoot: string): Promise<EntryFile[]> {
 }
 
 /**
- * The items an `about:` ref (or a `record:` Source) can name, by type. The
- * tickets that add Projects, Prototypes and Courses fill in theirs.
+ * The items a ref can name, by type. Types missing here have no items yet, so
+ * any ref to one is broken; the tickets that add Projects and Prototypes fill
+ * theirs in. Learning adds `track`, `area` and `record` (Sources only).
  */
 async function knownAboutItems(contentRoot: string): Promise<Record<string, Set<string>>> {
   return {
+    course: await courseSlugs(contentRoot),
     ...learningRefs((await readLearning(contentRoot)).tracks),
   };
+}
+
+/** Whether a well-formed Source names something that exists (commits and issues are format-checked only). */
+function sourceExists(source: Source, known: Record<string, Set<string>>): boolean {
+  switch (source.kind) {
+    case 'course':
+      return !!known.course?.has(source.slug);
+    case 'record':
+      return !!known.record?.has(`${source.track}/${source.id}`);
+    default:
+      return true;
+  }
 }
 
 /** "project: widget", how a ref reads in a message. */
@@ -63,10 +78,10 @@ export const entryRules: BuildRule = async ({ contentRoot }) => {
       if (!parsed) {
         errors.push({
           rule: 'broken-ref',
-          message: `${file} has a Source "${showRef(source)}" that isn't a url (with a title), commit, issue or record`,
+          message: `${file} has a Source "${showRef(source)}" that isn't a url (with a title), commit, issue, course or record`,
         });
-      } else if (parsed.kind === 'record' && !known.record?.has(`${parsed.track}/${parsed.id}`)) {
-        errors.push({ rule: 'broken-ref', message: `${file} cites "${showRef(source)}", which doesn't exist` });
+      } else if (!sourceExists(parsed, known)) {
+        errors.push({ rule: 'broken-ref', message: `${file} has a Source "${showRef(source)}", which doesn't exist` });
       }
     }
     const named = parseEntryFilename(name);

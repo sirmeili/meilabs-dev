@@ -5,6 +5,7 @@ import { getPublishedEntries, type EntryRecord } from '../../entries/collection.
 import BasedOn from '../../components/BasedOn.astro';
 import FailureBanner from '../../components/FailureBanner.astro';
 import { aboutLinks, failureStamp, formatDay, kindLabel, prevNext } from '../../entries/model.ts';
+import { refTitles } from '../../entries/refs.ts';
 import '../../styles/ledger.css';
 
 export async function getStaticPaths() {
@@ -23,7 +24,7 @@ interface Props {
 const { entry, prev, next } = Astro.props;
 const { title, date, kind, written, why, taught } = entry.data;
 const stamp = failureStamp(kind);
-const about = aboutLinks(entry.data.about);
+const about = aboutLinks(entry.data.about, await refTitles());
 const writtenLater = written && formatDay(written) !== formatDay(date) ? written : undefined;
 const { Content } = await render(entry);
 ---

@@ -14,7 +14,9 @@ export function kindLabel(kind: EntryKind): string {
 export function formatDay(date: Date): string {
   return date
     .toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
-    .toUpperCase();
+    .toUpperCase()
+    // en-GB writes September as "Sept"; the ledger uses three letters throughout.
+    .replace('SEPT', 'SEP');
 }
 
 /** The stamp a kind carries in lists, if it's a failure. */
@@ -81,11 +83,12 @@ export interface AboutLink extends AboutRef {
 }
 
 /**
- * Where an `about:` ref links, and what it reads as (its id, for now). Track
- * refs (`agentic-engineering`) and Area refs (`agentic-engineering/evals`)
- * both live under /learning/.
+ * Where an `about:` ref links, and what it reads as: the item's name from
+ * `titles`, else its id. Track refs (`agentic-engineering`) and Area
+ * refs (`agentic-engineering/evals`) both live under /learning/; Project and
+ * Prototype addresses are placeholders until their tickets give them pages.
  */
-export function aboutLink(ref: AboutRef): AboutLink {
+export function aboutLink(ref: AboutRef, titles?: RefTitles): AboutLink {
   const href = {
     project: `/projects/${ref.id}/`,
     prototype: `/prototypes/${ref.id}/`,
@@ -93,13 +96,22 @@ export function aboutLink(ref: AboutRef): AboutLink {
     area: `/learning/${ref.id}/`,
     course: `/courses/${ref.id}/`,
   }[ref.type];
-  return { ...ref, href, label: ref.id };
+  return { ...ref, href, label: titles?.get(refKey(ref.type, ref.id)) ?? ref.id };
 }
 
 /** An Entry's `about:` refs, as links. */
-export function aboutLinks(about: readonly unknown[]): AboutLink[] {
-  return about.map(parseAboutRef).flatMap((ref) => (ref ? [aboutLink(ref)] : []));
+export function aboutLinks(about: readonly unknown[], titles?: RefTitles): AboutLink[] {
+  return about.map(parseAboutRef).flatMap((ref) => (ref ? [aboutLink(ref, titles)] : []));
 }
+
+/**
+ * The names of the items refs can point at, keyed by `refKey(type, id)`
+ * (e.g. "course:evals-in-practice"). Loaded by ./refs.ts; a ref with no name
+ * here reads as its id.
+ */
+export type RefTitles = ReadonlyMap<string, string>;
+
+export const refKey = (type: string, id: string) => `${type}:${id}`;
 
 export const SOURCE_MEDIA =['video', 'podcast', 'article', 'book', 'talk'] as const;
 export type SourceMedium = (typeof SOURCE_MEDIA)[number];
@@ -109,6 +121,7 @@ export type Source =
   | { kind: 'url'; url: string; title: string; medium?: SourceMedium }
   | { kind: 'commit'; repo: string; sha: string }
   | { kind: 'issue'; repo: string; number: number }
+  | { kind: 'course'; slug: string }
   /** A Learning record: `record: <track>/NNNN-<slug>`. */
   | { kind: 'record'; track: string; id: string; number: number };
 
@@ -146,6 +159,10 @@ export function parseSource(raw: unknown): Source | null {
   if (keys[0] === 'record') {
     const m = RECORD_REF.exec(value);
     return m ? { kind: 'record', track: m[1], id: m[2], number: Number(m[3]) } : null;
+  }
+  if (keys[0] === 'course') {
+    // Whether the Course exists is a build rule.
+    return value ? { kind: 'course', slug: value } : null;
   }
   return null;
 }
@@ -194,7 +211,7 @@ export interface SourceView {
 }
 
 /** How a Source shows in "Based on". */
-export function viewSource(source: Source): SourceView {
+export function viewSource(source: Source, titles?: RefTitles): SourceView {
   switch (source.kind) {
     case 'url': {
       const medium = sourceMedium(source);
@@ -221,7 +238,14 @@ export function viewSource(source: Source): SourceView {
         label: 'Learning record',
         icon: 'link',
         href: recordHref(source.track, source.number),
-        text: `${source.track}/${source.id}`,
+        text: titles?.get(refKey('record', `${source.track}/${source.id}`)) ?? `${source.track}/${source.id}`,
+      };
+    case 'course':
+      return {
+        label: 'Course',
+        icon: 'link',
+        href: `/courses/${source.slug}/`,
+        text: titles?.get(refKey('course', source.slug)) ?? source.slug,
       };
   }
 }
