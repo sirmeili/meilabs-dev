@@ -1,0 +1,8 @@
+- slug: evals
+  title: Evals
+  summary: Scoring what an agent does.
+  status: exploring
+- slug: lessons
+  title: Lessons
+  summary: Clashes with the Track's lessons/ folder.
+  status: working

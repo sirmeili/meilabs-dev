@@ -39,7 +39,7 @@ test('a bay opens its drawer, and the drawer’s button goes to the Section page
   const drawer = page.getByRole('dialog', { name: 'Learning' });
   await expect(drawer).toBeInViewport();
   await expect(drawer).toContainText('SPEC SHEET // 03');
-  await expect(drawer).toContainText('Nothing here yet.');
+  await expect(drawer.getByRole('link', { name: 'Agentic engineering' })).toBeVisible();
 
   await drawer.getByRole('link', { name: 'Open Learning page →' }).click();
 

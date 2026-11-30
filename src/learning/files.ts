@@ -1,0 +1,227 @@
+// The Track loader: reads every teach workspace under <contentRoot>/learning/
+// into Tracks (with their Areas and Learning records), plus anything wrong
+// with them as build-rule findings. Pages, the Learning Section's nav hooks
+// and the build rules all read Tracks through `readLearning`, so they agree.
+//
+//   learning/<track>/MISSION.md                 title (H1) and Mission line (## Why)
+//   learning/<track>/areas.yaml                 the Areas (optional: none = "Not started yet")
+//   learning/<track>/learning-records/NNNN-<slug>.md   the Learning records
+//   learning/<track>/NOTES.md                   never read, never published
+//
+// Dates come from git: a Track starts with the first commit touching its
+// folder, a record dates from the first commit touching its file.
+import { execFile } from 'node:child_process';
+import { readdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { parse as parseYaml } from 'yaml';
+import {
+  AREA_STATUSES,
+  RESERVED_AREA_SLUGS,
+  markdownTitle,
+  parseMission,
+  parseRecordFilename,
+  parseRecordStatus,
+  type Area,
+  type AreaStatus,
+  type LearningRecord,
+  type Track,
+} from './model.ts';
+
+/** A problem with a Track, as a build rule reports it. */
+export interface LearningFinding {
+  rule: string;
+  message: string;
+}
+
+export interface Learning {
+  /** Every Track, by slug. */
+  tracks: Track[];
+  findings: LearningFinding[];
+}
+
+const run = promisify(execFile);
+
+/** Splits `---` frontmatter from a Markdown file. */
+export function readFrontmatter(text: string): { data: Record<string, unknown>; body: string } {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text);
+  if (!m) return { data: {}, body: text };
+  const data = parseYaml(m[1]) as unknown;
+  return { data: data && typeof data === 'object' ? (data as Record<string, unknown>) : {}, body: text.slice(m[0].length) };
+}
+
+/**
+ * When git first saw each file under `dir` (paths relative to it). Empty when
+ * `dir` isn't in a git repo. Real builds need the full history checked out.
+ */
+async function firstCommitDates(dir: string): Promise<Map<string, Date>> {
+  const dates = new Map<string, Date>();
+  try {
+    const { stdout } = await run('git', ['log', '--format=%x01%aI', '--name-only', '--relative', '--', '.'], {
+      cwd: dir,
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    let date: Date | undefined;
+    // Newest commit first, so the last date seen for a path is its first commit.
+    for (const line of stdout.split('\n')) {
+      if (line.startsWith('\x01')) date = new Date(line.slice(1));
+      else if (line.trim() && date) dates.set(line.trim(), date);
+    }
+  } catch {
+    // Not a git checkout: no dates.
+  }
+  return dates;
+}
+
+const oldest = (dates: Iterable<Date>) => [...dates].reduce<Date | undefined>((a, d) => (!a || d < a ? d : a), undefined);
+
+async function readAreas(trackDir: string, file: string, findings: LearningFinding[]): Promise<Area[]> {
+  const text = await readFile(path.join(trackDir, 'areas.yaml'), 'utf8').catch(() => undefined);
+  if (text === undefined) return [];
+  let raw: unknown;
+  try {
+    raw = parseYaml(text);
+  } catch (e) {
+    findings.push({ rule: 'bad-areas-file', message: `${file} isn't valid YAML: ${(e as Error).message}` });
+    return [];
+  }
+  if (raw === null || raw === undefined) return [];
+  if (!Array.isArray(raw)) {
+    findings.push({ rule: 'bad-areas-file', message: `${file} should be a list of Areas` });
+    return [];
+  }
+  const areas: Area[] = [];
+  for (const [i, item] of raw.entries()) {
+    const a = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+    const { slug, title, summary, status } = a;
+    const where = `${file} Area ${i + 1}`;
+    if (typeof slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+      findings.push({ rule: 'bad-areas-file', message: `${where} needs a kebab-case \`slug\`` });
+      continue;
+    }
+    if ((RESERVED_AREA_SLUGS as readonly string[]).includes(slug)) {
+      findings.push({
+        rule: 'reserved-area-slug',
+        message: `${file} declares an Area "${slug}", but ${RESERVED_AREA_SLUGS.join(', ')} are reserved for the Track's own folders`,
+      });
+      continue;
+    }
+    if (areas.some((x) => x.slug === slug)) {
+      findings.push({ rule: 'bad-areas-file', message: `${file} declares the Area "${slug}" twice` });
+      continue;
+    }
+    if (typeof title !== 'string' || !title.trim() || typeof summary !== 'string' || !summary.trim()) {
+      findings.push({ rule: 'bad-areas-file', message: `${file} Area "${slug}" needs a \`title\` and a \`summary\`` });
+      continue;
+    }
+    if (!(AREA_STATUSES as readonly unknown[]).includes(status)) {
+      findings.push({
+        rule: 'bad-areas-file',
+        message: `${file} Area "${slug}" has status "${String(status)}"; use ${AREA_STATUSES.join(' | ')}`,
+      });
+      continue;
+    }
+    areas.push({ slug, title: title.trim(), summary: summary.trim(), status: status as AreaStatus });
+  }
+  return areas;
+}
+
+async function readTrack(learningDir: string, slug: string, findings: LearningFinding[]): Promise<Track> {
+  const trackDir = path.join(learningDir, slug);
+  const rel = (p: string) => `learning/${slug}/${p}`;
+  const dates = await firstCommitDates(trackDir);
+
+  const missionText = await readFile(path.join(trackDir, 'MISSION.md'), 'utf8').catch(() => undefined);
+  if (missionText === undefined) {
+    findings.push({ rule: 'track-mission-missing', message: `learning/${slug}/ has no MISSION.md` });
+  }
+  const mission = parseMission(missionText ?? '');
+  if (missionText !== undefined && !mission.title) {
+    findings.push({ rule: 'track-mission-missing', message: `${rel('MISSION.md')} has no "# Mission: <title>" heading` });
+  }
+
+  const areas = await readAreas(trackDir, rel('areas.yaml'), findings);
+
+  const records: LearningRecord[] = [];
+  const recordNames = (await readdir(path.join(trackDir, 'learning-records')).catch(() => [] as string[]))
+    .filter((n) => n.endsWith('.md'))
+    .sort();
+  for (const name of recordNames) {
+    const file = rel(`learning-records/${name}`);
+    const named = parseRecordFilename(name);
+    if (!named) {
+      findings.push({ rule: 'record-filename', message: `${file} isn't named NNNN-<slug>.md` });
+      continue;
+    }
+    const { data, body } = readFrontmatter(await readFile(path.join(trackDir, 'learning-records', name), 'utf8'));
+    const title = markdownTitle(body);
+    if (!title) findings.push({ rule: 'record-title-missing', message: `${file} has no "# <title>" heading` });
+    const status = parseRecordStatus(data.status);
+    if (!status) {
+      findings.push({
+        rule: 'record-status',
+        message: `${file} has status "${String(data.status)}"; use active or "superseded by NNNN"`,
+      });
+    }
+    const area = data.area === undefined || data.area === null ? undefined : String(data.area);
+    if (area !== undefined && !areas.some((a) => a.slug === area)) {
+      findings.push({
+        rule: 'unknown-area',
+        message: `${file} is in Area "${area}", which ${rel('areas.yaml')} doesn't declare`,
+      });
+    }
+    if (records.some((r) => r.number === named.number)) {
+      findings.push({ rule: 'record-filename', message: `${file} reuses record number ${named.id.slice(0, 4)}` });
+      continue;
+    }
+    records.push({
+      track: slug,
+      id: named.id,
+      number: named.number,
+      title: title ?? named.id,
+      ...(area !== undefined ? { area } : {}),
+      ...(status?.supersededBy !== undefined ? { supersededBy: status.supersededBy } : {}),
+      date: dates.get(`learning-records/${name}`),
+    });
+  }
+  for (const r of records) {
+    if (r.supersededBy !== undefined && !records.some((x) => x.number === r.supersededBy)) {
+      findings.push({
+        rule: 'broken-ref',
+        message: `${rel(`learning-records/${r.id}.md`)} is superseded by LR-${String(r.supersededBy).padStart(4, '0')}, which doesn't exist`,
+      });
+    }
+  }
+
+  return {
+    slug,
+    title: mission.title ?? slug,
+    missionLine: mission.missionLine,
+    started: oldest(dates.values()),
+    areas,
+    records,
+  };
+}
+
+async function load(contentRoot: string): Promise<Learning> {
+  const learningDir = path.join(contentRoot, 'learning');
+  const findings: LearningFinding[] = [];
+  const tracks: Track[] = [];
+  const names = await readdir(learningDir, { withFileTypes: true }).catch(() => []);
+  for (const item of names.filter((d) => d.isDirectory() && !d.name.startsWith('.')).sort((a, b) => a.name.localeCompare(b.name))) {
+    tracks.push(await readTrack(learningDir, item.name, findings));
+  }
+  return { tracks, findings };
+}
+
+const cache = new Map<string, Promise<Learning>>();
+
+/** Every Track under <contentRoot>/learning/, read once per build. */
+export function readLearning(contentRoot: string): Promise<Learning> {
+  let found = cache.get(contentRoot);
+  if (!found) {
+    found = load(contentRoot);
+    cache.set(contentRoot, found);
+  }
+  return found;
+}

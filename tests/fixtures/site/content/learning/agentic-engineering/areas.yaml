@@ -1,0 +1,12 @@
+- slug: testing-ai-written-code
+  title: Testing AI-written code
+  summary: How to know the code an agent wrote does what it should.
+  status: working
+- slug: evals
+  title: Evals
+  summary: Scoring what a model or agent does, so changes can be compared.
+  status: exploring
+- slug: orchestration
+  title: Orchestration
+  summary: Running several agents on one job.
+  status: parked

@@ -1,0 +1,4 @@
+- slug: evals
+  title: Evals
+  summary: Scoring what an agent does.
+  status: exploring

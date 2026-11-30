@@ -55,7 +55,16 @@ describe('bays', () => {
     ]);
   });
 
-  it('gives each bay a drawer with the Section’s summary, an empty state and a button to its page', async () => {
+  it('shows an empty state in the drawer of a bay with no items', async () => {
+    const doc = await page('/');
+    const drawer = doc.getElementById('drawer-spec-suggestions');
+    const box = doc.createElement('div');
+    box.innerHTML = drawer?.innerHTML ?? '';
+
+    expect(text(box.querySelector('.drawer-empty'))).toBe('Nothing here yet.');
+  });
+
+  it('gives each bay a drawer with the Section’s summary and a button to its page', async () => {
     const doc = await page('/');
     const learningBay = [...doc.querySelectorAll('.card-open')].find((b) => text(b) === 'Learning');
     const drawer = doc.getElementById(`drawer-spec-${learningBay?.getAttribute('data-drawer-open')}`);
@@ -66,7 +75,6 @@ describe('bays', () => {
     expect(text(box.querySelector('.drawer-index'))).toBe('SPEC SHEET // 03');
     expect(text(box.querySelector('.drawer-title'))).toBe('Learning');
     expect(text(box.querySelector('.drawer-summary'))).toBe('One Track per topic I’m learning, plus the Courses I’m working through.');
-    expect(text(box.querySelector('.drawer-empty'))).toBe('Nothing here yet.');
     const go = box.querySelector('a.drawer-go');
     expect(text(go)).toBe('Open Learning page →');
     expect(go?.getAttribute('href')).toBe('/learning/');

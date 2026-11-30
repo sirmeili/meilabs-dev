@@ -1,5 +1,6 @@
 // Entries as plain data, and the views derived from them. No I/O here: the
 // pages get Entries from ./collection.ts and pass them in.
+import { recordHref } from '../learning/model.ts';
 
 export const ENTRY_KINDS = ['note', 'milestone', 'dead-end', 'decision'] as const;
 export type EntryKind = (typeof ENTRY_KINDS)[number];
@@ -80,9 +81,9 @@ export interface AboutLink extends AboutRef {
 }
 
 /**
- * Where an `about:` ref links, and what it reads as. No item types exist yet
- * (any `about:` ref fails the build), so this is a placeholder: the tickets
- * that add each type give it its page address and name.
+ * Where an `about:` ref links, and what it reads as (its id, for now). Track
+ * refs (`agentic-engineering`) and Area refs (`agentic-engineering/evals`)
+ * both live under /learning/.
  */
 export function aboutLink(ref: AboutRef): AboutLink {
   const href = {
@@ -107,11 +108,14 @@ export type SourceMedium = (typeof SOURCE_MEDIA)[number];
 export type Source =
   | { kind: 'url'; url: string; title: string; medium?: SourceMedium }
   | { kind: 'commit'; repo: string; sha: string }
-  | { kind: 'issue'; repo: string; number: number };
+  | { kind: 'issue'; repo: string; number: number }
+  /** A Learning record: `record: <track>/NNNN-<slug>`. */
+  | { kind: 'record'; track: string; id: string; number: number };
 
 const REPO = '[\\w.-]+/[\\w.-]+';
 const COMMIT_REF = new RegExp(`^(${REPO})@([0-9a-f]{7,40})$`);
 const ISSUE_REF = new RegExp(`^(${REPO})#([1-9]\\d*)$`);
+const RECORD_REF = /^([a-z0-9]+(?:-[a-z0-9]+)*)\/((\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*)$/;
 
 /**
  * A Source from `sources:`, or null if it's broken: an unknown kind, a
@@ -138,6 +142,10 @@ export function parseSource(raw: unknown): Source | null {
   if (keys[0] === 'issue') {
     const m = ISSUE_REF.exec(value);
     return m ? { kind: 'issue', repo: m[1], number: Number(m[2]) } : null;
+  }
+  if (keys[0] === 'record') {
+    const m = RECORD_REF.exec(value);
+    return m ? { kind: 'record', track: m[1], id: m[2], number: Number(m[3]) } : null;
   }
   return null;
 }
@@ -207,6 +215,13 @@ export function viewSource(source: Source): SourceView {
         icon: 'link',
         href: `https://github.com/${source.repo}/issues/${source.number}`,
         text: `${source.repo}#${source.number}`,
+      };
+    case 'record':
+      return {
+        label: 'Learning record',
+        icon: 'link',
+        href: recordHref(source.track, source.number),
+        text: `${source.track}/${source.id}`,
       };
   }
 }

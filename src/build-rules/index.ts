@@ -7,6 +7,7 @@
 import { stat } from 'node:fs/promises';
 import type { GitHubSource } from '../github/index.ts';
 import { entryRules } from './entries.ts';
+import { learningRules } from './learning.ts';
 
 export interface Finding {
   /** Stable id of the rule, e.g. "content-root-missing". */
@@ -31,7 +32,7 @@ const contentRootExists: BuildRule = async ({ contentRoot }) => {
   return isDir ? {} : { errors: [{ rule: 'content-root-missing', message: `no content folder at ${contentRoot}` }] };
 };
 
-export const rules: BuildRule[] = [contentRootExists, entryRules];
+export const rules: BuildRule[] = [contentRootExists, entryRules, learningRules];
 
 export async function runBuildRules(ctx: BuildRuleContext, ruleList: BuildRule[] = rules): Promise<BuildRuleResults> {
   const errors: Finding[] = [];
