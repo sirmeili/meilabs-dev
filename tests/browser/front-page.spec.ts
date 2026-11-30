@@ -7,7 +7,7 @@ test('a bay opens the spec drawer, and Escape closes it and returns focus', asyn
 
   await bay.click();
   await expect(drawer).toBeInViewport();
-  await expect(drawer).toContainText('Quick builds to check whether an idea holds up');
+  await expect(drawer).toContainText('Quick builds that test one idea, each with a verdict.');
   await expect(page.getByRole('button', { name: 'ESC / CLOSE' })).toBeFocused();
 
   await page.keyboard.press('Escape');
@@ -17,8 +17,8 @@ test('a bay opens the spec drawer, and Escape closes it and returns focus', asyn
 
 test('the drawer’s close button closes it', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Experiments' }).click();
-  const drawer = page.getByRole('dialog', { name: 'Experiments' });
+  await page.getByRole('button', { name: 'Projects' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Projects' });
   await expect(drawer).toBeInViewport();
 
   await page.getByRole('button', { name: 'ESC / CLOSE' }).click();

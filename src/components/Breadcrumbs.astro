@@ -1,0 +1,24 @@
+---
+// Breadcrumbs for a deeper page: meilabs / <steps…>. The last step is the
+// current page. Base renders this for any page given a `crumbs` prop.
+import { trail } from '../nav/breadcrumbs.ts';
+import type { Crumb } from '../nav/types.ts';
+
+interface Props {
+  /** Steps after "meilabs"; the last is the current page. */
+  steps: Crumb[];
+}
+
+const crumbs = trail(Astro.props.steps);
+const last = crumbs.length - 1;
+---
+<nav class="crumbs mono" aria-label="Breadcrumb">
+  {crumbs.map((crumb, i) => (
+    <>
+      {i > 0 && <>{' '}<span class="sep" aria-hidden="true">/</span>{' '}</>}
+      {i === last
+        ? <span aria-current="page">{crumb.title}</span>
+        : <a href={crumb.href}>{crumb.title}</a>}
+    </>
+  ))}
+</nav>

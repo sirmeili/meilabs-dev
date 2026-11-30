@@ -1,81 +1,35 @@
-// Spec drawer: opens from any [data-drawer-open] button, traps focus while
-// open, closes on Escape, the backdrop or its close button, and returns focus.
-export interface DrawerSpec {
-  index: string;
-  title: string;
-  summary: string;
-  rows: [string, string][];
-}
+// Spec drawer: opens from any [data-drawer-open] button with the content of
+// <template id="drawer-spec-<key>">. Focus handling is the shared modal's.
+import { createModal } from './modal.ts';
 
 export function setUpSpecDrawer(): void {
-  const drawerBackdrop = document.getElementById('drawerBackdrop');
-  const drawerPanel = document.getElementById('drawerPanel');
-  const drawerClose = document.getElementById('drawerClose');
-  const data = document.getElementById('drawerSpecData');
-  if (!drawerBackdrop || !drawerPanel || !drawerClose || !data) return;
-  const specs: Record<string, DrawerSpec> = JSON.parse(data.textContent || '{}');
-  const pageChrome = [
-    document.querySelector('.masthead'),
-    document.getElementById('main'),
-    document.querySelector('.site-footer'),
-  ].filter((el): el is Element => el !== null);
-  let lastOpener: HTMLElement | null = null;
+  const panel = document.getElementById('drawerPanel');
+  const backdrop = document.getElementById('drawerBackdrop');
+  const closeButton = document.getElementById('drawerClose');
+  const body = document.getElementById('drawerBody');
+  const index = document.getElementById('drawerIndex');
+  if (!panel || !backdrop || !closeButton || !body || !index) return;
 
-  function renderSpecs(rows: [string, string][]) {
-    const box = document.getElementById('drawerSpecs')!;
-    box.replaceChildren(...rows.map(([k, v]) => {
-      const row = document.createElement('div');
-      row.className = 'spec-row';
-      const key = document.createElement('span');
-      key.className = 'spec-key mono';
-      key.textContent = k;
-      const val = document.createElement('span');
-      val.className = 'spec-val mono';
-      val.textContent = v;
-      row.append(key, val);
-      return row;
-    }));
-  }
+  const drawer = createModal({ panel, backdrop, closeButton });
 
   function openDrawer(key: string, opener: HTMLElement) {
-    const spec = specs[key];
-    if (!spec) return;
-    lastOpener = opener;
-    document.getElementById('drawerIndex')!.textContent = spec.index;
-    document.getElementById('drawerTitle')!.textContent = spec.title;
-    document.getElementById('drawerSummary')!.textContent = spec.summary;
-    renderSpecs(spec.rows);
-    drawerBackdrop!.classList.add('open');
-    drawerPanel!.classList.add('open');
-    pageChrome.forEach((el) => el.setAttribute('inert', ''));
-    drawerClose!.focus();
-  }
-
-  function closeDrawer() {
-    if (!drawerPanel!.classList.contains('open')) return;
-    drawerBackdrop!.classList.remove('open');
-    drawerPanel!.classList.remove('open');
-    pageChrome.forEach((el) => el.removeAttribute('inert'));
-    lastOpener?.focus();
+    const template = document.getElementById(`drawer-spec-${key}`);
+    if (!(template instanceof HTMLTemplateElement)) return;
+    const content = template.content.cloneNode(true) as DocumentFragment;
+    // The index sits in the drawer head, next to the close button.
+    const specIndex = content.querySelector('.drawer-index');
+    index!.textContent = specIndex?.textContent ?? '';
+    specIndex?.remove();
+    body!.replaceChildren(content);
+    drawer.open(opener);
   }
 
   document.querySelectorAll<HTMLElement>('[data-drawer-open]').forEach((btn) => {
     btn.addEventListener('click', () => openDrawer(btn.dataset.drawerOpen!, btn));
   });
 
-  // Keep Tab inside the open drawer
-  drawerPanel.addEventListener('keydown', (e) => {
-    if (e.key !== 'Tab') return;
-    const focusables = [...drawerPanel.querySelectorAll<HTMLElement>('button, [href], [tabindex]:not([tabindex="-1"])')];
-    if (!focusables.length) return;
-    const first = focusables[0], last = focusables[focusables.length - 1];
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-  });
-
-  drawerBackdrop.addEventListener('click', closeDrawer);
-  drawerClose.addEventListener('click', closeDrawer);
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeDrawer();
+  // Following a link out of the drawer closes it first.
+  panel.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('a')) drawer.close();
   });
 }
