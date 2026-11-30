@@ -33,7 +33,7 @@ const { Content } = await render(skill);
 <Base title={name} description={description || undefined} crumbs={sectionCrumbs(section, { title: name })}>
   <div class="container">
     <article class="page">
-      <div class="page-kicker mono"><span class="rule" aria-hidden="true"></span><span>SKILL // {home.kind === 'installable' ? home.plugin : home.repo}</span></div>
+      <div class="page-kicker mono"><span class="rule" aria-hidden="true"></span><span>SKILL // {home.kind === 'installable' ? home.plugin : where ? home.repo : 'private repo'}</span></div>
       <h1 class="page-title">{name}</h1>
       {description && <p class="page-lead">{description}</p>}
 

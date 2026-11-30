@@ -40,7 +40,7 @@ async function knownAboutItems(contentRoot: string, github: GitHubSource): Promi
   return {
     course: await courseSlugs(contentRoot),
     ...learningRefs((await readLearning(contentRoot)).tracks),
-    skill: new Set((await findSkills(github)).map((s) => s.id)),
+    skill: new Set((await findSkills({ contentRoot, github })).map((s) => s.id)),
     project: new Set(await stubIds(contentRoot, 'project')),
     prototype: new Set(await stubIds(contentRoot, 'prototype')),
   };

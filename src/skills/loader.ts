@@ -30,7 +30,7 @@ export const skillSchema = z.object({
   commits: z.array(commit),
 });
 
-export function skillsLoader(setting: GitHubSourceSetting): Loader {
+export function skillsLoader(setting: GitHubSourceSetting, contentRoot: string): Loader {
   return {
     name: 'meilabs-skills',
     schema: skillSchema,
@@ -38,7 +38,7 @@ export function skillsLoader(setting: GitHubSourceSetting): Loader {
       // Start empty, so no Skill from an earlier build (say, a fixture's) lingers.
       store.clear();
       const github = createGitHubSource(setting);
-      for (const skill of await findSkills(github)) {
+      for (const skill of await findSkills({ contentRoot, github })) {
         const { id, body, ...rest } = skill;
         const data = await parseData({ id, data: { ...rest, commits: await skillCommits(github, skill) } });
         store.set({ id, data, body, rendered: await renderMarkdown(body) });

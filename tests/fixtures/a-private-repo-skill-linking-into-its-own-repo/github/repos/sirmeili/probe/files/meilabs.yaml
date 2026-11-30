@@ -1,0 +1,7 @@
+name: Probe
+question: Does a private Repo skill's SKILL.md get checked for leaks?
+summary: A private Prototype whose Repo skill links into its repo.
+verdict: open
+skills:
+  leaky:
+    came-from: [{project: widget}]

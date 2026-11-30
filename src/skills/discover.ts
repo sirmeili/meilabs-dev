@@ -2,12 +2,16 @@
 //
 // Installable Skills: every `plugins/*/skills/*/SKILL.md` of every plugin in
 // meiskills' `.claude-plugin/marketplace.json`, with "Came from" and "Adapted
-// from" from meiskills' own `meilabs.yaml`. Repo skills (#35) plug in here as
-// another finder whose results are concatenated in `findSkills`.
+// from" from meiskills' own `meilabs.yaml`. Repo skills: the `.claude/skills/*`
+// folders listed under `skills:` in the meilabs.yaml of this repo and of every
+// stubbed Project/Prototype repo (private ones are read with the read-only
+// token; their SKILL.md is baked into the build, never committed).
 //
 // Results are cached per GitHub source, so the build rules and the content
 // loader each read GitHub once.
 import { RepoUnreadableError, type GitHubSource } from '../github/index.ts';
+import { SITE_REPO } from '../config.ts';
+import { stubRepos } from '../projects/load.ts';
 import {
   MEISKILLS_REPO,
   commitTitle,
@@ -81,16 +85,112 @@ export async function findInstallableSkills(github: GitHubSource, repo = MEISKIL
   return skills;
 }
 
-const found = new WeakMap<GitHubSource, Promise<Skill[]>>();
+/** Where a repo keeps its Repo skills, one folder per skill. */
+export const REPO_SKILLS_DIR = '.claude/skills';
+
+/** A repo that may have Repo skills. */
+export interface SkillRepo {
+  repo: string;
+  /** Its stub says `private: true` (then it's private whatever GitHub says). */
+  markedPrivate?: boolean;
+}
+
+/** What one repo's `.claude/skills/` holds. */
+export interface RepoSkills {
+  /** The folders listed under `skills:` (and not `not-mine: true`) that have a SKILL.md. */
+  skills: Skill[];
+  /** Folders (e.g. ".claude/skills/x") neither listed nor marked `not-mine: true`. */
+  unlisted: string[];
+}
+
+/**
+ * The Repo skills in one repo: the folders under `.claude/skills/` listed
+ * under `skills:` in its meilabs.yaml. A repo that can't be read has none
+ * here; the Projects loader reports its stub.
+ */
+export async function findRepoSkills(github: GitHubSource, { repo, markedPrivate = false }: SkillRepo): Promise<RepoSkills> {
+  let folders: string[];
+  let visibility: 'public' | 'private';
+  try {
+    visibility = markedPrivate ? 'private' : await github.getVisibility(repo);
+    folders = await github.listFolders(repo, REPO_SKILLS_DIR);
+  } catch (e) {
+    if (e instanceof RepoUnreadableError) return { skills: [], unlisted: [] };
+    throw e;
+  }
+  const meta = await readSkillsMeta(github, repo);
+  const found: RepoSkills = { skills: [], unlisted: [] };
+  for (const id of folders) {
+    const folder = `${REPO_SKILLS_DIR}/${id}`;
+    const m = meta.get(id);
+    if (!m) {
+      found.unlisted.push(folder);
+      continue;
+    }
+    if (m.notMine) continue;
+    const text = await github.readFile(repo, `${folder}/SKILL.md`);
+    if (text === null) continue;
+    const file = parseSkillFile(text);
+    found.skills.push({
+      id,
+      name: file.name ?? id,
+      description: file.description ?? '',
+      home: { kind: 'repo', repo, visibility },
+      folder,
+      cameFrom: m.cameFrom,
+      ...(m.adaptedFrom ? { adaptedFrom: m.adaptedFrom } : {}),
+      body: file.body,
+    });
+  }
+  return found;
+}
+
+/** What findSkills needs: the content root (for stubs) and the GitHub source. */
+export interface SkillsContext {
+  contentRoot: string;
+  github: GitHubSource;
+}
+
+/** The repos whose Repo skills are shown: this repo (its meilabs.yaml holds only `skills:`) and every stubbed repo. */
+export async function skillRepos(contentRoot: string): Promise<SkillRepo[]> {
+  const site = `${SITE_REPO.owner}/${SITE_REPO.repo}`;
+  const stubbed = await stubRepos(contentRoot);
+  return [{ repo: site }, ...stubbed.filter((s) => s.repo.toLowerCase() !== site.toLowerCase())];
+}
+
+export interface SkillDiscovery {
+  /** Every Skill, sorted by name. */
+  skills: Skill[];
+  /** Repo skill folders neither listed nor marked `not-mine: true`, for the warning. */
+  unlisted: { repo: string; folder: string }[];
+}
+
+const found = new WeakMap<GitHubSource, Map<string, Promise<SkillDiscovery>>>();
+
+/** Installable Skills and the Repo skills of every skillRepos() repo, read once per GitHub source and content root. */
+export function discoverSkills({ contentRoot, github }: SkillsContext): Promise<SkillDiscovery> {
+  let byRoot = found.get(github);
+  if (!byRoot) found.set(github, (byRoot = new Map()));
+  let discovery = byRoot.get(contentRoot);
+  if (!discovery) {
+    discovery = (async () => {
+      const skills = await findInstallableSkills(github);
+      const unlisted: SkillDiscovery['unlisted'] = [];
+      for (const repo of await skillRepos(contentRoot)) {
+        const inRepo = await findRepoSkills(github, repo);
+        skills.push(...inRepo.skills);
+        unlisted.push(...inRepo.unlisted.map((folder) => ({ repo: repo.repo, folder })));
+      }
+      return { skills: sortSkills(skills), unlisted };
+    })();
+    byRoot.set(contentRoot, discovery);
+  }
+  return discovery;
+}
 
 /** Every Skill, sorted by name. */
-export function findSkills(github: GitHubSource): Promise<Skill[]> {
-  let skills = found.get(github);
-  if (!skills) {
-    skills = findInstallableSkills(github).then(sortSkills);
-    found.set(github, skills);
-  }
-  return skills;
+export async function findSkills(ctx: SkillsContext): Promise<Skill[]> {
+  return (await discoverSkills(ctx)).skills;
 }
 
 /** Recent commits to a Skill's folder, newest first; none for a private repo. */
