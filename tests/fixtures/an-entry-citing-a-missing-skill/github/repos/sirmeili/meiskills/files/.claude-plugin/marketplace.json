@@ -1,0 +1,9 @@
+{
+  "name": "meiskills",
+  "plugins": [
+    {
+      "name": "meiskills-tools",
+      "source": "./plugins/meiskills-tools"
+    }
+  ]
+}

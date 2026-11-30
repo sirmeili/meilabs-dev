@@ -1,0 +1,6 @@
+skills:
+  with-roots:
+    came-from:
+      - track: agentic-engineering
+  rootless:
+    adapted-from: Someone else's skill

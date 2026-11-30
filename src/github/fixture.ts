@@ -8,7 +8,7 @@
 //   repos/<owner>/<name>/issues.json    [{number, title, body?, state, stateReason?, labels?,
 //                                         author, url?, createdAt, closedAt?, isPullRequest?,
 //                                         comments?: [{author, body, createdAt}]}]
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   DEFAULT_COMMIT_LIMIT,
@@ -57,6 +57,15 @@ export function createFixtureGitHubSource(dir: string): GitHubSource {
     async readFile(repo, filePath) {
       await visibility(repo);
       return readText(path.join(repoDir(repo), 'files', filePath));
+    },
+
+    async listFolders(repo, folder) {
+      await visibility(repo);
+      const found = await readdir(path.join(repoDir(repo), 'files', folder), { withFileTypes: true }).catch((e) => {
+        if ((e as NodeJS.ErrnoException).code === 'ENOENT' || (e as NodeJS.ErrnoException).code === 'ENOTDIR') return [];
+        throw e;
+      });
+      return found.filter((d) => d.isDirectory()).map((d) => d.name).sort();
     },
 
     async listCommits(repo, forPath, opts = {}) {

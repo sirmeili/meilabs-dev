@@ -93,6 +93,19 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
       return res.text();
     },
 
+    async listFolders(repo, folder) {
+      const encoded = folder.split('/').map(encodeURIComponent).join('/');
+      const res = await request(`${API}/repos/${repo}/contents/${encoded}`);
+      if (res.status === 404) {
+        await getVisibility(repo); // throws if it's the repo, not the folder, we can't see
+        return [];
+      }
+      if (!res.ok) await failed(res, `listing ${repo}/${folder}`);
+      const body = (await res.json()) as { name: string; type: string }[] | { type: string };
+      if (!Array.isArray(body)) return []; // a file, not a folder
+      return body.filter((e) => e.type === 'dir').map((e) => e.name).sort();
+    },
+
     async listCommits(repo, forPath, opts = {}) {
       const limit = opts.limit ?? DEFAULT_COMMIT_LIMIT;
       const res = await request(`${API}/repos/${repo}/commits?path=${encodeURIComponent(forPath)}&per_page=${limit}`);

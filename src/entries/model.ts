@@ -107,7 +107,8 @@ export type SourceMedium = (typeof SOURCE_MEDIA)[number];
 export type Source =
   | { kind: 'url'; url: string; title: string; medium?: SourceMedium }
   | { kind: 'commit'; repo: string; sha: string }
-  | { kind: 'issue'; repo: string; number: number };
+  | { kind: 'issue'; repo: string; number: number }
+  | { kind: 'skill'; id: string };
 
 const REPO = '[\\w.-]+/[\\w.-]+';
 const COMMIT_REF = new RegExp(`^(${REPO})@([0-9a-f]{7,40})$`);
@@ -138,6 +139,10 @@ export function parseSource(raw: unknown): Source | null {
   if (keys[0] === 'issue') {
     const m = ISSUE_REF.exec(value);
     return m ? { kind: 'issue', repo: m[1], number: Number(m[2]) } : null;
+  }
+  if (keys[0] === 'skill') {
+    // Whether the Skill exists is a build rule (src/build-rules/entries.ts).
+    return value.trim() ? { kind: 'skill', id: value.trim() } : null;
   }
   return null;
 }
@@ -208,5 +213,7 @@ export function viewSource(source: Source): SourceView {
         href: `https://github.com/${source.repo}/issues/${source.number}`,
         text: `${source.repo}#${source.number}`,
       };
+    case 'skill':
+      return { label: 'Skill', icon: 'link', href: `/skills/${source.id}/`, text: source.id };
   }
 }
