@@ -116,16 +116,17 @@ async function fetchMeilabsFile(stub: Stub, github: GitHubSource, errors: Findin
 
 function toItem(stub: Stub, access: Access, fetched: Record<string, unknown>, errors: Finding[]): Item | null {
   const merged = mergeStub(fetched, stub.fields);
-  const schema = stub.kind === 'project' ? projectFields : prototypeFields;
-  const parsed = schema.safeParse(merged);
+  const parsed = stub.kind === 'project'
+    ? projectFields.safeParse(merged)
+    : prototypeFields.safeParse(merged);
   if (!parsed.success) {
     const problems = parsed.error.issues.map((i) => `${i.path.join('.') || '(top)'}: ${i.message}`).join('; ');
     errors.push({ rule: 'invalid-meilabs-file', message: `${stub.file} (with ${stub.repo}/${MEILABS_FILE}): ${problems}` });
     return null;
   }
-  return stub.kind === 'project'
-    ? toProject(stub.id, stub.repo, access.private, parsed.data as never)
-    : toPrototype(stub.id, stub.repo, access.private, parsed.data as never);
+  return 'question' in parsed.data
+    ? toPrototype(stub.id, stub.repo, access.private, parsed.data)
+    : toProject(stub.id, stub.repo, access.private, parsed.data);
 }
 
 /** Checks one loaded item against the whole catalog. */

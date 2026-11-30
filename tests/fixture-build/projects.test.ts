@@ -232,9 +232,20 @@ describe('Entries about Projects and Prototypes', () => {
     expect(values).toEqual(expect.arrayContaining(['project', 'prototype']));
   });
 
-  it('link to the Project page from the Entry', async () => {
+  it('link to the Project page from the Entry, by the Project’s name', async () => {
     const doc = await page('/entries/widget-counts/');
+    const link = doc.querySelector('.entry-about a');
 
-    expect(doc.querySelector('.entry-about a')?.getAttribute('href')).toBe('/projects/widget/');
+    expect(link?.getAttribute('href')).toBe('/projects/widget/');
+    expect(text(link)).toBe('Widget');
+  });
+
+  it('link to the Prototype page from the timeline row, by the Prototype’s name', async () => {
+    const doc = await page('/entries/');
+    const row = [...doc.querySelectorAll('.row')].find((r) => text(r.querySelector('.ttl')) === 'The fast loop holds up');
+    const link = row?.querySelector('.attach a');
+
+    expect(link?.getAttribute('href')).toBe('/prototypes/fast-loop/');
+    expect(text(link)).toBe('Fast loop');
   });
 });
