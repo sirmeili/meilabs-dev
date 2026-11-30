@@ -1,17 +1,23 @@
 ---
 // Every page: head, masthead (with theme picker) and footer, over the grid paper.
 import '../styles/global.css';
+import '../styles/layout.css';
 import Masthead from '../components/Masthead.astro';
 import Footer from '../components/Footer.astro';
+import SiteMenu from '../components/SiteMenu.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import type { Crumb } from '../nav/types.ts';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '../site.ts';
 
 interface Props {
   /** Page title; the site name alone on the front page. */
   title?: string;
   description?: string;
+  /** Breadcrumb steps after "meilabs" for a deeper page; the last is this page. */
+  crumbs?: Crumb[];
 }
 
-const { title, description = SITE_DESCRIPTION } = Astro.props;
+const { title, description = SITE_DESCRIPTION, crumbs } = Astro.props;
 const fullTitle = title ? `${title} · ${SITE_NAME}` : SITE_NAME;
 const url = new URL(Astro.url.pathname, SITE_URL).href;
 ---
@@ -43,9 +49,11 @@ const url = new URL(Astro.url.pathname, SITE_URL).href;
 <body>
   <Masthead />
   <main id="main">
+    {crumbs && <div class="container"><Breadcrumbs steps={crumbs} /></div>}
     <slot />
   </main>
   <Footer />
+  <SiteMenu />
   <slot name="after-page" />
 </body>
 </html>

@@ -27,11 +27,8 @@ const about = aboutLinks(entry.data.about);
 const writtenLater = written && formatDay(written) !== formatDay(date) ? written : undefined;
 const { Content } = await render(entry);
 ---
-<Base title={title}>
+<Base title={title} crumbs={[{ title: 'Entries', href: '/entries/' }, { title }]}>
   <div class="container">
-    <nav class="crumbs mono" aria-label="Breadcrumb">
-      <a href="/">meilabs</a><span class="sep">/</span><a href="/entries/">Entries</a><span class="sep">/</span><span aria-current="page">{title}</span>
-    </nav>
     <article class="page">
       <div class="page-kicker mono"><span class="rule"></span><span>ENTRY // <span class="entry-date">{formatDay(date)}</span></span></div>
       <h1 class="page-title">{title}</h1>

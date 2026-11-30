@@ -1,35 +1,12 @@
-/* Deeper pages: page scaffolding, ledger rows, Entry card, "Based on",
+/* Entries and other ledger lists: rows, Entry card, "Based on",
    timeline filters, stamps and the failure banner. Copied from the deeper-pages
    prototype (public/prototype-deeper/index.html, nav A + fail treatment 2,
-   content on cards). Import it from the pages and components that use it. */
-:root {
-  --fail: var(--accent);
-  --fail-soft: color-mix(in srgb, var(--accent) 9%, var(--bg-card));
-  --ok: var(--status-green);
-  --warn: #B7791F;
-}
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --warn: #E0A33A; } }
-:root[data-theme="dark"] { --warn: #E0A33A; }
-
-.link { color: var(--text-primary); text-decoration: none; border-bottom: 1px solid var(--border-strong); }
-.link:hover { color: var(--accent); border-color: var(--accent); }
-
-/* Page scaffolding */
-.page { padding-top: 28px; padding-bottom: 24px; }
-.page-kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; }
-.page-kicker .rule { width: 18px; height: 1px; background: var(--accent); }
-.page-title { font-size: clamp(2rem, 5vw, 3rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.02; text-wrap: balance; margin-bottom: 12px; }
-.page-lead { font-size: 1.05rem; line-height: 1.6; color: var(--text-secondary); max-width: 62ch; margin-bottom: 22px; background: color-mix(in srgb, var(--bg-page) 88%, transparent); }
-.block { margin-top: 34px; }
+   content on cards). Import it from the pages and components that use it.
+   Page scaffolding, breadcrumbs, .link, .tag, .drawer-go and the --fail/--ok/
+   --warn tokens live in layout.css (every page). */
 .meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; font-size: 12px; color: var(--text-muted); margin-bottom: 22px; }
 .meta-row b { color: var(--text-primary); font-weight: 500; }
 .meta-row .tag { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-primary); }
-
-/* Breadcrumbs */
-.crumbs { display: inline-flex; flex-wrap: wrap; gap: 6px; font-size: 11.5px; color: var(--text-muted); padding: 8px 12px; margin-top: 16px; background: var(--bg-card); border: 1px solid var(--border-hairline); }
-.crumbs a { text-decoration: none; color: var(--text-secondary); }
-.crumbs a:hover { color: var(--accent); }
-.crumbs .sep { opacity: 0.5; }
 
 /* Ledger rows, on a card */
 .rows { list-style: none; background: var(--bg-card); border: 1px solid var(--border-hairline); }
@@ -72,7 +49,3 @@
 .taught b { color: var(--text-primary); font-weight: 600; }
 .fail-banner { border: 1px solid var(--fail); background: var(--fail-soft); padding: 14px 16px; max-width: 680px; font-size: 14px; line-height: 1.6; color: var(--text-secondary); margin-bottom: 22px; }
 .fail-banner .stamp { margin-bottom: 10px; }
-
-/* The drawer's "Open … page →" button, also used for "All Entries →" */
-.drawer-go { display: inline-flex; margin-top: 20px; padding: 10px 14px; border: 1px solid var(--text-primary); background: var(--text-primary); color: var(--bg-page); text-decoration: none; font-size: 12.5px; border-radius: 4px; }
-.drawer-go:hover { background: var(--accent); border-color: var(--accent); }

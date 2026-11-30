@@ -10,11 +10,8 @@ const months = byMonth(entries);
 // Only offer "about" filters for the types some Entry is about.
 const aboutTypes = ABOUT_TYPES.filter((t) => entries.some((e) => aboutLinks(e.data.about).some((l) => l.type === t)));
 ---
-<Base title="Entries" description="Dated notes in my own words, about anything on the site. Dead ends stay in.">
+<Base title="Entries" description="Dated notes in my own words, about anything on the site. Dead ends stay in." crumbs={[{ title: 'Entries' }]}>
   <div class="container">
-    <nav class="crumbs mono" aria-label="Breadcrumb">
-      <a href="/">meilabs</a><span class="sep">/</span><span aria-current="page">Entries</span>
-    </nav>
     <div class="page">
       <div class="page-kicker mono"><span class="rule"></span><span>TIMELINE // <span class="entry-count">{entries.length} {entries.length === 1 ? 'ENTRY' : 'ENTRIES'}</span></span></div>
       <h1 class="page-title">Entries</h1>

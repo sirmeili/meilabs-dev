@@ -2,75 +2,13 @@
 import Base from '../layouts/Base.astro';
 import AgentLoop from '../components/AgentLoop.astro';
 import SpecDrawer from '../components/SpecDrawer.astro';
+import BayGrid from '../components/BayGrid.astro';
 import RecentEntries from '../components/RecentEntries.astro';
-import type { DrawerSpec } from '../scripts/spec-drawer.ts';
+import { loadBays } from '../nav/bays.ts';
+import { bays } from '../sections/index.ts';
 import { RIGHT_NOW, SITE_PURPOSE } from '../site.ts';
 
-interface Bay {
-  key: string;
-  tag: string;
-  title: string;
-  desc: string;
-  /** Optional address pill after the description. */
-  pill?: string;
-  footer: string;
-  spec: DrawerSpec;
-}
-
-const bays: Bay[] = [
-  {
-    key: 'experiments',
-    tag: 'BAY // COURSEWORK',
-    title: 'Experiments',
-    desc: 'Projects from my agentic engineering coursework, each on its own subdomain like',
-    pill: 'project.meilabs.dev',
-    footer: 'ROUTE: *.meilabs.dev',
-    spec: {
-      index: 'SPEC SHEET // 01',
-      title: 'Experiments',
-      summary: 'Projects from my agentic engineering coursework, each on its own subdomain like project.meilabs.dev.',
-      rows: [
-        ['Address', '*.meilabs.dev'],
-        ['Hosted on', 'Cloudflare Workers'],
-        ['Status', 'Setting up the bench'],
-      ],
-    },
-  },
-  {
-    key: 'prototypes',
-    tag: 'BAY // SANDBOX',
-    title: 'Prototypes',
-    desc: 'Quick builds to check whether an idea holds up before it earns a real home.',
-    footer: 'TTL: EPHEMERAL',
-    spec: {
-      index: 'SPEC SHEET // 02',
-      title: 'Prototypes',
-      summary: 'Quick builds to check whether an idea holds up before it earns a real home.',
-      rows: [
-        ['Lifespan', 'Short'],
-        ['Status', 'Setting up the bench'],
-      ],
-    },
-  },
-  {
-    key: 'next',
-    tag: 'BAY // OPEN SLOT',
-    title: 'Whatever’s next',
-    desc: 'It started with AI agents. It probably won’t stay there.',
-    footer: 'SCOPE: UNBOUNDED',
-    spec: {
-      index: 'SPEC SHEET // 03',
-      title: 'Whatever’s next',
-      summary: 'It started with AI agents. It probably won’t stay there.',
-      rows: [
-        ['Scope', 'Open'],
-        ['Status', 'Open slot'],
-      ],
-    },
-  },
-];
-
-const specs = Object.fromEntries(bays.map((b) => [b.key, b.spec]));
+const loadedBays = await loadBays(bays);
 ---
 <Base>
   <section class="hero">
@@ -98,30 +36,11 @@ const specs = Object.fromEntries(bays.map((b) => [b.key, b.spec]));
         <span class="section-hint mono" aria-hidden="true">SELECT BAY TO INSPECT SPEC</span>
       </div>
 
-      <ul class="ledger-grid">
-        {bays.map((bay, i) => (
-          <li class="ledger-card" data-bay={bay.key}>
-            <div>
-              <div class="card-top-meta">
-                <span class="card-num mono">{String(i + 1).padStart(2, '0')}</span>
-                <span class="card-tag mono">{bay.tag}</span>
-              </div>
-              <h3 class="card-title"><button type="button" class="card-open" aria-haspopup="dialog" data-drawer-open={bay.key}>{bay.title}</button></h3>
-              <p class="card-desc">
-                {bay.desc}{bay.pill && <> <span class="subdomain-pill mono">{bay.pill}</span>.</>}
-              </p>
-            </div>
-            <div class="card-footer mono" aria-hidden="true">
-              <span>{bay.footer}</span>
-              <span class="card-cta">Inspect spec &rarr;</span>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <BayGrid bays={loadedBays} />
     </div>
   </section>
 
   <RecentEntries />
 
-  <SpecDrawer slot="after-page" specs={specs} />
+  <SpecDrawer slot="after-page" specs={loadedBays.map((b) => b.spec)} />
 </Base>

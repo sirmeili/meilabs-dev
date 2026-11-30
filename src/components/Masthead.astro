@@ -1,20 +1,21 @@
 ---
-// Site header: brand, pronunciation button, status pill and theme picker.
+// Site header: site-menu button (flask), wordmark home link, pronunciation button, status pill and theme picker.
 import ThemePicker from './ThemePicker.astro';
 ---
 <header class="masthead">
   <div class="container masthead-inner">
     <div class="brand-group">
-      <span class="brand-mark" aria-hidden="true">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <button type="button" id="navToggle" class="brand-mark nav-toggle" aria-label="Open site menu" aria-expanded="false" aria-controls="navPanel">
+        <svg class="ico-hb" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        <svg class="ico-flask" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M10 2v7.31" />
           <path d="M14 9.3V1.99" />
           <path d="M8.5 2h7" />
           <path d="M14 9.3a6.5 6.5 0 1 1-4 0" />
           <path d="M5.52 16h12.96" />
         </svg>
-      </span>
-      <span class="brand-name">meiLabs</span>
+      </button>
+      <a href="/" class="brand-link" aria-label="meilabs home"><span class="brand-name">meiLabs</span></a>
       <span class="spec-tag mono">SPEC // 01-A</span>
     </div>
 
