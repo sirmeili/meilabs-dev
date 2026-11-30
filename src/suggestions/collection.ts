@@ -1,5 +1,6 @@
 // The Suggestions the pages show, loaded once per build. The build rule
-// (src/build-rules/suggestions.ts) prints the warnings.
+// (src/build-rules/suggestions.ts) prints the warnings and has already failed
+// the build on an error, so one here is a bug.
 import { readBuildConfig } from '../config.ts';
 import { createGitHubSource } from '../github/index.ts';
 import { loadSuggestions, type LoadedSuggestions } from './load.ts';
@@ -10,7 +11,10 @@ let loaded: Promise<LoadedSuggestions> | undefined;
 export function getSuggestions(): Promise<LoadedSuggestions> {
   loaded ??= (async () => {
     const config = readBuildConfig();
-    return loadSuggestions({ contentRoot: config.contentRoot, github: createGitHubSource(config.github) });
+    const loadedSuggestions = await loadSuggestions({ contentRoot: config.contentRoot, github: createGitHubSource(config.github) });
+    const { errors } = loadedSuggestions;
+    if (errors.length) throw new Error(`Suggestions didn't load:\n${errors.map((e) => `${e.rule}: ${e.message}`).join('\n')}`);
+    return loadedSuggestions;
   })();
   return loaded;
 }

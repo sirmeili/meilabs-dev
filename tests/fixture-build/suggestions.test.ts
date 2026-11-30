@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFixture, expectBuildWarning } from '../support/fixture-build.ts';
+import { buildFixture, expectBuildError, expectBuildWarning } from '../support/fixture-build.ts';
 
 const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
 
@@ -156,6 +156,14 @@ describe('Suggestions needing the Owner’s attention', () => {
     const labelWarnings = build.warnings.filter((w) => w.rule === 'unknown-suggestion-label').map((w) => w.message);
 
     expect(labelWarnings.join('\n')).not.toContain(suggestion);
+  });
+});
+
+describe('Suggestions that can’t be read', () => {
+  it('fail the build, so the last good site stays live', async () => {
+    const error = await expectBuildError('unreadable-suggestions', 'suggestions-unreadable');
+
+    expect(error.message).toContain('sirmeili/meilabs-dev');
   });
 });
 

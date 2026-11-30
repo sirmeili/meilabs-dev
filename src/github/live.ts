@@ -15,6 +15,8 @@ import {
 } from './types.ts';
 
 const API = 'https://api.github.com';
+/** What GitHub answers for a repo our tokens can't see (or that doesn't exist). */
+const UNREADABLE = [401, 403, 404];
 
 export interface LiveGitHubOptions {
   token?: string;
@@ -49,7 +51,7 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
       const headers: Record<string, string> = { Accept: accept, 'X-GitHub-Api-Version': '2022-11-28' };
       if (t) headers.Authorization = `Bearer ${t}`;
       last = await fetch(url, { headers });
-      if (![401, 403, 404].includes(last.status)) return last;
+      if (!UNREADABLE.includes(last.status)) return last;
     }
     return last!;
   }
@@ -58,12 +60,13 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
     throw new Error(`GitHub ${what} failed: ${res.status} ${await res.text()}`);
   }
 
-  /** Every page of a list endpoint. */
-  async function paged<T>(url: string, what: string): Promise<T[]> {
+  /** Every page of a list endpoint in `repo`. Throws RepoUnreadableError when GitHub won't show the repo. */
+  async function paged<T>(repo: string, url: string, what: string): Promise<T[]> {
     const out: T[] = [];
     let next: string | null = url;
     while (next) {
       const res = await request(next);
+      if (UNREADABLE.includes(res.status)) throw new RepoUnreadableError(repo, `GitHub answered ${res.status}`);
       if (!res.ok) await failed(res, what);
       out.push(...((await res.json()) as T[]));
       next = /<([^>]+)>;\s*rel="next"/.exec(res.headers.get('link') ?? '')?.[1] ?? null;
@@ -73,7 +76,7 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
 
   async function getVisibility(repo: string): Promise<Visibility> {
     const res = await request(`${API}/repos/${repo}`);
-    if ([401, 403, 404].includes(res.status)) throw new RepoUnreadableError(repo, `GitHub answered ${res.status}`);
+    if (UNREADABLE.includes(res.status)) throw new RepoUnreadableError(repo, `GitHub answered ${res.status}`);
     if (!res.ok) await failed(res, `reading ${repo}`);
     const body = (await res.json()) as { private: boolean };
     return body.private ? 'private' : 'public';
@@ -109,7 +112,7 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
     async listCommits(repo, forPath, opts = {}) {
       const limit = opts.limit ?? DEFAULT_COMMIT_LIMIT;
       const res = await request(`${API}/repos/${repo}/commits?path=${encodeURIComponent(forPath)}&per_page=${limit}`);
-      if ([401, 403, 404].includes(res.status)) throw new RepoUnreadableError(repo, `GitHub answered ${res.status}`);
+      if (UNREADABLE.includes(res.status)) throw new RepoUnreadableError(repo, `GitHub answered ${res.status}`);
       if (!res.ok) await failed(res, `listing commits in ${repo}`);
       const commits = (await res.json()) as ApiCommit[];
       return commits.slice(0, limit).map(
@@ -119,13 +122,13 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
 
     async listIssues(repo, opts = {}) {
       const label = opts.label ? `&labels=${encodeURIComponent(opts.label)}` : '';
-      const raw = await paged<ApiIssue>(`${API}/repos/${repo}/issues?state=all&per_page=100${label}`, `listing issues in ${repo}`);
+      const raw = await paged<ApiIssue>(repo, `${API}/repos/${repo}/issues?state=all&per_page=100${label}`, `listing issues in ${repo}`);
       const issues = await Promise.all(
         raw
           .filter((i) => !i.pull_request)
           .map(async (i): Promise<Issue> => {
             const comments = i.comments
-              ? (await paged<ApiComment>(`${API}/repos/${repo}/issues/${i.number}/comments?per_page=100`, `listing comments on ${repo}#${i.number}`))
+              ? (await paged<ApiComment>(repo, `${API}/repos/${repo}/issues/${i.number}/comments?per_page=100`, `listing comments on ${repo}#${i.number}`))
                   .map((c): IssueComment => ({ author: c.user?.login ?? '', body: c.body ?? '', createdAt: c.created_at }))
               : [];
             return {

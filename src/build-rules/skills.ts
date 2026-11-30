@@ -5,8 +5,8 @@ import type { BuildRule, Finding } from './index.ts';
 
 export const skillRules: BuildRule = async (ctx) => {
   const warnings: Finding[] = [];
-  const errors: Finding[] = [];
-  const { skills, unlisted } = await discoverSkills(ctx);
+  const { skills, unlisted, errors: unread } = await discoverSkills(ctx);
+  const errors: Finding[] = [...unread];
   // A Skill's id is its folder name, so two Skills with one folder name would share a page.
   const homes = new Map<string, string[]>();
   for (const skill of skills) homes.set(skill.id, [...(homes.get(skill.id) ?? []), `${skill.home.repo}/${skill.folder}`]);

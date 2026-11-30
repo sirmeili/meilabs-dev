@@ -1,6 +1,7 @@
 // Loads Suggestions from this repo's issues through the GitHub source, and
-// reports what the Owner should fix (as warnings: a triage slip never blocks
-// a deploy).
+// reports what the Owner should fix: triage slips as warnings (they never
+// block a deploy), and issues that can't be read at all as an error (so the
+// last good site, with its Suggestions, stays live).
 import { SITE_REPO } from '../config.ts';
 import { RepoUnreadableError, type GitHubSource } from '../github/index.ts';
 import { readLearning } from '../learning/files.ts';
@@ -18,6 +19,8 @@ export interface LoadedSuggestions {
   /** Track slug -> title, and "track/area" -> Area title, for the cards. */
   tracks: Map<string, { title: string; areas: Map<string, string> }>;
   warnings: SuggestionFinding[];
+  /** `suggestions-unreadable` when this repo's issues can't be read. */
+  errors: SuggestionFinding[];
 }
 
 export const SITE_REPO_NAME = `${SITE_REPO.owner}/${SITE_REPO.repo}`;
@@ -40,8 +43,8 @@ export async function loadSuggestions({ contentRoot, github }: { contentRoot: st
     issues = await github.listIssues(SITE_REPO_NAME, { label: SUGGESTION_LABEL });
   } catch (e) {
     if (!(e instanceof RepoUnreadableError)) throw e;
-    warnings.push({ rule: 'suggestions-unreadable', message: `no Suggestions shown: ${e.message}` });
-    return { suggestions: [], tracks: trackInfo, warnings };
+    const errors = [{ rule: 'suggestions-unreadable', message: `can't read Suggestions: ${e.message}` }];
+    return { suggestions: [], tracks: trackInfo, warnings, errors };
   }
 
   const areaSlugs = validAreaSlugs(tracks);
@@ -75,5 +78,5 @@ export async function loadSuggestions({ contentRoot, github }: { contentRoot: st
       }
     }
   }
-  return { suggestions: suggestions.sort(byRecency), tracks: trackInfo, warnings };
+  return { suggestions: suggestions.sort(byRecency), tracks: trackInfo, warnings, errors: [] };
 }

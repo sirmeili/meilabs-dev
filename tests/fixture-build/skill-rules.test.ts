@@ -31,4 +31,16 @@ describe('Skill build rules', () => {
 
     expect(error.message).toContain('https://github.com/sirmeili/probe/blob/main/README.md');
   });
+
+  it('fail the build when meiskills can’t be read, rather than publish no Skills', async () => {
+    const error = await expectBuildError('an-unreadable-meiskills', 'meiskills-unreadable');
+
+    expect(error.message).toContain('sirmeili/meiskills');
+  });
+
+  it('fail the build when meiskills has no marketplace.json, rather than publish no Skills', async () => {
+    const error = await expectBuildError('a-meiskills-without-a-marketplace', 'meiskills-unreadable');
+
+    expect(error.message).toContain('.claude-plugin/marketplace.json');
+  });
 });

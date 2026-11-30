@@ -38,6 +38,8 @@ export function skillsLoader(setting: GitHubSourceSetting, contentRoot: string):
       // Start empty, so no Skill from an earlier build (say, a fixture's) lingers.
       store.clear();
       const github = createGitHubSource(setting);
+      // Content syncs before the build rules run; if meiskills couldn't be
+      // read, the build rule (src/build-rules/skills.ts) fails the build.
       for (const skill of await findSkills({ contentRoot, github })) {
         const { id, body, ...rest } = skill;
         const data = await parseData({ id, data: { ...rest, commits: await skillCommits(github, skill) } });

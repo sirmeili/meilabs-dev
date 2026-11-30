@@ -37,7 +37,7 @@ export interface Commit {
 }
 
 export interface GitHubSource {
-  /** Issues in a repo (never pull requests), lowest number first, optionally only those with a label. */
+  /** Issues in a repo (never pull requests), lowest number first, optionally only those with a label. Throws RepoUnreadableError for an unreadable repo. */
   listIssues(repo: string, opts?: { label?: string }): Promise<Issue[]>;
   /** Throws RepoUnreadableError when the repo can't be read with the tokens we have. */
   getVisibility(repo: string): Promise<Visibility>;

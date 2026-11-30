@@ -41,20 +41,30 @@ export async function readSkillsMeta(github: GitHubSource, repo: string): Promis
   return parseSkillsMeta(await github.readFile(repo, 'meilabs.yaml'));
 }
 
+/** Why a marketplace's Skills couldn't be read: the build fails rather than publish none. */
+export class MarketplaceUnreadableError extends Error {
+  constructor(repo: string, detail: string) {
+    super(`can't read the Skills in ${repo}: ${detail}`);
+    this.name = 'MarketplaceUnreadableError';
+  }
+}
+
+const MARKETPLACE_FILE = '.claude-plugin/marketplace.json';
+
 /**
- * The Installable Skills in a marketplace repo. A marketplace that can't be
- * read, or has no marketplace.json, has no Skills (fixture cases without
- * meiskills build with an empty Skills Section).
+ * The Installable Skills in a marketplace repo. Throws
+ * MarketplaceUnreadableError when the repo can't be read or has no
+ * marketplace.json: meiskills always has one, so either means something broke.
  */
 export async function findInstallableSkills(github: GitHubSource, repo = MEISKILLS_REPO): Promise<Skill[]> {
   let marketplace: MarketplaceFile | null;
   try {
-    marketplace = (await readJson(github, repo, '.claude-plugin/marketplace.json')) as MarketplaceFile | null;
+    marketplace = (await readJson(github, repo, MARKETPLACE_FILE)) as MarketplaceFile | null;
   } catch (e) {
-    if (e instanceof RepoUnreadableError) return [];
+    if (e instanceof RepoUnreadableError) throw new MarketplaceUnreadableError(repo, e.message);
     throw e;
   }
-  if (!marketplace) return [];
+  if (!marketplace) throw new MarketplaceUnreadableError(repo, `it has no ${MARKETPLACE_FILE}`);
   const marketplaceName = typeof marketplace.name === 'string' ? marketplace.name : repo.split('/')[1];
   const meta = await readSkillsMeta(github, repo);
   const skills: Skill[] = [];
@@ -163,6 +173,8 @@ export interface SkillDiscovery {
   skills: Skill[];
   /** Repo skill folders neither listed nor marked `not-mine: true`, for the warning. */
   unlisted: { repo: string; folder: string }[];
+  /** `meiskills-unreadable` when meiskills' Skills couldn't be read (then `skills` holds only Repo skills). */
+  errors: { rule: string; message: string }[];
 }
 
 const found = new WeakMap<GitHubSource, Map<string, Promise<SkillDiscovery>>>();
@@ -174,14 +186,19 @@ export function discoverSkills({ contentRoot, github }: SkillsContext): Promise<
   let discovery = byRoot.get(contentRoot);
   if (!discovery) {
     discovery = (async () => {
-      const skills = await findInstallableSkills(github);
+      const errors: SkillDiscovery['errors'] = [];
+      const skills = await findInstallableSkills(github).catch((e: unknown) => {
+        if (!(e instanceof MarketplaceUnreadableError)) throw e;
+        errors.push({ rule: 'meiskills-unreadable', message: e.message });
+        return [];
+      });
       const unlisted: SkillDiscovery['unlisted'] = [];
       for (const repo of await skillRepos(contentRoot)) {
         const inRepo = await findRepoSkills(github, repo);
         skills.push(...inRepo.skills);
         unlisted.push(...inRepo.unlisted.map((folder) => ({ repo: repo.repo, folder })));
       }
-      return { skills: sortSkills(skills), unlisted };
+      return { skills: sortSkills(skills), unlisted, errors };
     })();
     byRoot.set(contentRoot, discovery);
   }
