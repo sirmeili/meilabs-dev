@@ -93,5 +93,34 @@
     ],
     "author": "frank",
     "createdAt": "2026-10-06T10:00:00Z"
+  },
+  {
+    "number": 7,
+    "title": "Suggestion: A Region, not an Area yet",
+    "body": "### Kind\n\nArea to learn\n\n### Track\n\nAgentic engineering\n\n### What and why\n\nx\n\n### Links\n\n_No response_\n\n### Credit\n\n- [ ] Show my GitHub username on the site if this is accepted.",
+    "state": "open",
+    "labels": [
+      "suggestion",
+      "next-up",
+      "kind:area",
+      "track:agentic-engineering",
+      "area:agent-memory"
+    ],
+    "author": "grace",
+    "createdAt": "2026-10-07T10:00:00Z"
+  },
+  {
+    "number": 8,
+    "title": "Suggestion: A Region, with no Track label",
+    "body": "### Kind\n\nArea to learn\n\n### Track\n\nNot sure / new Track\n\n### What and why\n\nx\n\n### Links\n\n_No response_\n\n### Credit\n\n- [ ] Show my GitHub username on the site if this is accepted.",
+    "state": "open",
+    "labels": [
+      "suggestion",
+      "next-up",
+      "kind:area",
+      "area:agent-memory"
+    ],
+    "author": "heidi",
+    "createdAt": "2026-10-08T10:00:00Z"
   }
 ]

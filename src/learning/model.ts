@@ -48,6 +48,26 @@ export interface Track {
   lessons: Lesson[];
   /** teach's `reference/*.html`, in filename order. */
   reference: TutorPage[];
+  /** From the optional LANDSCAPE.md frontmatter. Only build checks read it: never shown on the site. */
+  landscape?: Landscape;
+}
+
+/**
+ * A Track's Landscape: the field mapped into Regions (LANDSCAPE.md). A Region
+ * becomes an Area, under the same slug, once the Owner starts learning it.
+ */
+export interface Landscape {
+  /** When the Landscape was last curated (`curated:`); kept for later use, not shown in v1. */
+  curated?: Date;
+  /** The Region slugs (`regions:`), each with a `{#slug}` heading anchor in the body. */
+  regions: string[];
+  /** Groups of Region slugs that overlap (`overlaps:`). */
+  overlaps: string[][];
+}
+
+/** The `{#slug}` anchors on a Markdown body's headings, e.g. "## Evals {#evals}". */
+export function headingAnchors(body: string): Set<string> {
+  return new Set([...body.matchAll(/^#{1,6}\s.*\{#([^}\s]+)\}\s*$/gm)].map((m) => m[1]));
 }
 
 /** An HTML page the AI tutor (teach) wrote, published unmodified. */

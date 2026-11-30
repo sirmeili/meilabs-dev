@@ -9,6 +9,7 @@
 //   learning/<track>/lessons/*.html             the Lessons (Area from <meta name="area">)
 //   learning/<track>/reference/*.html           the reference pages
 //   learning/<track>/RESOURCES.md               the resources (rendered on the Track page)
+//   learning/<track>/LANDSCAPE.md               the Landscape (optional; checked, never shown)
 //   learning/<track>/NOTES.md                   never read, never published
 //
 // Dates come from git: a Track starts with the first commit touching its
@@ -21,6 +22,7 @@ import { parse as parseYaml } from 'yaml';
 import {
   AREA_STATUSES,
   PUBLISHED_FOLDERS,
+  headingAnchors,
   RESERVED_AREA_SLUGS,
   markdownTitle,
   parseMission,
@@ -31,6 +33,7 @@ import {
   type Area,
   type AreaStatus,
   type LearningRecord,
+  type Landscape,
   type Lesson,
   type PublishedFolder,
   type Track,
@@ -135,6 +138,36 @@ async function readAreas(trackDir: string, file: string, findings: LearningFindi
   return areas;
 }
 
+/** LANDSCAPE.md's frontmatter, checked against its body. Undefined when the Track has none. */
+async function readLandscape(trackDir: string, file: string, findings: LearningFinding[]): Promise<Landscape | undefined> {
+  const text = await readFile(path.join(trackDir, 'LANDSCAPE.md'), 'utf8').catch(() => undefined);
+  if (text === undefined) return undefined;
+  const { data, body } = readFrontmatter(text);
+  const regions = Array.isArray(data.regions) ? data.regions.map(String) : [];
+  const overlaps = Array.isArray(data.overlaps) ? data.overlaps.filter(Array.isArray).map((group: unknown[]) => group.map(String)) : [];
+  const anchors = headingAnchors(body);
+  for (const region of regions) {
+    if (!anchors.has(region)) {
+      findings.push({
+        rule: 'region-anchor-missing',
+        message: `${file} lists Region "${region}", but no heading in it has the anchor {#${region}}`,
+      });
+    }
+  }
+  const curated = data.curated instanceof Date
+    ? data.curated
+    : typeof data.curated === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.curated) && !Number.isNaN(Date.parse(data.curated))
+      ? new Date(data.curated)
+      : undefined;
+  if (!curated) {
+    findings.push({
+      rule: 'bad-landscape-file',
+      message: `${file} has \`curated\` "${String(data.curated)}"; use the date it was last curated, as YYYY-MM-DD`,
+    });
+  }
+  return { ...(curated ? { curated } : {}), regions, overlaps };
+}
+
 /** The `*.html` pages in one of a Track's tutor folders, in filename order, with their titles and Areas. */
 async function readTutorPages(trackDir: string, track: string, folder: PublishedFolder): Promise<Lesson[]> {
   const names = (await readdir(path.join(trackDir, folder)).catch(() => [] as string[])).filter((n) => n.endsWith('.html')).sort();
@@ -224,6 +257,7 @@ async function readTrack(learningDir: string, slug: string, findings: LearningFi
     }
   }
   const reference: TutorPage[] = (await readTutorPages(trackDir, slug, 'reference')).map(({ area: _, ...page }) => page);
+  const landscape = await readLandscape(trackDir, rel('LANDSCAPE.md'), findings);
 
   return {
     slug,
@@ -234,6 +268,7 @@ async function readTrack(learningDir: string, slug: string, findings: LearningFi
     records,
     lessons,
     reference,
+    ...(landscape ? { landscape } : {}),
   };
 }
 

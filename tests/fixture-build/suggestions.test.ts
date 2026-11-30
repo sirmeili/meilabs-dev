@@ -141,6 +141,22 @@ describe('Suggestions needing the Owner’s attention', () => {
     expect(labelWarnings).toHaveLength(3);
     expect(labelWarnings.join('\n')).not.toContain('Suggestion #6 ');
   });
+
+  it('says an unknown area: slug is neither an Area nor a Region', async () => {
+    const warning = await expectBuildWarning(CASE, 'unknown-suggestion-label', '"area:evalz"');
+
+    expect(warning.message).toContain("isn't an Area or a Region");
+  });
+
+  it.each([
+    ['with', 'Suggestion #7 '],
+    ['without', 'Suggestion #8 '],
+  ])('doesn’t warn about an area: slug naming a Region in the Landscape (%s a track: label)', async (_with, suggestion) => {
+    const build = await buildFixture(CASE);
+    const labelWarnings = build.warnings.filter((w) => w.rule === 'unknown-suggestion-label').map((w) => w.message);
+
+    expect(labelWarnings.join('\n')).not.toContain(suggestion);
+  });
 });
 
 describe('the Whatever’s next bay', () => {
