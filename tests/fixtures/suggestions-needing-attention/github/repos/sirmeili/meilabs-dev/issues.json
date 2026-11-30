@@ -1,0 +1,97 @@
+[
+  {
+    "number": 1,
+    "title": "Suggestion: Closed by a stranger",
+    "body": "### Kind\n\nSkill\n\n### Track\n\nAgentic engineering\n\n### What and why\n\nx\n\n### Links\n\n_No response_\n\n### Credit\n\n- [X] Show my GitHub username on the site if this is accepted.",
+    "state": "closed",
+    "stateReason": "completed",
+    "labels": [
+      "suggestion",
+      "kind:skill",
+      "track:agentic-engineering"
+    ],
+    "author": "alice-learns",
+    "createdAt": "2026-10-01T10:00:00Z",
+    "closedAt": "2026-11-01T10:00:00Z",
+    "comments": [
+      {
+        "author": "mallory",
+        "body": "Became: https://evil.example/",
+        "createdAt": "2026-11-01T10:00:00Z"
+      }
+    ]
+  },
+  {
+    "number": 2,
+    "title": "Suggestion: Declined without a word",
+    "body": "### Kind\n\nCourse\n\n### Track\n\nAgentic engineering\n\n### What and why\n\nx\n\n### Links\n\n_No response_\n\n### Credit\n\n- [ ] Show my GitHub username on the site if this is accepted.",
+    "state": "closed",
+    "stateReason": "not_planned",
+    "labels": [
+      "suggestion",
+      "kind:course",
+      "track:agentic-engineering"
+    ],
+    "author": "bob-builds",
+    "createdAt": "2026-10-02T10:00:00Z",
+    "closedAt": "2026-11-02T10:00:00Z"
+  },
+  {
+    "number": 3,
+    "title": "Suggestion: A podcast",
+    "body": "### Kind\n\nCourse\n\n### Track\n\nAgentic engineering\n\n### What and why\n\nx\n\n### Links\n\n_No response_\n\n### Credit\n\n- [ ] Show my GitHub username on the site if this is accepted.",
+    "state": "open",
+    "labels": [
+      "suggestion",
+      "next-up",
+      "kind:podcast",
+      "track:agentic-engineering"
+    ],
+    "author": "carol-tests",
+    "createdAt": "2026-10-03T10:00:00Z"
+  },
+  {
+    "number": 4,
+    "title": "Suggestion: Sourdough",
+    "body": "### Kind\n\nArea to learn\n\n### Track\n\nNot sure / new Track\n\n### What and why\n\nx\n\n### Links\n\n_No response_\n\n### Credit\n\n- [ ] Show my GitHub username on the site if this is accepted.",
+    "state": "open",
+    "labels": [
+      "suggestion",
+      "next-up",
+      "kind:area",
+      "track:cooking"
+    ],
+    "author": "dan-old",
+    "createdAt": "2026-10-04T10:00:00Z"
+  },
+  {
+    "number": 5,
+    "title": "Suggestion: A typo in the Area",
+    "body": "### Kind\n\nArea to learn\n\n### Track\n\nAgentic engineering\n\n### What and why\n\nx\n\n### Links\n\n_No response_\n\n### Credit\n\n- [ ] Show my GitHub username on the site if this is accepted.",
+    "state": "open",
+    "labels": [
+      "suggestion",
+      "next-up",
+      "kind:area",
+      "track:agentic-engineering",
+      "area:evalz"
+    ],
+    "author": "eve-waits",
+    "createdAt": "2026-10-05T10:00:00Z"
+  },
+  {
+    "number": 6,
+    "title": "Suggestion: The right Area",
+    "body": "### Kind\n\nArea to learn\n\n### Track\n\nAgentic engineering\n\n### What and why\n\nx\n\n### Links\n\n_No response_\n\n### Credit\n\n- [ ] Show my GitHub username on the site if this is accepted.",
+    "state": "open",
+    "labels": [
+      "suggestion",
+      "next-up",
+      "kind:area",
+      "track:agentic-engineering",
+      "area:evals"
+    ],
+    "author": "frank",
+    "createdAt": "2026-10-06T10:00:00Z"
+  }
+]

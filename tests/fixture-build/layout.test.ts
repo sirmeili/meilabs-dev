@@ -56,7 +56,8 @@ describe('bays', () => {
   });
 
   it('shows an empty state in the drawer of a bay with no items', async () => {
-    const doc = await page('/');
+    // The site fixture now has Next up Suggestions; this one has nothing.
+    const doc = await (await buildFixture('no-entries')).page('/');
     const drawer = doc.getElementById('drawer-spec-suggestions');
     const box = doc.createElement('div');
     box.innerHTML = drawer?.innerHTML ?? '';
