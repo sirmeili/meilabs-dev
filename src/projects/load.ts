@@ -5,17 +5,17 @@
 //
 // Per stub, in order:
 //   1. read the stub          stub-invalid
-//   2. resolveAccess()        how the repo may be read (public only, for now;
-//                             #32 adds `private: true` and the visibility check)
+//   2. resolveAccess()        `private: true` vs GitHub's visibility:
+//                             visibility-mismatch, repo-unreadable
 //   3. fetch the meilabs file missing-meilabs-file, repo-unreadable
 //   4. merge, check fields    invalid-meilabs-file
 // Then over the whole catalog:
 //   5. cross refs             broken-ref (grew-from-prototype)
-//   6. itemChecks             per-item checks (#32's leak guard goes here)
+//   6. itemChecks             per-item checks, incl. the leak guard (private-repo-leak)
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
-import { RepoUnreadableError, type GitHubSource } from '../github/index.ts';
+import { RepoUnreadableError, type GitHubSource, type Visibility } from '../github/index.ts';
 import type { Finding } from '../build-rules/index.ts';
 import {
   ITEM_KINDS,
@@ -86,9 +86,35 @@ async function readStubs(contentRoot: string, kind: ItemKind, errors: Finding[])
   return stubs;
 }
 
-/** Public repos only, for now. #32: read `private: true`, ask GitHub for the visibility, fail on a mismatch. */
-async function resolveAccess(_stub: Stub, _github: GitHubSource, _errors: Finding[]): Promise<Access | null> {
-  return { private: false };
+/**
+ * How the stub's repo may be read and shown. A stub marks a private repo
+ * with `private: true`; GitHub's word on the visibility is checked against
+ * it, so a private repo is never treated as public. (A stub may mark a
+ * public repo private: that only hides more.)
+ */
+async function resolveAccess(stub: Stub, github: GitHubSource, errors: Finding[]): Promise<Access | null> {
+  const markedPrivate = stub.fields.private === true;
+  let visibility: Visibility;
+  try {
+    visibility = await github.getVisibility(stub.repo);
+  } catch (e) {
+    if (!(e instanceof RepoUnreadableError)) throw e;
+    errors.push(unreadable(stub, e, markedPrivate));
+    return null;
+  }
+  if (visibility === 'private' && !markedPrivate) {
+    errors.push({
+      rule: 'visibility-mismatch',
+      message: `${stub.file}: GitHub says ${stub.repo} is private, but the stub doesn't say "private: true"`,
+    });
+    return null;
+  }
+  return { private: markedPrivate || visibility === 'private' };
+}
+
+function unreadable(stub: Stub, e: RepoUnreadableError, markedPrivate: boolean): Finding {
+  const hint = markedPrivate ? ' (has the read-only token expired, or does it not list this repo?)' : '';
+  return { rule: 'repo-unreadable', message: `${stub.file}: ${e.message}${hint}` };
 }
 
 async function fetchMeilabsFile(stub: Stub, github: GitHubSource, errors: Finding[]): Promise<Record<string, unknown> | null> {
@@ -140,8 +166,32 @@ const grewFromKnownPrototype: ItemCheck = (item, catalog) =>
       }]
     : [];
 
-/** Every check run over each loaded item. Add new ones here (#32: the leak guard). */
-export const itemChecks: ItemCheck[] = [grewFromKnownPrototype];
+/** Every string an item shows, with the field it's in ("summary", "links.live"). The `repo` name itself isn't shown as a link. */
+function shownText(value: unknown, at = ''): [string, string][] {
+  if (typeof value === 'string') return [[at, value]];
+  if (Array.isArray(value)) return value.flatMap((v, i) => shownText(v, `${at}[${i}]`));
+  if (value && typeof value === 'object' && !(value instanceof Date)) {
+    return Object.entries(value).flatMap(([k, v]) => (at === '' && k === 'repo' ? [] : shownText(v, at ? `${at}.${k}` : k)));
+  }
+  return [];
+}
+
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** The leak guard: a private item must never link into its own repo (github.com/<owner>/<repo>/…). */
+const privateRepoNotLinked: ItemCheck = (item) => {
+  if (!item.private) return [];
+  const intoRepo = new RegExp(`(?:https?://)?(?:www\\.)?github\\.com/${escapeRegExp(item.repo)}(?![\\w.-])\\S*`, 'i');
+  return shownText(item).flatMap(([field, value]) => {
+    const link = value.match(intoRepo)?.[0];
+    return link
+      ? [{ rule: 'private-repo-leak', message: `${STUB_FOLDERS[item.kind]}/${item.id}.yaml: ${field} links into the private repo ${item.repo} (${link})` }]
+      : [];
+  });
+};
+
+/** Every check run over each loaded item. Add new ones here. */
+export const itemChecks: ItemCheck[] = [grewFromKnownPrototype, privateRepoNotLinked];
 
 export async function loadCatalog({ contentRoot, github }: LoadContext): Promise<LoadResult> {
   const errors: Finding[] = [];

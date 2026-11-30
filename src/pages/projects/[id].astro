@@ -41,7 +41,9 @@ const section = sectionByKey('projects');
       <div class="spec mono">
         <div class="spec-row"><span class="spec-key">Status</span><span class="spec-val"><StatusTag item={project} /></span></div>
         {project.started && <div class="spec-row"><span class="spec-key">Started</span><span class="spec-val">{formatDay(project.started)}</span></div>}
-        {project.links.repo && <div class="spec-row"><span class="spec-key">Repo</span><span class="spec-val"><a class="link" href={project.links.repo}>{project.repo}</a></span></div>}
+        {project.private
+          ? <div class="spec-row"><span class="spec-key">Repo</span><span class="spec-val private-repo">private repo</span></div>
+          : project.links.repo && <div class="spec-row"><span class="spec-key">Repo</span><span class="spec-val"><a class="link" href={project.links.repo}>{project.repo}</a></span></div>}
         {project.links.live && <div class="spec-row"><span class="spec-key">Live at</span><span class="spec-val"><a class="link" href={project.links.live}>{bareUrl(project.links.live)}</a></span></div>}
         <ItemTrackArea track={project.track} area={project.area} />
         {origin && <div class="spec-row"><span class="spec-key">Grew from</span><span class="spec-val"><a class="link grew-from" href={itemHref(origin)}>{origin.name}</a></span></div>}

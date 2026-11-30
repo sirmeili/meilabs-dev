@@ -126,6 +126,11 @@ export type Source =
   /** A Learning record: `record: <track>/NNNN-<slug>`. */
   | { kind: 'record'; track: string; id: string; number: number };
 
+/** Whether a Source may be shown: commits in a private repo are left out, so the repo doesn't leak. */
+export function isShownSource(source: Source, privateRepos: ReadonlySet<string>): boolean {
+  return !(source.kind === 'commit' && privateRepos.has(source.repo.toLowerCase()));
+}
+
 const REPO = '[\\w.-]+/[\\w.-]+';
 const COMMIT_REF = new RegExp(`^(${REPO})@([0-9a-f]{7,40})$`);
 const ISSUE_REF = new RegExp(`^(${REPO})#([1-9]\\d*)$`);
