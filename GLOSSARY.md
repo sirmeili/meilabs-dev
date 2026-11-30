@@ -38,6 +38,10 @@ _Avoid_: Post, blog post, journal entry
 Something an Entry is based on, such as a commit, issue, Learning record, Course, Skill or link. Shown on the Entry as "Based on".
 _Avoid_: Citation, reference
 
+**Thread**:
+A group of related Sources that tell one story, such as a feature built, an approach dropped or a tool adopted. /journal proposes Entries one Thread at a time, and a Thread may become one Entry, several, or none. Threads aren't shown on the site; Visitors see only the Entries.
+_Avoid_: Story, topic
+
 **Course**:
 An outside learning resource the owner works through and tracks, such as a course, book or video series. It may link to one or more Tracks.
 _Avoid_: Resource, class
