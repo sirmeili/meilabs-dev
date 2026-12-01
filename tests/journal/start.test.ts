@@ -117,6 +117,66 @@ describe('starting a /journal run', () => {
     expect(git(clone, 'branch', '--show-current')).toBe('journal/2026-11-27');
   });
 
+  it('joins a batch that is only on origin, as another session left it, tracking it', async () => {
+    const { origin, clone } = await repo();
+    const other = await mkdtemp(path.join(os.tmpdir(), 'journal-start-session-'));
+    git(other, 'clone', '-q', origin, 'c');
+    const session = path.join(other, 'c');
+    await batch(session, 'journal/2026-11-28');
+    git(session, 'push', '-q', 'origin', 'journal/2026-11-28');
+
+    const run = start(clone);
+
+    expect(run).toMatchObject({ status: 0, stdout: 'joined journal/2026-11-28' });
+    expect(git(clone, 'branch', '--show-current')).toBe('journal/2026-11-28');
+    expect(git(clone, 'log', '-1', '--format=%s')).toBe('A run on journal/2026-11-28');
+    expect(git(clone, 'rev-parse', '--abbrev-ref', '@{upstream}')).toBe('origin/journal/2026-11-28');
+  });
+
+  it('catches a local batch up with what another session pushed to it', async () => {
+    const { origin, clone } = await repo();
+    await batch(clone, 'journal/2026-11-28');
+    git(clone, 'push', '-q', '-u', 'origin', 'journal/2026-11-28');
+    const other = await mkdtemp(path.join(os.tmpdir(), 'journal-start-session-'));
+    git(other, 'clone', '-q', '-b', 'journal/2026-11-28', origin, 'c');
+    const session = path.join(other, 'c');
+    await writeFiles(session, { 'entries/2026-11-29-second.md': 'second\n' });
+    git(session, 'add', '.');
+    git(session, 'commit', '-q', '-m', 'A second run');
+    git(session, 'push', '-q', 'origin', 'journal/2026-11-28');
+
+    const run = start(clone);
+
+    expect(run).toMatchObject({ status: 0, stdout: 'joined journal/2026-11-28' });
+    expect(git(clone, 'log', '-1', '--format=%s')).toBe('A second run');
+  });
+
+  it('refuses, leaving everything as it was, when the local batch and its origin copy have diverged', async () => {
+    const { origin, clone } = await repo();
+    await batch(clone, 'journal/2026-11-28');
+    git(clone, 'push', '-q', '-u', 'origin', 'journal/2026-11-28');
+    const other = await mkdtemp(path.join(os.tmpdir(), 'journal-start-session-'));
+    git(other, 'clone', '-q', '-b', 'journal/2026-11-28', origin, 'c');
+    const session = path.join(other, 'c');
+    await writeFiles(session, { 'entries/2026-11-29-theirs.md': 'theirs\n' });
+    git(session, 'add', '.');
+    git(session, 'commit', '-q', '-m', 'Their run');
+    git(session, 'push', '-q', 'origin', 'journal/2026-11-28');
+    git(clone, 'switch', '-q', 'journal/2026-11-28');
+    await writeFiles(clone, { 'entries/2026-11-29-mine.md': 'mine\n' });
+    git(clone, 'add', '.');
+    git(clone, 'commit', '-q', '-m', 'My run');
+    git(clone, 'switch', '-q', 'main');
+    const before = git(clone, 'rev-parse', 'journal/2026-11-28');
+
+    const run = start(clone);
+
+    expect(run.status).toBe(1);
+    expect(run.stderr).toMatch(/journal\/2026-11-28.*diverged/s);
+    expect(git(clone, 'branch', '--show-current')).toBe('main');
+    expect(git(clone, 'rev-parse', 'journal/2026-11-28')).toBe(before);
+  });
+
   it('rebases a batch that is behind main onto it', async () => {
     const { origin, clone } = await repo();
     await batch(clone, 'journal/2026-11-28');

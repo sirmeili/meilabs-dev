@@ -2,14 +2,17 @@
 //
 //   node .claude/skills/journal/helper/start.ts --mode note [--date 2026-11-30] [--new]
 //
-// A batch is a local branch journal/<start-date> that collects the runs'
-// commits until `/journal pr` pushes it and opens one PR.
+// A batch is a branch journal/<start-date> that collects the runs' commits.
+// Each run pushes it (a branch with no PR runs no CI), so the next session,
+// here or elsewhere, finds it; `/journal pr` opens its one PR.
 //
 // 1. Refuses (exit 1, reason on stderr) if the working tree has any change or
 //    untracked file.
-// 2. Looks for the open batch: a local journal/ branch with commits ahead of
-//    main (origin's main after a fetch, when there's an origin; the local main
-//    otherwise) and no PR from it. With several, takes the newest.
+// 2. Looks for the open batch: a journal/ branch, here or on origin, with
+//    commits ahead of main (origin's main after a fetch, when there's an
+//    origin; the local main otherwise) and no PR from it. With several, takes
+//    the newest. A batch only on origin is checked out tracking it; a local one
+//    behind its origin copy is fast-forwarded; diverged copies are refused.
 // 3. Joins it (switches to it, rebasing it onto main when it's behind; on a
 //    conflict, aborts the rebase, switches back and refuses), or with none
 //    (or --new) makes a new batch journal/<date> from main, with -2, -3, ...
@@ -77,17 +80,78 @@ async function withPrs(): Promise<Set<string>> {
   }
 }
 
-const localBatches = git('for-each-ref', '--sort=-committerdate', '--format=%(refname:short)', 'refs/heads/journal/')
-  .out.split('\n')
-  .filter(Boolean);
+/** Whether `a` is an ancestor of `b` (or the same commit). */
+const isAncestor = (a: string, b: string) => git('merge-base', '--is-ancestor', a, b).ok;
+
+/**
+ * Every journal/ branch here or on origin, by name, with the ref that holds its
+ * newest work: the local branch, or origin's copy when another session pushed
+ * more to it (or there's no local one). A batch is pushed after each run, so a
+ * fresh session (or another machine) finds it on origin.
+ */
+interface BatchRef {
+  name: string;
+  local: boolean;
+  remote: boolean;
+  /** The ref holding the newest work; the local one when the copies diverged. */
+  tip: string;
+  diverged: boolean;
+}
+function batchRefs(): BatchRef[] {
+  const names = new Set<string>();
+  const local = new Set(
+    git('for-each-ref', '--format=%(refname:short)', 'refs/heads/journal/').out.split('\n').filter(Boolean),
+  );
+  const remote = new Set(
+    hasOrigin
+      ? git('for-each-ref', '--format=%(refname:lstrip=3)', 'refs/remotes/origin/journal/').out.split('\n').filter(Boolean)
+      : [],
+  );
+  for (const n of [...local, ...remote]) names.add(n);
+  return [...names].map((name) => {
+    const l = local.has(name);
+    const r = remote.has(name);
+    const remoteRef = `refs/remotes/origin/${name}`;
+    const localRef = `refs/heads/${name}`;
+    if (!l) return { name, local: l, remote: r, tip: remoteRef, diverged: false };
+    if (!r || isAncestor(remoteRef, localRef)) return { name, local: l, remote: r, tip: localRef, diverged: false };
+    if (isAncestor(localRef, remoteRef)) return { name, local: l, remote: r, tip: remoteRef, diverged: false };
+    return { name, local: l, remote: r, tip: localRef, diverged: true };
+  });
+}
+
+/** Committer time of a ref's tip, for "newest first". */
+const tipTime = (ref: string) => Number(git('log', '-1', '--format=%ct', ref).out) || 0;
+
 const withPr = await withPrs();
-// Open batches: journal/ branches ahead of main with no PR, newest commit first.
-const batches = values.new ? [] : localBatches.filter((b) => !withPr.has(b) && countAhead(b, main) > 0);
+// Open batches: journal/ branches (here or on origin) ahead of main with no PR, newest commit first.
+const batches = values.new
+  ? []
+  : batchRefs()
+      .filter((b) => !withPr.has(b.name) && countAhead(b.tip, main) > 0)
+      .sort((a, b) => tipTime(b.tip) - tipTime(a.tip));
 if (batches.length > 0) {
-  const branch = batches[0];
+  const batch = batches[0];
+  const branch = batch.name;
+  if (batch.diverged) {
+    fail(
+      `The open batch ${branch} and its copy on origin have diverged (both have runs the other lacks), so nothing changed.\n` +
+        `Reconcile them by hand (git switch ${branch} && git pull --rebase), or start a new batch with --new.`,
+    );
+  }
   const from = git('branch', '--show-current').out;
-  const sw = git('switch', '--quiet', branch);
+  const sw = batch.local
+    ? git('switch', '--quiet', branch)
+    : git('switch', '--quiet', '--track', `origin/${branch}`);
   if (!sw.ok) fail(`couldn't switch to ${branch}: ${sw.err}`);
+  if (batch.local && batch.tip !== `refs/heads/${branch}`) {
+    // Another session pushed more runs: catch up with them.
+    const ff = git('merge', '--quiet', '--ff-only', batch.tip);
+    if (!ff.ok) {
+      if (from) git('switch', '--quiet', from);
+      fail(`couldn't catch ${branch} up with origin: ${ff.err}`);
+    }
+  }
   if (countAhead(main, branch) > 0) {
     const rebase = git('rebase', '--quiet', main);
     if (!rebase.ok) {
@@ -100,11 +164,11 @@ if (batches.length > 0) {
     }
   }
   console.log(`joined ${branch}`);
-  if (batches.length > 1) console.log(`Other open batches: ${batches.slice(1).join(', ')}`);
+  if (batches.length > 1) console.log(`Other open batches: ${batches.slice(1).map((b) => b.name).join(', ')}`);
   process.exit(0);
 }
 
-if (mode === 'pr') fail('There is no open batch: no local journal/ branch is ahead of main without a PR.');
+if (mode === 'pr') fail('There is no open batch: no journal/ branch, here or on origin, is ahead of main without a PR.');
 
 const behind = countAhead(main, 'HEAD');
 if (behind > 0) fail(`This branch is ${behind} commit(s) behind ${main}. Update it first.`);

@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # /journal
 
-You turn what the Owner tells you into **draft** Entries (`draft: true`), one local commit per run on a **batch**: a local branch `journal/<start-date>` that collects runs, each maybe in its own session, until `/journal pr` pushes it and opens one PR (each push to a PR reruns CI). The batch's state lives in git, never in the conversation. An Entry is set to show on the site (`draft: false`) only on the Owner's explicit yes, and goes live only when the Owner merges the PR; you never merge. Pushing is a separate step: only `/journal pr` pushes, after asking. Terms (Owner, Entry, Source, Thread, Course) are as in `GLOSSARY.md`.
+You turn what the Owner tells you into **draft** Entries (`draft: true`), one commit per run on a **batch**: a branch `journal/<start-date>` that collects runs, each maybe in its own session, until `/journal pr` opens one PR for all of them. Each run pushes the batch, so its drafts are safe and the next session (here, in the cloud or on another machine) finds it. A branch with no PR runs no CI; a PR runs it on every push, which is why only `/journal pr` opens one. The batch's state lives in git, never in the conversation. An Entry is set to show on the site (`draft: false`) only on the Owner's explicit yes, and goes live only when the Owner merges the PR; you never merge. Opening the PR is a separate step: only `/journal pr` opens it, after asking. Terms (Owner, Entry, Source, Thread, Course) are as in `GLOSSARY.md`.
 
 Run every command from the repo root.
 
@@ -19,7 +19,7 @@ The mode is the first argument:
 | `note`                        | Turns something the Owner says now into one Entry.                                                    | `note.md`     |
 | `catch-up [--since <date>]`   | Finds the work no Entry covers yet, proposes Threads, and interviews the Owner about the ones they keep. | `catch-up.md` |
 | `course [<slug>]`             | Creates a Course, or updates `<slug>`'s status, dates or verdict; offers an Entry when it ends.        | `course.md`   |
-| `pr`                          | Shows the open batch's drafts, and on the Owner's yes pushes it and opens its one PR.                  | `pr.md`       |
+| `pr`                          | Shows the open batch's drafts, and on the Owner's yes opens its one PR.                                | `pr.md`       |
 
 With no mode, ask the Owner which one they mean, showing this table, and carry on with their answer. Any other mode isn't built yet: say so and stop.
 
@@ -33,10 +33,10 @@ node .claude/skills/journal/helper/start.ts --mode <mode> [--new]
 
 It refuses a working tree with changes or untracked files. On a refusal, show the Owner its message and stop: no questions, no files. On success it has switched to the run's batch and printed it on its first line:
 
-- `joined <branch>`: the open batch (a local `journal/` branch ahead of `main` with no PR), rebased onto `main` if it was behind. Tell the Owner this run joins it, with any further lines it printed (other open batches). Its earlier drafts are in `entries/`.
+- `joined <branch>`: the open batch (a `journal/` branch, here or on origin, ahead of `main` with no PR), caught up with origin's copy and rebased onto `main` if it was behind. Tell the Owner this run joins it, with any further lines it printed (other open batches). Its earlier drafts are in `entries/`.
 - `new <branch>`: a new batch from `main`, named for the run date.
 
-Pass `--new` only when the Owner asks for a new batch. It refuses when the open batch can't be rebased cleanly, and when starting a new batch from a branch behind `main`; with `--mode pr`, when there's no open batch. The **run date** is today.
+Pass `--new` only when the Owner asks for a new batch. It refuses when the open batch can't be rebased cleanly or its local and origin copies have diverged, and when starting a new batch from a branch behind `main`; with `--mode pr`, when there's no open batch. The **run date** is today.
 
 ## 3. Run the mode
 
@@ -72,7 +72,13 @@ Otherwise make **one** commit on the batch holding the run's files, with its bod
 <!-- /journal:pr-body -->
 ```
 
-Write the message to a file and commit with `git commit --cleanup=verbatim -F <file>`, which keeps the part's `#` headings. Push nothing and open no PR. Tell the Owner the run is committed on the batch, and that `/journal pr` opens the PR when they're ready.
+Write the message to a file and commit with `git commit --cleanup=verbatim -F <file>`, which keeps the part's `#` headings. Then push the batch, and open no PR:
+
+```
+git push --force-with-lease -u origin <branch>
+```
+
+(`--force-with-lease` because joining may have rebased the batch onto `main`; it still refuses to overwrite runs another session pushed meanwhile. If it refuses, tell the Owner and stop.) Tell the Owner the run is committed and pushed on the batch, that no PR exists yet, and that `/journal pr` opens it when they're ready.
 
 ## 6. The run's body part
 
@@ -104,7 +110,7 @@ Before writing a file, show the Owner the whole draft (frontmatter and body) and
 
 ### Show on the site, or keep hidden
 
-Once the Owner confirms a draft, ask: "When this is merged, show it on the site, or keep it hidden as a draft?" Write `draft: false` only on their explicit "show it"; anything else keeps `draft: true`. Don't say "publish": the Owner can mistake it for pushing, and this question never pushes anything. An Entry with a pending ref stays hidden: say why instead of asking. Merging the PR is still what puts a shown Entry live.
+Once the Owner confirms a draft, ask: "When this is merged, show it on the site, or keep it hidden as a draft?" Write `draft: false` only on their explicit "show it"; anything else keeps `draft: true`. Don't say "publish": the Owner can mistake it for pushing, and this question never pushes or opens anything. An Entry with a pending ref stays hidden: say why instead of asking. Merging the PR is still what puts a shown Entry live.
 
 ### The file
 
