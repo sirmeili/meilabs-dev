@@ -15,7 +15,7 @@
 import path from 'node:path';
 import { readFrontmatter } from '../../../../../../src/learning/files.ts';
 import { markdownTitle, parseRecordFilename, parseRecordStatus, parseTutorHtml } from '../../../../../../src/learning/model.ts';
-import { git, gitOk } from '../git.ts';
+import { fileAt, git, mainBranch } from '../git.ts';
 import type { Candidate, SourceReader } from '../types.ts';
 
 const RECORD_PATH = /^learning\/([^/]+)\/learning-records\/([^/]+)$/;
@@ -55,9 +55,6 @@ function changes(repoDir: string, main: string): Change[] {
     });
 }
 
-const show = (repoDir: string, rev: string, file: string) =>
-  gitOk(repoDir, 'cat-file', '-e', `${rev}:${file}`) ? git(repoDir, 'show', `${rev}:${file}`) : undefined;
-
 /** A record's frontmatter and body; broken YAML reads as none (it's the content check's job). */
 function record(text: string): { data: Record<string, unknown>; body: string } {
   try {
@@ -68,8 +65,8 @@ function record(text: string): { data: Record<string, unknown>; body: string } {
 }
 
 /** The number of the record that replaced this one, when its `status` says it was superseded. */
-const supersededNumber = (text: string | undefined) =>
-  text === undefined ? undefined : parseRecordStatus(record(text).data.status)?.supersededBy;
+const supersededNumber = (text: string | null) =>
+  text === null ? undefined : parseRecordStatus(record(text).data.status)?.supersededBy;
 
 /** Every record id in a Track at a commit. */
 function recordIds(repoDir: string, rev: string, track: string): string[] {
@@ -83,8 +80,8 @@ const reader: SourceReader = {
   name: 'Learning records and Lessons',
 
   async read({ contentRoot, siteRepo }) {
-    const main = gitOk(contentRoot, 'rev-parse', '--verify', '--quiet', 'refs/remotes/origin/main') ? 'origin/main' : 'main';
-    if (!gitOk(contentRoot, 'rev-parse', '--verify', '--quiet', main)) return { candidates: [] };
+    const main = mainBranch(contentRoot);
+    if (!main) return { candidates: [] };
 
     const candidates: Candidate[] = [];
     const base = (c: Change, track: string, area: unknown, summary: string) => ({
@@ -105,14 +102,14 @@ const reader: SourceReader = {
     };
 
     for (const c of changes(contentRoot, main)) {
-      const text = show(contentRoot, c.sha, c.file) ?? '';
+      const text = fileAt(contentRoot, c.sha, c.file) ?? '';
       const rec = recordAt(c.file);
       if (!rec) {
         if (c.status === 'A') candidates.push(lessonAdded(c, text));
         continue;
       }
       const supersededBy = supersededNumber(text);
-      if (c.status === 'M' && (supersededBy === undefined || supersededNumber(show(contentRoot, `${c.sha}^`, c.file)) !== undefined)) continue;
+      if (c.status === 'M' && (supersededBy === undefined || supersededNumber(fileAt(contentRoot, `${c.sha}^`, c.file)) !== undefined)) continue;
       const { data, body } = record(text);
       const candidate: Candidate = {
         source: { record: rec.id },

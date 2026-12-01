@@ -10,7 +10,7 @@
 //
 // A revert and the commit it reverts are both flagged `revert`. Commits that
 // only touch Entries, or only Learning records and Lessons, are left out.
-import { git, gitOk, logCommits, type LoggedCommit } from '../git.ts';
+import { git, gitOk, logCommits, mainBranch, type LoggedCommit } from '../git.ts';
 import type { Candidate, Skipped, SourceReader } from '../types.ts';
 import { isLearningSourcePath } from './learning.ts';
 
@@ -46,10 +46,8 @@ const reader: SourceReader = {
   name: 'this repo’s git history',
 
   async read({ contentRoot, siteRepo }) {
-    const main = gitOk(contentRoot, 'rev-parse', '--verify', '--quiet', 'refs/remotes/origin/main') ? 'origin/main' : 'main';
-    if (!gitOk(contentRoot, 'rev-parse', '--verify', '--quiet', main)) {
-      return { candidates: [], skipped: [{ what: 'this repo’s git history', reason: `no ${main} branch` }] };
-    }
+    const main = mainBranch(contentRoot);
+    if (!main) return { candidates: [], skipped: [{ what: 'this repo’s git history', reason: 'no main branch' }] };
     const toCandidate = (c: LoggedCommit, extra: Partial<Candidate> = {}): Candidate => ({
       source: { commit: `${siteRepo}@${c.sha}` },
       date: c.date,

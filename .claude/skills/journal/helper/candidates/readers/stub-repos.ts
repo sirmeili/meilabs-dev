@@ -19,7 +19,7 @@ import { parse as parseYaml } from 'yaml';
 import { RepoUnreadableError, type GitHubSource } from '../../../../../../src/github/index.ts';
 import { readAllStubs, type Stub } from '../../../../../../src/projects/load.ts';
 import { MEILABS_FILE, mergeStub } from '../../../../../../src/projects/model.ts';
-import { git, gitOk, logCommits } from '../git.ts';
+import { fileAt, git, gitOk, logCommits } from '../git.ts';
 import type { Candidate, Signal, Skipped, SourceReader } from '../types.ts';
 
 /** "owner/name" (lowercase) from a GitHub remote URL: https, ssh or scp-like, with or without .git. */
@@ -63,8 +63,7 @@ function defaultBranch(dir: string): string {
 async function meilabsFile(stub: Stub, clone: string | undefined, github: GitHubSource): Promise<Record<string, unknown>> {
   let text: string | null = null;
   if (clone) {
-    const ref = `${defaultBranch(clone)}:${MEILABS_FILE}`;
-    text = gitOk(clone, 'cat-file', '-e', ref) ? git(clone, 'show', ref) : null;
+    text = fileAt(clone, defaultBranch(clone), MEILABS_FILE);
   } else {
     text = await github.readFile(stub.repo, MEILABS_FILE).catch((e) => {
       if (e instanceof RepoUnreadableError) return null;
