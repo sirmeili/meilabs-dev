@@ -40,6 +40,18 @@ describe('a private Project page', () => {
   });
 });
 
+describe('a private item’s commit history', () => {
+  it.each([
+    ['/projects/secret-sauce/', 'SECRET-COMMIT-NEVER-SHOWN'],
+    ['/prototypes/hidden-probe/', 'SECRET-PROBE-COMMIT-NEVER-SHOWN'],
+  ])('isn’t shown on %s', async (sitePath, message) => {
+    const doc = await page(sitePath);
+
+    expect(doc.documentElement.outerHTML).not.toContain(message);
+    expect(doc.querySelector('.item-history .history')).toBeNull();
+  });
+});
+
 describe('an Entry citing a private commit', () => {
   it('leaves the private commit out of "Based on", and keeps the others', async () => {
     const doc = await page('/entries/sauce-notes/');

@@ -49,3 +49,9 @@
 .taught b { color: var(--text-primary); font-weight: 600; }
 .fail-banner { border: 1px solid var(--fail); background: var(--fail-soft); padding: 14px 16px; max-width: 680px; font-size: 14px; line-height: 1.6; color: var(--text-secondary); margin-bottom: 22px; }
 .fail-banner .stamp { margin-bottom: 10px; }
+
+/* Recent commit history (CommitList): Skill, Project and Prototype pages. */
+.history { list-style: none; display: grid; gap: 6px; font-size: 13px; }
+.history li { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.history .when { font-size: 11.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; min-width: 92px; }
+.history .sha { font-size: 11.5px; }

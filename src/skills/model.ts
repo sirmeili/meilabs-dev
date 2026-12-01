@@ -41,12 +41,7 @@ export interface AdaptedFrom {
   url?: string;
 }
 
-export interface SkillCommit {
-  sha: string;
-  message: string;
-  date: string;
-  url: string;
-}
+export type { HistoryCommit as SkillCommit } from '../history.ts';
 
 export interface Skill {
   /** The skill's folder name: the page is /skills/<id>/ and Entries cite it as `skill: <id>`. */
@@ -174,11 +169,6 @@ export function folderUrl(skill: Pick<Skill, 'home' | 'folder'>): string | undef
 /** "Came from" refs as links (same addresses and labels as an Entry's `about:`). */
 export function cameFromLinks(refs: readonly CameFromRef[], titles?: RefTitles): AboutLink[] {
   return refs.map((ref) => aboutLink(ref, titles));
-}
-
-/** A commit's first line. */
-export function commitTitle(message: string): string {
-  return message.split('\n')[0].trim();
 }
 
 /** Skills in the order lists show them: by name. */

@@ -58,6 +58,30 @@ describe('a Project page', () => {
   });
 });
 
+/** A page's recent commit history, as the Visitor reads it. */
+function history(doc: Document) {
+  return [...doc.querySelectorAll('.item-history .history li')].map((li) => ({
+    date: text(li.querySelector('.when')),
+    message: text(li.querySelector('.msg')),
+    href: li.querySelector('a.sha')?.getAttribute('href'),
+  }));
+}
+
+describe('a public item’s recent commit history', () => {
+  it('shows on a Project page, newest first, one line per commit', async () => {
+    expect(history(await page('/projects/widget/'))).toEqual([
+      { date: '12 NOV 2026', message: 'Count things twice as fast', href: 'https://github.com/sirmeili/widget/commit/a1b2c3d4e5f6a7b8' },
+      { date: '01 OCT 2026', message: 'Start the widget', href: 'https://github.com/sirmeili/widget/commit/0f0e0d0c0b0a0908' },
+    ]);
+  });
+
+  it('shows on a Prototype page', async () => {
+    expect(history(await page('/prototypes/fast-loop/'))).toEqual([
+      { date: '08 NOV 2026', message: 'Time the loop', href: 'https://github.com/sirmeili/fast-loop/commit/feedfacefeedface' },
+    ]);
+  });
+});
+
 describe('a Prototype page', () => {
   it('opens with a verdict block, then the question, the answer and what it taught me', async () => {
     const doc = await page('/prototypes/fast-loop/');

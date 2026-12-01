@@ -1,7 +1,9 @@
 ---
-// A Project page: summary, details table, and its Entries. A failed
-// (abandoned) Project opens with the failure banner.
+// A Project page: summary, details table, its Entries and (public repos
+// only) its recent commits. A failed (abandoned) Project opens with the
+// failure banner.
 import Base from '../../layouts/Base.astro';
+import CommitList from '../../components/CommitList.astro';
 import EntryRow from '../../components/EntryRow.astro';
 import FailureBanner from '../../components/FailureBanner.astro';
 import ItemTrackArea from '../../components/ItemTrackArea.astro';
@@ -9,7 +11,7 @@ import StatusTag from '../../components/StatusTag.astro';
 import { getPublishedEntries } from '../../entries/collection.ts';
 import { formatDay } from '../../entries/model.ts';
 import { sectionCrumbs } from '../../nav/breadcrumbs.ts';
-import { getCatalog } from '../../projects/catalog.ts';
+import { getCatalog, itemCommits } from '../../projects/catalog.ts';
 import { bareUrl, entriesAbout, grewFrom, itemFailureStamp, itemHref, type Project } from '../../projects/model.ts';
 import { sectionByKey } from '../../sections/index.ts';
 import '../../styles/ledger.css';
@@ -29,6 +31,7 @@ const catalog = await getCatalog();
 const origin = grewFrom(catalog, project);
 const entries = entriesAbout(await getPublishedEntries(), project);
 const stamp = itemFailureStamp(project);
+const commits = await itemCommits(project);
 const section = sectionByKey('projects');
 ---
 <Base title={project.name} description={project.summary} crumbs={sectionCrumbs(section, { title: project.name })}>
@@ -55,6 +58,17 @@ const section = sectionByKey('projects');
           ? <ul class="rows">{entries.map((entry) => <EntryRow entry={entry} />)}</ul>
           : <div class="card empty-state mono">No Entries yet.</div>}
       </section>
+      {!project.private && (
+        <section class="block item-history" aria-labelledby="history-heading">
+          <div class="section-divider">
+            <h2 id="history-heading" class="section-label mono">RECENT COMMITS</h2>
+            <div class="section-line" aria-hidden="true"></div>
+          </div>
+          <div class="card mono">
+            {commits.length > 0 ? <CommitList commits={commits} /> : <p class="empty-state">No commits to show.</p>}
+          </div>
+        </section>
+      )}
     </article>
   </div>
 </Base>

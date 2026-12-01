@@ -71,7 +71,7 @@ export function createFixtureGitHubSource(dir: string): GitHubSource {
     async listCommits(repo, forPath, opts = {}) {
       await visibility(repo);
       const prefix = forPath.replace(/\/+$/, '');
-      const touches = (p: string) => p === prefix || p.startsWith(`${prefix}/`);
+      const touches = (p: string) => prefix === '' || p === prefix || p.startsWith(`${prefix}/`);
       const commits = await readJson<FixtureCommit[]>(path.join(repoDir(repo), 'commits.json'), []);
       return commits
         .filter((c) => c.paths.some(touches))

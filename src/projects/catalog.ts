@@ -3,8 +3,9 @@
 // anything was wrong, so a problem here is a bug.
 import { readBuildConfig } from '../config.ts';
 import { createGitHubSource } from '../github/index.ts';
+import { toHistory, type HistoryCommit } from '../history.ts';
 import { loadCatalog } from './load.ts';
-import type { Catalog } from './model.ts';
+import type { Catalog, Item } from './model.ts';
 
 let loaded: Promise<Catalog> | undefined;
 
@@ -40,4 +41,14 @@ export async function privateRepos(repos: Iterable<string>): Promise<Set<string>
     if (await isPrivate) found.add(repo);
   }
   return found;
+}
+
+/** How many recent commits a Project or Prototype page shows. */
+export const ITEM_HISTORY_COMMITS = 5;
+
+/** Recent commits anywhere in an item's repo, newest first; none for a private repo. */
+export async function itemCommits(item: Item): Promise<HistoryCommit[]> {
+  if (item.private) return [];
+  const github = createGitHubSource(readBuildConfig().github);
+  return toHistory(await github.listCommits(item.repo, '', { limit: ITEM_HISTORY_COMMITS }));
 }

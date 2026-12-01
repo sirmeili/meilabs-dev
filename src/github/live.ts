@@ -111,7 +111,8 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
 
     async listCommits(repo, forPath, opts = {}) {
       const limit = opts.limit ?? DEFAULT_COMMIT_LIMIT;
-      const res = await request(`${API}/repos/${repo}/commits?path=${encodeURIComponent(forPath)}&per_page=${limit}`);
+      const only = forPath ? `path=${encodeURIComponent(forPath)}&` : '';
+      const res = await request(`${API}/repos/${repo}/commits?${only}per_page=${limit}`);
       if (UNREADABLE.includes(res.status)) throw new RepoUnreadableError(repo, `GitHub answered ${res.status}`);
       if (!res.ok) await failed(res, `listing commits in ${repo}`);
       const commits = (await res.json()) as ApiCommit[];

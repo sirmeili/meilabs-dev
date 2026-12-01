@@ -3,8 +3,8 @@
 // came from, its SKILL.md (collapsed), the Entries citing it, and its history.
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import CommitList from '../../components/CommitList.astro';
 import EntryRow from '../../components/EntryRow.astro';
-import { formatDay } from '../../entries/model.ts';
 import { refTitles } from '../../entries/refs.ts';
 import { sectionCrumbs } from '../../nav/breadcrumbs.ts';
 import { sectionByKey } from '../../sections/index.ts';
@@ -110,15 +110,7 @@ const { Content } = await render(skill);
             <p class="plugin-version">{home.plugin} v{home.version}</p>
           )}
           {commits.length > 0 ? (
-            <ul class="history">
-              {commits.map((c) => (
-                <li>
-                  <span class="when">{formatDay(new Date(c.date))}</span>
-                  <a class="link sha" href={c.url}>{c.sha.slice(0, 7)}</a>
-                  <span class="msg">{c.message}</span>
-                </li>
-              ))}
-            </ul>
+            <CommitList commits={commits} />
           ) : (
             <p class="empty-state">No history to show.</p>
           )}

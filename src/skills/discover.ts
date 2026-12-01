@@ -12,14 +12,13 @@
 import { RepoUnreadableError, type GitHubSource, type Visibility } from '../github/index.ts';
 import { SITE_REPO } from '../config.ts';
 import { stubRepos } from '../projects/load.ts';
+import { toHistory, type HistoryCommit } from '../history.ts';
 import {
   MEISKILLS_REPO,
-  commitTitle,
   parseSkillFile,
   parseSkillsMeta,
   sortSkills,
   type Skill,
-  type SkillCommit,
   type SkillMeta,
 } from './model.ts';
 
@@ -213,8 +212,8 @@ export async function findSkills(ctx: SkillsContext): Promise<Skill[]> {
 }
 
 /** Recent commits to a Skill's folder, newest first; none for a private repo. */
-export async function skillCommits(github: GitHubSource, skill: Skill): Promise<SkillCommit[]> {
+export async function skillCommits(github: GitHubSource, skill: Skill): Promise<HistoryCommit[]> {
   if (skill.home.kind === 'repo' && skill.home.visibility === 'private') return [];
   const commits = await github.listCommits(skill.home.repo, skill.folder, { limit: SKILL_HISTORY_COMMITS });
-  return commits.map((c) => ({ sha: c.sha, message: commitTitle(c.message), date: c.date, url: c.url }));
+  return toHistory(commits);
 }
