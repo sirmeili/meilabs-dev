@@ -3,9 +3,9 @@
 // Tokens: `token` (GITHUB_TOKEN in Actions, `gh auth token` locally) is tried
 // first; when GitHub answers 401/403/404, the call is retried with
 // `privateToken`, the fine-grained read-only token for the Owner's private
-// repos. Releases, languages and the first commit are tested against answers
-// recorded from GitHub (tests/github-source/live-source.test.ts); the other
-// reads are checked by running the real build.
+// repos. Releases, languages, the first commit and sub-issues are tested
+// against answers recorded from GitHub (tests/github-source/live-source.test.ts);
+// the other reads are checked by running the real build.
 import {
   DEFAULT_COMMIT_LIMIT,
   RepoUnreadableError,
@@ -15,6 +15,7 @@ import {
   type IssueComment,
   type PullRequest,
   type Release,
+  type SubIssue,
   type TouchedCommit,
   type Visibility,
 } from './types.ts';
@@ -46,6 +47,13 @@ interface ApiIssue {
 interface ApiComment { user: ApiUser | null; body: string | null; created_at: string }
 interface ApiPull { number: number; title: string; state: 'open' | 'closed'; html_url: string; head: { ref: string } }
 interface ApiRelease { tag_name: string; draft: boolean; published_at: string | null; html_url: string }
+interface ApiSubIssue {
+  number: number;
+  title: string;
+  state: 'open' | 'closed';
+  html_url: string;
+  sub_issues_summary?: { total: number; completed: number };
+}
 interface ApiCommit {
   sha: string;
   html_url: string;
@@ -203,6 +211,25 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
       const commits = (await page.json()) as ApiCommit[];
       const oldest = commits.at(-1);
       return oldest ? oldest.commit.author?.date ?? oldest.commit.committer?.date ?? null : null;
+    },
+
+    async listSubIssues(repo, number) {
+      const raw = await paged<ApiSubIssue>(
+        repo,
+        `${API}/repos/${repo}/issues/${number}/sub_issues?per_page=100`,
+        `listing sub-issues of ${repo}#${number}`,
+      ).catch(async (e) => {
+        if (!(e instanceof RepoUnreadableError)) throw e;
+        await getVisibility(repo); // throws if it's the repo, not the issue, we can't see
+        throw new Error(`GitHub has no issue ${repo}#${number}`);
+      });
+      return raw.map((i): SubIssue => ({
+        number: i.number,
+        title: i.title,
+        state: i.state,
+        url: i.html_url,
+        subIssues: { total: i.sub_issues_summary?.total ?? 0, completed: i.sub_issues_summary?.completed ?? 0 },
+      }));
     },
 
     async listIssues(repo, opts = {}) {

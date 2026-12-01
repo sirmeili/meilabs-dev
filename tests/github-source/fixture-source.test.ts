@@ -168,4 +168,23 @@ describe('fixture GitHub source', () => {
     await expect(github.listLanguages('sirmeili/unreadable')).rejects.toBeInstanceOf(RepoUnreadableError);
     await expect(github.firstCommitDate('sirmeili/unreadable')).rejects.toBeInstanceOf(RepoUnreadableError);
   });
+
+  it('lists an issue’s sub-issues in the order its issues.json entry links them, with how far along their own are', async () => {
+    expect(await github.listSubIssues('sirmeili/gizmo', 1)).toEqual([
+      { number: 3, title: 'M1 Wiring', state: 'closed', url: 'https://github.com/sirmeili/gizmo/issues/3', subIssues: { total: 0, completed: 0 } },
+      { number: 2, title: 'Dark mode', state: 'open', url: 'https://github.com/sirmeili/gizmo/issues/2', subIssues: { total: 2, completed: 1 } },
+    ]);
+  });
+
+  it('lists no sub-issues for an issue that links none', async () => {
+    expect(await github.listSubIssues('sirmeili/gizmo', 3)).toEqual([]);
+  });
+
+  it('fails, naming the issue, for an issue the repo doesn’t have', async () => {
+    await expect(github.listSubIssues('sirmeili/gizmo', 99)).rejects.toThrow('sirmeili/gizmo#99');
+  });
+
+  it('refuses sub-issues on a repo it can’t read', async () => {
+    await expect(github.listSubIssues('sirmeili/unreadable', 1)).rejects.toBeInstanceOf(RepoUnreadableError);
+  });
 });

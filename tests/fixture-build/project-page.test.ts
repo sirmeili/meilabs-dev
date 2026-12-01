@@ -287,6 +287,95 @@ describe('a Project page’s spec sheet: facts worked out from the repo (#67)', 
   });
 });
 
+describe('a Project page’s Build log (#69)', () => {
+  /** A list of Build log rows, as [code, name, state, href]. */
+  const logRows = (list: Element | null | undefined) =>
+    [...(list?.querySelectorAll('li') ?? [])].map((li) => [
+      text(li.querySelector('.log-code')) ?? null,
+      text(li.querySelector('.log-name')) ?? null,
+      text(li.querySelector('.log-state')),
+      li.querySelector('a')?.getAttribute('href') ?? null,
+    ]);
+  const shown = (doc: Document) => logRows(doc.querySelector('.project-build-log .log-shown'));
+  const folded = (doc: Document, which: 'planned' | 'built') => {
+    const more = doc.querySelector(`.project-build-log .log-more-${which}`);
+    return { summary: text(more?.querySelector('summary')), rows: logRows(more) };
+  };
+
+  it('shows history first, then the Roadmap: one row per Milestone, named from the meilabs file, with its state worked out from its issues', async () => {
+    const doc = await page('/projects/roster/');
+
+    expect(text(doc.querySelector('.project-build-log h2'))).toBe('Build log');
+    expect(shown(doc)).toEqual([
+      ['M0', 'Paper sheets', 'Built', null],
+      ['M1', 'Sign-in', 'Built', 'https://github.com/sirmeili/roster/issues/2'],
+      ['M2', 'The kiosk', 'In progress', 'https://github.com/sirmeili/roster/issues/4'],
+      [null, 'Dark mode', 'In progress', 'https://github.com/sirmeili/roster/issues/8'],
+      ['M3', null, 'Planned', 'https://github.com/sirmeili/roster/issues/6'],
+      [null, 'Export to CSV', 'Planned', 'https://github.com/sirmeili/roster/issues/9'],
+      [null, 'Guest passes', 'Planned', 'https://github.com/sirmeili/roster/issues/10'],
+      [null, 'Club logo', 'Planned', 'https://github.com/sirmeili/roster/issues/11'],
+    ]);
+  });
+
+  it('folds Planned items after the next three under "More planned", and closed items under "More built"', async () => {
+    const doc = await page('/projects/roster/');
+
+    expect(folded(doc, 'planned')).toEqual({
+      summary: 'More planned (2)',
+      rows: [
+        [null, 'Monthly reports', 'Planned', 'https://github.com/sirmeili/roster/issues/12'],
+        [null, 'Badge colours', 'Planned', 'https://github.com/sirmeili/roster/issues/13'],
+      ],
+    });
+    expect(folded(doc, 'built')).toEqual({
+      summary: 'More built (2)',
+      rows: [
+        [null, 'Fix a typo in the footer', 'Built', 'https://github.com/sirmeili/roster/issues/7'],
+        [null, 'Tidy the docs', 'Built', 'https://github.com/sirmeili/roster/issues/15'],
+      ],
+    });
+  });
+
+  it('doesn’t link a private Project’s rows to its issues', async () => {
+    const doc = await page('/projects/quietlog/');
+
+    expect(shown(doc)).toEqual([
+      ['M1', null, 'Built', null],
+      [null, 'Notes view', 'Planned', null],
+    ]);
+    expect(doc.documentElement.outerHTML).not.toContain('github.com/sirmeili/quietlog');
+  });
+
+  it('shows a written build-log in place of the Roadmap and history, as written', async () => {
+    const doc = await page('/projects/scripted/');
+
+    expect(shown(doc)).toEqual([
+      ['M1', 'First cut', 'Built', null],
+      ['M2', 'Second cut', 'In progress', null],
+      [null, 'Polish', 'Planned', null],
+    ]);
+    expect(doc.querySelector('.project-build-log details')).toBeNull();
+  });
+
+  it('is absent with no roadmap, history or build-log', async () => {
+    expect((await page('/projects/sprout/')).querySelector('.project-build-log')).toBeNull();
+  });
+});
+
+describe('a Project page’s status badge: the Milestone in progress (#69)', () => {
+  const badge = async (id: string) => text((await page(`/projects/${id}/`)).querySelector('.project-hero .hero-badge'));
+
+  it('shows the first In progress Milestone when there’s no release', async () => {
+    expect(await badge('roster')).toBe('M2 in progress');
+    expect(await badge('scripted')).toBe('M2 in progress');
+  });
+
+  it('shows the status when no Milestone is in progress', async () => {
+    expect(await badge('quietlog')).toBe('Active');
+  });
+});
+
 describe('a Project page built from a page: block', () => {
   it('says at its foot that it’s built from the repo’s meilabs file', async () => {
     const doc = await page('/projects/rollcall/');
