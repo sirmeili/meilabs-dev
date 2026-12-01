@@ -1,0 +1,6 @@
+name: Widget
+summary: A Project whose Repo skill shares a folder name with a meiskills Skill.
+status: active
+skills:
+  tidy:
+    came-from: [{project: widget}]

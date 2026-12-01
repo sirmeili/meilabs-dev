@@ -1,0 +1,23 @@
+---
+import Base from '../../layouts/Base.astro';
+import CourseRow from '../../components/CourseRow.astro';
+import { getCourses } from '../../courses/collection.ts';
+import { sectionCrumbs } from '../../nav/breadcrumbs.ts';
+import { sectionByKey } from '../../sections/index.ts';
+import '../../styles/ledger.css';
+
+const courses = await getCourses();
+const lead = 'Courses, books and video series I’m working through, with what I thought of each. The ones I gave up on stay in.';
+---
+<Base title="Courses" description={lead} crumbs={sectionCrumbs(sectionByKey('learning'), { title: 'Courses' })}>
+  <div class="container">
+    <div class="page">
+      <div class="page-kicker mono"><span class="rule"></span><span>LEARNING // {courses.length} {courses.length === 1 ? 'COURSE' : 'COURSES'}</span></div>
+      <h1 class="page-title">Courses</h1>
+      <p class="page-lead">{lead}</p>
+      {courses.length > 0
+        ? <ul class="rows">{courses.map((course) => <CourseRow course={course} />)}</ul>
+        : <p class="empty empty-state mono">No Courses yet.</p>}
+    </div>
+  </div>
+</Base>

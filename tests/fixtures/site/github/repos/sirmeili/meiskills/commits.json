@@ -1,0 +1,27 @@
+[
+  {
+    "sha": "a1a1a1a1a1a1a1a1",
+    "message": "Add red-check\n\nFirst version.",
+    "date": "2026-11-02T09:00:00Z",
+    "paths": [
+      "plugins/meiskills-agentic-engineering/skills/red-check/SKILL.md"
+    ]
+  },
+  {
+    "sha": "b2b2b2b2b2b2b2b2",
+    "message": "Add 3d-model",
+    "date": "2026-11-03T09:00:00Z",
+    "paths": [
+      "plugins/meiskills-3d-print/skills/3d-model/SKILL.md"
+    ]
+  },
+  {
+    "sha": "c3c3c3c3c3c3c3c3",
+    "message": "red-check: handle renamed files",
+    "date": "2026-11-20T09:00:00Z",
+    "paths": [
+      "plugins/meiskills-agentic-engineering/skills/red-check/SKILL.md",
+      "plugins/meiskills-agentic-engineering/.claude-plugin/plugin.json"
+    ]
+  }
+]

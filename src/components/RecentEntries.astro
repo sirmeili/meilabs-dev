@@ -1,0 +1,23 @@
+---
+// The front page's Recent Entries, under the bays. Hidden when there are none.
+import { getPublishedEntries } from '../entries/collection.ts';
+import { recentEntries } from '../entries/model.ts';
+import EntryRow from './EntryRow.astro';
+import '../styles/ledger.css';
+
+const entries = recentEntries(await getPublishedEntries());
+---
+{entries.length > 0 && (
+  <section id="recent-entries" class="block" aria-labelledby="recent-entries-heading">
+    <div class="container">
+      <div class="section-divider">
+        <h2 id="recent-entries-heading" class="section-label mono">RECENT ENTRIES</h2>
+        <div class="section-line" aria-hidden="true"></div>
+      </div>
+      <ul class="rows">
+        {entries.map((entry) => <EntryRow entry={entry} />)}
+      </ul>
+      <div class="rows-foot"><a class="drawer-go mono" href="/entries/">All Entries &rarr;</a></div>
+    </div>
+  </section>
+)}

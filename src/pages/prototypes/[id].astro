@@ -1,0 +1,82 @@
+---
+// A Prototype page: the verdict block (verdict, question, answer, what it
+// taught me, what it led to), then its Entries and (public repos only) its
+// recent commits. A refuted Prototype opens with the failure banner.
+import Base from '../../layouts/Base.astro';
+import CommitList from '../../components/CommitList.astro';
+import EntryRow from '../../components/EntryRow.astro';
+import FailureBanner from '../../components/FailureBanner.astro';
+import Stamp from '../../components/Stamp.astro';
+import { getPublishedEntries } from '../../entries/collection.ts';
+import { formatDay } from '../../entries/model.ts';
+import { sectionCrumbs } from '../../nav/breadcrumbs.ts';
+import { getCatalog, itemCommits } from '../../projects/catalog.ts';
+import { bareUrl, entriesAbout, itemFailureStamp, itemHref, ledTo, verdictLabel, type Prototype } from '../../projects/model.ts';
+import { sectionByKey } from '../../sections/index.ts';
+import '../../styles/ledger.css';
+import '../../styles/items.css';
+
+export async function getStaticPaths() {
+  const { prototypes } = await getCatalog();
+  return prototypes.map((prototype) => ({ params: { id: prototype.id }, props: { prototype } }));
+}
+
+interface Props {
+  prototype: Prototype;
+}
+
+const { prototype } = Astro.props;
+const grewInto = ledTo(await getCatalog(), prototype.id);
+const entries = entriesAbout(await getPublishedEntries(), prototype);
+const stamp = itemFailureStamp(prototype);
+const commits = await itemCommits(prototype);
+const tone = { confirmed: 'ok', refuted: 'bad', inconclusive: 'warn', open: 'warn' }[prototype.verdict];
+const section = sectionByKey('prototypes');
+---
+<Base title={prototype.name} description={prototype.summary} crumbs={sectionCrumbs(section, { title: prototype.name })}>
+  <div class="container">
+    <article class="page">
+      <div class="page-kicker mono"><span class="rule" aria-hidden="true"></span><span>PROTOTYPE</span></div>
+      <h1 class="page-title">{prototype.name}</h1>
+      <p class="page-lead">{prototype.summary}</p>
+      {stamp && <FailureBanner label={stamp} why={prototype.why} taught={prototype.taught} />}
+      <div class="verdict">
+        <span class="v-label mono">Verdict{prototype.started && ` · started ${formatDay(prototype.started)}`}</span>
+        {stamp ? <Stamp label={stamp} class="v-word" /> : <span class:list={['v-word', tone]}>{verdictLabel(prototype.verdict)}</span>}
+        <p class="v-question"><b>Question:</b> {prototype.question}</p>
+        {prototype.answer
+          ? <p class="v-answer"><b>Answer:</b> {prototype.answer}</p>
+          : prototype.verdict === 'open' && <p class="v-running">Still running. The verdict lands here when it does.</p>}
+        {!stamp && prototype.taught && <div class="taught"><b>What it taught me:</b> {prototype.taught}</div>}
+        {grewInto.length > 0 && (
+          <p class="v-led-to"><b>Led to:</b> {grewInto.map((p, i) => <>{i > 0 && ', '}<a class="link" href={itemHref(p)}>{p.name}</a></>)}</p>
+        )}
+      </div>
+      {(prototype.private || prototype.links.repo || prototype.links.live) && (
+        <div class="spec mono">
+          {prototype.private
+            ? <div class="spec-row"><span class="spec-key">Repo</span><span class="spec-val private-repo">private repo</span></div>
+            : prototype.links.repo && <div class="spec-row"><span class="spec-key">Repo</span><span class="spec-val"><a class="link" href={prototype.links.repo}>{prototype.repo}</a></span></div>}
+          {prototype.links.live && <div class="spec-row"><span class="spec-key">Live at</span><span class="spec-val"><a class="link" href={prototype.links.live}>{bareUrl(prototype.links.live)}</a></span></div>}
+        </div>
+      )}
+      <section class="block prototype-entries" aria-labelledby="prototype-entries-title">
+        <h2 class="section-title mono" id="prototype-entries-title">Entries on this Prototype</h2>
+        {entries.length > 0
+          ? <ul class="rows">{entries.map((entry) => <EntryRow entry={entry} />)}</ul>
+          : <div class="card empty-state mono">No Entries yet.</div>}
+      </section>
+      {!prototype.private && (
+        <section class="block item-history" aria-labelledby="history-heading">
+          <div class="section-divider">
+            <h2 id="history-heading" class="section-label mono">RECENT COMMITS</h2>
+            <div class="section-line" aria-hidden="true"></div>
+          </div>
+          <div class="card mono">
+            {commits.length > 0 ? <CommitList commits={commits} /> : <p class="empty-state">No commits to show.</p>}
+          </div>
+        </section>
+      )}
+    </article>
+  </div>
+</Base>

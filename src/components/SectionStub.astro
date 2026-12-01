@@ -1,0 +1,22 @@
+---
+// A Section index page that its Section's ticket hasn't filled yet:
+// breadcrumbs, heading, the Section's summary and an empty-state card.
+// A later ticket replaces src/pages/<section>/index.astro with the real page.
+import Base from '../layouts/Base.astro';
+import { sectionCrumbs } from '../nav/breadcrumbs.ts';
+import { sectionByKey } from '../sections/index.ts';
+
+interface Props {
+  sectionKey: string;
+}
+
+const section = sectionByKey(Astro.props.sectionKey);
+---
+<Base title={section.title} crumbs={sectionCrumbs(section)}>
+  <div class="container page">
+    <div class="page-kicker mono"><span class="rule" aria-hidden="true"></span><span>{section.bay.tag}</span></div>
+    <h1 class="page-title">{section.title}</h1>
+    <p class="page-lead">{section.summary}</p>
+    <div class="card empty-state mono">Nothing here yet.</div>
+  </div>
+</Base>

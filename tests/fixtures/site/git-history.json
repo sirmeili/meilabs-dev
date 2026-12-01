@@ -1,0 +1,8 @@
+[
+  { "date": "2026-10-02T09:00:00Z", "message": "Start the agentic engineering Track", "paths": ["learning/agentic-engineering/MISSION.md", "learning/agentic-engineering/NOTES.md", "learning/agentic-engineering/areas.yaml"] },
+  { "date": "2026-10-09T18:30:00Z", "paths": ["learning/agentic-engineering/learning-records/0001-green-tests-mean-it-works.md"] },
+  { "date": "2026-10-20T20:00:00Z", "paths": ["learning/agentic-engineering/learning-records/0002-an-eval-is-a-test-with-a-score.md"] },
+  { "date": "2026-11-03T21:15:00Z", "paths": ["learning/agentic-engineering/learning-records/0003-a-test-counts-once-it-has-failed.md"] },
+  { "date": "2026-11-14T19:00:00Z", "paths": ["learning/agentic-engineering/learning-records/0004-small-tasks-go-better.md"] },
+  { "date": "2026-11-19T10:00:00Z", "message": "Start the languages Track", "paths": ["learning/languages"] }
+]

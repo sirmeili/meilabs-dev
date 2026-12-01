@@ -1,3 +1,8 @@
 node_modules/
 .wrangler/
 .dev.vars
+dist/
+.astro/
+.fixture-builds/
+test-results/
+playwright-report/

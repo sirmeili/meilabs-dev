@@ -1,0 +1,15 @@
+# meiskills' meilabs file: where each Skill came from, and who it was adapted from.
+skills:
+  red-check:
+    came-from:
+      - track: agentic-engineering
+      - project: widget
+    adapted-from:
+      name: Matt Pocock's tdd skill
+      url: https://github.com/mattpocock/skills
+  test-integrity:
+    came-from:
+      - track: agentic-engineering
+  3d-model:
+    came-from:
+      - project: printer-lab

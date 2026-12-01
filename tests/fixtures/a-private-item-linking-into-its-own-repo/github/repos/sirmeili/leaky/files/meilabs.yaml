@@ -1,0 +1,4 @@
+name: Leaky
+question: Can a private prototype link to its own issues?
+summary: See https://github.com/sirmeili/leaky/issues/3 for the plan.
+verdict: open

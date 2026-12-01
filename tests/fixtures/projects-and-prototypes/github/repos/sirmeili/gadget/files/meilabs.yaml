@@ -1,0 +1,7 @@
+name: Gadget
+summary: The repo's own summary, which the stub replaces.
+status: shipped
+links:
+  repo: https://github.com/sirmeili/gadget
+  live: https://old-gadget.example.com
+started: 2026-09-15

@@ -1,0 +1,13 @@
+---
+// The hand-drawn red stamp a failed item carries in every list:
+// "Dead end" (Entry), "Abandoned" (Project, Course), "Refuted" (Prototype).
+import '../styles/ledger.css';
+
+interface Props {
+  label: string;
+  class?: string;
+}
+
+const { label, class: extra } = Astro.props;
+---
+<span class:list={['stamp', extra]}>{label}</span>

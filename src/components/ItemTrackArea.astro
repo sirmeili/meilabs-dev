@@ -1,0 +1,24 @@
+---
+// The Track and Area rows of a Project's details table, linked to their
+// pages and named by their titles (the slug when there's no such Track/Area).
+import { refKey } from '../entries/model.ts';
+import { refTitles } from '../entries/refs.ts';
+import { areaHref, trackHref } from '../learning/model.ts';
+
+interface Props {
+  track?: string;
+  /** An Area slug in `track`. */
+  area?: string;
+}
+
+const { track, area } = Astro.props;
+const titles = await refTitles();
+---
+{track && <div class="spec-row"><span class="spec-key">Track</span><span class="spec-val"><a class="link" href={trackHref(track)}>{titles.get(refKey('track', track)) ?? track}</a></span></div>}
+{area && (
+  <div class="spec-row"><span class="spec-key">Area</span><span class="spec-val">
+    {track
+      ? <a class="link" href={areaHref(track, area)}>{titles.get(refKey('area', `${track}/${area}`)) ?? area}</a>
+      : area}
+  </span></div>
+)}

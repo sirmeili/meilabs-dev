@@ -1,0 +1,52 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { getPublishedEntries, type EntryRecord } from '../../entries/collection.ts';
+import BasedOn from '../../components/BasedOn.astro';
+import FailureBanner from '../../components/FailureBanner.astro';
+import { aboutLinks, failureStamp, formatDay, kindLabel, prevNext } from '../../entries/model.ts';
+import { refTitles } from '../../entries/refs.ts';
+import '../../styles/ledger.css';
+
+export async function getStaticPaths() {
+  const entries = await getPublishedEntries();
+  return entries.map((entry, i) => ({ params: { slug: entry.id }, props: { entry, ...prevNext(entries, i) } }));
+}
+
+interface Props {
+  entry: EntryRecord;
+  /** The next older published Entry. */
+  prev?: EntryRecord;
+  /** The next newer published Entry. */
+  next?: EntryRecord;
+}
+
+const { entry, prev, next } = Astro.props;
+const { title, date, kind, written, why, taught } = entry.data;
+const stamp = failureStamp(kind);
+const about = aboutLinks(entry.data.about, await refTitles());
+const writtenLater = written && formatDay(written) !== formatDay(date) ? written : undefined;
+const { Content } = await render(entry);
+---
+<Base title={title} crumbs={[{ title: 'Entries', href: '/entries/' }, { title }]}>
+  <div class="container">
+    <article class="page">
+      <div class="page-kicker mono"><span class="rule"></span><span>ENTRY // <span class="entry-date">{formatDay(date)}</span></span></div>
+      <h1 class="page-title">{title}</h1>
+      <div class="meta-row mono">
+        <span>KIND <span class="tag entry-kind">{kindLabel(kind)}</span></span>
+        {about.length > 0 && (
+          <span class="entry-about">ON {about.map((l, i) => <>{i > 0 && ', '}<a class="link" href={l.href} data-about-type={l.type}>{l.label}</a></>)}</span>
+        )}
+        {writtenLater &&<span class="written-later">written later, on {formatDay(writtenLater)}</span>}
+      </div>
+      {stamp && <FailureBanner label={stamp} why={why} taught={taught} />}
+      <div class="entry-body"><Content /></div>
+      <BasedOn sources={entry.data.sources} />
+      <nav class="prev-next mono" aria-label="Older and newer Entries">
+        {prev && <a class="link prev" rel="prev" href={`/entries/${prev.id}/`}>&larr; {prev.data.title}</a>}
+        {next && <a class="link next" rel="next" href={`/entries/${next.id}/`}>{next.data.title} &rarr;</a>}
+      </nav>
+    </article>
+  </div>
+</Base>

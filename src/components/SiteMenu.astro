@@ -1,0 +1,47 @@
+---
+// The pop-out site menu: a full index of the site, opened from the flask
+// button in the masthead. The tree comes from the Section registry
+// (src/sections), so new Sections and items need no change here.
+import { siteMenu } from '../nav/site-menu.ts';
+import { bays } from '../sections/index.ts';
+import type { NavItem } from '../nav/types.ts';
+
+const tree = await siteMenu(bays);
+const here = Astro.url.pathname;
+const isHere = (item: NavItem) => item.href === here;
+---
+<div id="navBackdrop" class="nav-backdrop"></div>
+<nav id="navPanel" class="nav-panel" aria-label="Site menu" tabindex="-1">
+  <div class="np-head mono">
+    <span>INDEX // ALL PAGES</span>
+    <button type="button" id="navClose" class="drawer-close mono">ESC / CLOSE</button>
+  </div>
+  <ul class="rail-tree mono">
+    {tree.map((top) => (
+      <li class="lvl1">
+        <a href={top.href} class:list={{ on: isHere(top) }} aria-current={isHere(top) ? 'page' : undefined}>{top.title}</a>
+        {top.children && (
+          <ul class="lvl2">
+            {top.children.map((item) => (
+              <li>
+                <a href={item.href} class:list={{ on: isHere(item) }} aria-current={isHere(item) ? 'page' : undefined}>{item.title}</a>
+                {item.children && (
+                  <ul class="lvl3">
+                    {item.children.map((sub) => (
+                      <li><a href={sub.href} class:list={{ on: isHere(sub) }} aria-current={isHere(sub) ? 'page' : undefined}>{sub.title}</a></li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </li>
+    ))}
+  </ul>
+</nav>
+
+<script>
+  import { setUpSiteMenu } from '../scripts/site-menu.ts';
+  setUpSiteMenu();
+</script>

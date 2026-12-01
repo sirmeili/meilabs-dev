@@ -1,0 +1,3 @@
+# A private Prototype whose fetched meilabs file links into its own repo.
+repo: sirmeili/leaky
+private: true

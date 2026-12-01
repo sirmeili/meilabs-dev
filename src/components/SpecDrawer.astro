@@ -1,0 +1,34 @@
+---
+// The slide-over spec drawer. Any button with data-drawer-open="<key>" opens
+// it with that key's spec. Each spec is rendered here into a <template>; the
+// drawer script copies the chosen one into the panel. New Sections need no
+// change here: pass their spec in.
+import DrawerSpecBody from './DrawerSpecBody.astro';
+import type { DrawerSpec } from '../nav/drawer.ts';
+
+interface Props {
+  specs: DrawerSpec[];
+}
+
+const { specs } = Astro.props;
+---
+<div id="drawerBackdrop" class="drawer-backdrop"></div>
+<aside id="drawerPanel" class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" tabindex="-1">
+  <div>
+    <div class="drawer-head">
+      <span id="drawerIndex" class="drawer-index mono"></span>
+      <button type="button" id="drawerClose" class="drawer-close mono">ESC / CLOSE</button>
+    </div>
+    <div id="drawerBody"></div>
+  </div>
+  <div class="drawer-foot mono">meilabs.dev &middot; bench architecture</div>
+</aside>
+
+{specs.map((spec) => (
+  <template id={`drawer-spec-${spec.key}`}><DrawerSpecBody spec={spec} /></template>
+))}
+
+<script>
+  import { setUpSpecDrawer } from '../scripts/spec-drawer.ts';
+  setUpSpecDrawer();
+</script>

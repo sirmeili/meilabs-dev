@@ -1,0 +1,47 @@
+---
+// The Lesson viewer: pages the AI tutor (teach) wrote, shown as they are in a
+// sandboxed iframe under a "Written by the AI tutor" bar, with a picker.
+// The picker's links target the iframe, so it works without script;
+// src/scripts/lesson-picker.ts keeps the bar and the chosen link in step.
+interface Page {
+  title: string;
+  href: string;
+  /** Shown in the bar, e.g. the Lesson's Area title. */
+  note?: string;
+}
+
+interface Props {
+  /** Unique on the page: names the iframe the picker targets. */
+  name: string;
+  /** What the pages are, for the iframe's title: "Lesson", "Reference page". */
+  kind: string;
+  pages: Page[];
+}
+
+const { name, kind, pages } = Astro.props;
+const first = pages[0];
+const frame = `lesson-frame-${name}`;
+const meta = (p: Page) => [p.title, p.note].filter(Boolean).join(' · ');
+---
+{first && (
+  <div class="lesson-viewer" data-lesson-viewer>
+    <nav class="lesson-pick" aria-label={`${kind}s`}>
+      {pages.map((p, i) => (
+        <a href={p.href} target={frame} data-meta={meta(p)} class:list={[{ on: i === 0 }]} aria-current={i === 0 ? 'true' : undefined}>{p.title}</a>
+      ))}
+    </nav>
+    <div class="lesson-frame">
+      <div class="lesson-bar mono">
+        <span class="ai">WRITTEN BY THE AI TUTOR</span>
+        <span class="lesson-meta">{meta(first)}</span>
+        <a class="lesson-open" href={first.href}>OPEN &nearr;</a>
+      </div>
+      <iframe name={frame} title={kind} src={first.href} sandbox="allow-scripts allow-forms"></iframe>
+    </div>
+  </div>
+)}
+
+<script>
+  import { setUpLessonPickers } from '../scripts/lesson-picker.ts';
+  setUpLessonPickers();
+</script>

@@ -1,0 +1,8 @@
+name: Widget
+summary: A public Project with Repo skills.
+status: active
+skills:
+  deploy-widget:
+    came-from: [{project: widget}]
+  borrowed:
+    not-mine: true

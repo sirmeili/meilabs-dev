@@ -1,0 +1,6 @@
+name: Old tool
+summary: A CLI for tidying notes.
+status: abandoned
+why: The editor grew the same feature.
+taught: Check what the editor already does first.
+started: 2026-07-01

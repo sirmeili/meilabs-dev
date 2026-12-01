@@ -1,0 +1,17 @@
+---
+// A Project's status or a Prototype's verdict as a coloured tag, or the red
+// stamp ("Abandoned", "Refuted") when it failed.
+import Stamp from './Stamp.astro';
+import { statusTone } from '../nav/drawer.ts';
+import { itemFailureStamp, itemStatus, type Item } from '../projects/model.ts';
+
+interface Props {
+  item: Item;
+  class?: string;
+}
+
+const { item, class: extra } = Astro.props;
+const stamp = itemFailureStamp(item);
+const status = itemStatus(item);
+---
+{stamp ? <Stamp label={stamp} class={extra} /> : <span class:list={['tag', 'mono', 'status', statusTone(status), extra]}>{status}</span>}
