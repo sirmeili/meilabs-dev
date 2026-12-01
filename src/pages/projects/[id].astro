@@ -14,6 +14,7 @@ import Entries from '../../components/project-page/Entries.astro';
 import Hero from '../../components/project-page/Hero.astro';
 import PageSource from '../../components/project-page/PageSource.astro';
 import RecentCommits from '../../components/project-page/RecentCommits.astro';
+import Surfaces from '../../components/project-page/Surfaces.astro';
 import { getPublishedEntries } from '../../entries/collection.ts';
 import { sectionCrumbs } from '../../nav/breadcrumbs.ts';
 import { getCatalog, itemCommits } from '../../projects/catalog.ts';
@@ -53,7 +54,7 @@ const page = project.page;
         <Details project={project} origin={origin} />
         {/* #64: the spec sheet */}
         {/* #64: How it works */}
-        {/* #65: Surfaces */}
+        <Surfaces project={project} page={page} />
         {/* #69: the Build log */}
         {/* #68: Bench notes and Decision records */}
         {/* #64: Rendered with it */}

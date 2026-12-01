@@ -27,8 +27,43 @@ const hero = {
   links: z.array(z.strictObject({ label: text, url })).default([]),
 };
 
+// --- Images (#65) ---
+// Every image the block names is a file in the Project's image folder,
+// projects/<id>/ beside the Stub (./images.ts). Name it with `image:`, so the
+// build can find every one (pageImages below) and fail on a missing file.
+
+/** A file name in the image folder: no folders, a web image extension. */
+export const imageFile = z
+  .string()
+  .regex(/^[\w-][\w.-]*\.(png|jpe?g|webp|avif|gif|svg)$/i, 'must be a file name in the Project’s image folder, such as kiosk.png');
+
+/** A screenshot: one image, used in both themes, and its alt text. */
+export const screenshot = z.strictObject({ image: imageFile, alt: text });
+
+// --- Surfaces (#65) ---
+const surfaces = {
+  /** One card per way people use the Project. */
+  surfaces: z
+    .array(
+      z.strictObject({
+        name: text,
+        /** The kind label, such as "Web app" or "Hardware". */
+        kind: text,
+        body: text,
+        screenshot: screenshot.optional(),
+        /** A note in the card's margin. */
+        note: text.optional(),
+        /** A mini spec sheet. */
+        spec: z.array(z.strictObject({ key: text, value: text })).default([]),
+        link: z.strictObject({ label: text, url }).optional(),
+      }),
+    )
+    .default([]),
+};
+
 export const pageBlock = z.strictObject({
   ...hero,
+  ...surfaces,
 });
 
 export type ProjectPage = z.infer<typeof pageBlock>;
@@ -39,4 +74,22 @@ export function emphasisRuns(line: string): { text: string; em: boolean }[] {
     .split(/(\*[^*]+\*)/)
     .filter((part) => part !== '')
     .map((part) => (/^\*[^*]+\*$/.test(part) ? { text: part.slice(1, -1), em: true } : { text: part, em: false }));
+}
+
+/** An image the block names, with the field it's named in ("page.surfaces[0].screenshot.image"). */
+export interface NamedImage {
+  field: string;
+  file: string;
+}
+
+/** Every image the block names: each `image:` field, wherever it sits. */
+export function pageImages(page: ProjectPage): NamedImage[] {
+  const walk = (value: unknown, at: string): NamedImage[] => {
+    if (Array.isArray(value)) return value.flatMap((v, i) => walk(v, `${at}[${i}]`));
+    if (!value || typeof value !== 'object') return [];
+    return Object.entries(value).flatMap(([k, v]) =>
+      k === 'image' && typeof v === 'string' ? [{ field: `${at}.${k}`, file: v }] : walk(v, `${at}.${k}`),
+    );
+  };
+  return walk(page, 'page');
 }
