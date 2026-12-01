@@ -26,7 +26,7 @@ const isSvg = (file: string) => /\.svg$/i.test(file);
 /** Where an image from the folder is served, relative to /projects/<id>/images/. */
 export const servedName = (file: string) => (isSvg(file) ? file : `${file}.webp`);
 
-const read = (projectId: string, file: string) => readProjectImage(readBuildConfig().contentRoot, projectId, file);
+const imageBytes = (projectId: string, file: string) => readProjectImage(readBuildConfig().contentRoot, projectId, file);
 
 async function servedSize(bytes: Buffer, file: string): Promise<{ width: number; height: number }> {
   const { width, height } = await imageMetadata(bytes, file);
@@ -36,13 +36,13 @@ async function servedSize(bytes: Buffer, file: string): Promise<{ width: number;
 
 /** What a page puts in <img> for an image in a Project's folder. */
 export async function siteImage(projectId: string, file: string): Promise<SiteImage> {
-  const size = await servedSize(await read(projectId, file), file);
+  const size = await servedSize(await imageBytes(projectId, file), file);
   return { src: `/projects/${projectId}/images/${servedName(file)}`, ...size };
 }
 
 /** The bytes served for an image in a Project's folder. */
 export async function processedImage(projectId: string, file: string): Promise<Uint8Array<ArrayBuffer>> {
-  const bytes = await read(projectId, file);
+  const bytes = await imageBytes(projectId, file);
   if (isSvg(file)) return new Uint8Array(bytes);
   const { width, height } = await servedSize(bytes, file);
   const service = (await getConfiguredImageService()) as LocalImageService;

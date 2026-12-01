@@ -1,0 +1,13 @@
+---
+// One row of a spec sheet or details table: its key, and its value, given as
+// `value` or in the slot.
+interface Props {
+  label: string;
+  value?: string;
+  /** A class for the value, beside spec-val. */
+  valueClass?: string;
+}
+
+const { label, value, valueClass } = Astro.props;
+---
+<div class="spec-row"><span class="spec-key">{label}</span><span class:list={['spec-val', valueClass]}>{value ?? <slot />}</span></div>

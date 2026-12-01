@@ -4,6 +4,7 @@
 // a spec sheet, it's there instead (./SpecSheet.astro).
 import ItemTrackArea from '../ItemTrackArea.astro';
 import StatusTag from '../StatusTag.astro';
+import SpecRow from './SpecRow.astro';
 import { formatDay } from '../../entries/model.ts';
 import { bareUrl, itemHref, type Project, type Prototype } from '../../projects/model.ts';
 
@@ -18,13 +19,13 @@ interface Props {
 const { project, origin, started } = Astro.props;
 ---
 <div class="spec mono">
-  <div class="spec-row"><span class="spec-key">Status</span><span class="spec-val"><StatusTag item={project} /></span></div>
-  {started && <div class="spec-row"><span class="spec-key">Started</span><span class="spec-val">{formatDay(started)}</span></div>}
+  <SpecRow label="Status"><StatusTag item={project} /></SpecRow>
+  {started && <SpecRow label="Started" value={formatDay(started)} />}
   {project.private
-    ? <div class="spec-row"><span class="spec-key">Repo</span><span class="spec-val private-repo">private repo</span></div>
-    : project.links.repo && <div class="spec-row"><span class="spec-key">Repo</span><span class="spec-val"><a class="link" href={project.links.repo}>{project.repo}</a></span></div>}
-  {project.links.live && <div class="spec-row"><span class="spec-key">Live at</span><span class="spec-val"><a class="link" href={project.links.live}>{bareUrl(project.links.live)}</a></span></div>}
+    ? <SpecRow label="Repo" value="private repo" valueClass="private-repo" />
+    : project.links.repo && <SpecRow label="Repo"><a class="link" href={project.links.repo}>{project.repo}</a></SpecRow>}
+  {project.links.live && <SpecRow label="Live at"><a class="link" href={project.links.live}>{bareUrl(project.links.live)}</a></SpecRow>}
   <ItemTrackArea track={project.track} area={project.area} />
-  {origin && <div class="spec-row"><span class="spec-key">Grew from</span><span class="spec-val"><a class="link grew-from" href={itemHref(origin)}>{origin.name}</a></span></div>}
-  {project.tags.length > 0 && <div class="spec-row"><span class="spec-key">Tags</span><span class="spec-val">{project.tags.join(', ')}</span></div>}
+  {origin && <SpecRow label="Grew from"><a class="link grew-from" href={itemHref(origin)}>{origin.name}</a></SpecRow>}
+  {project.tags.length > 0 && <SpecRow label="Tags" value={project.tags.join(', ')} />}
 </div>
