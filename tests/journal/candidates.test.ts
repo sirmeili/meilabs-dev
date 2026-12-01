@@ -64,6 +64,16 @@ async function site() {
       return git(root, args, { GIT_AUTHOR_DATE: at, GIT_COMMITTER_DATE: at });
     },
 
+    /** Pushes these branches to the site's origin (a bare repo next to it, made on first use). */
+    publish(...branches: string[]) {
+      const origin = path.join(dir, 'origin.git');
+      if (!git(root, ['remote']).split('\n').includes('origin')) {
+        git(dir, ['init', '-q', '--bare', origin]);
+        git(root, ['remote', 'add', 'origin', origin]);
+      }
+      git(root, ['push', '-q', 'origin', ...branches]);
+    },
+
     /** Writes entries/<name>.md (not committed) with this frontmatter. */
     async entry(name: string, frontmatter: string) {
       await writeFiles(root, { [`entries/${name}.md`]: `---\n${frontmatter.trim()}\n---\nBody.\n` });
@@ -235,22 +245,26 @@ describe('signals that suggest a dead end', () => {
     ]);
   });
 
-  it('flags the commits of a branch main moved on without, and leaves out a branch still in progress', async () => {
+  it('flags the commits of a branch on origin that main moved on from over 30 days ago, and leaves out local-only branches', async () => {
     const s = await site();
-    await s.commit('2026-11-01', 'Base');
-    s.git('2026-11-01', 'switch', '-q', '-c', 'spike/risky');
-    await s.commit('2026-11-05', 'Try the risky idea');
-    s.git('2026-11-05', 'switch', '-q', 'main');
-    s.git('2026-11-06', 'switch', '-q', '-c', 'feature/merged');
-    await s.commit('2026-11-06', 'Merged work');
-    s.git('2026-11-07', 'switch', '-q', 'main');
-    s.git('2026-11-07', 'merge', '-q', '--no-ff', '-m', 'Merge feature/merged', 'feature/merged');
-    await s.commit('2026-11-08', 'Main moves on');
-    s.git('2026-11-08', 'switch', '-q', '-c', 'feature/half-done');
-    await s.commit('2026-11-09', 'Half done');
-    s.git('2026-11-09', 'switch', '-q', 'main');
+    await s.commit('2026-10-01', 'Base');
+    s.git('2026-10-01', 'switch', '-q', '-c', 'spike/risky');
+    await s.commit('2026-10-05', 'Try the risky idea');
+    s.git('2026-10-05', 'switch', '-q', 'main');
+    s.git('2026-10-02', 'switch', '-q', '-c', 'worktree-agent-old');
+    await s.commit('2026-10-02', 'Local only, long ago');
+    s.git('2026-10-02', 'switch', '-q', 'main');
+    s.git('2026-10-06', 'switch', '-q', '-c', 'feature/merged');
+    await s.commit('2026-10-06', 'Merged work');
+    s.git('2026-10-07', 'switch', '-q', 'main');
+    s.git('2026-10-07', 'merge', '-q', '--no-ff', '-m', 'Merge feature/merged', 'feature/merged');
+    await s.commit('2026-10-08', 'Main moves on');
+    s.git('2026-10-08', 'switch', '-q', '-c', 'feature/half-done');
+    await s.commit('2026-10-09', 'Half done');
+    s.git('2026-10-09', 'switch', '-q', 'main');
+    s.publish('main', 'spike/risky', 'feature/merged');
 
-    const out = s.candidates('2026-11-20', '--since', '2026-11-01');
+    const out = s.candidates('2026-11-20', '--since', '2026-10-01');
 
     expect(out.sources.map((c) => [c.summary, c.signals])).toEqual([
       ['Base', []],
@@ -259,7 +273,49 @@ describe('signals that suggest a dead end', () => {
       ['Main moves on', []],
     ]);
     expect(out.sources[1].notes).toEqual({ branch: 'spike/risky' });
-    expect(out.skipped).toEqual([{ what: 'branch feature/half-done', reason: 'not merged into main yet' }]);
+    expect(out.skipped).toEqual([
+      { what: 'branch feature/half-done', reason: 'not merged into main yet' },
+      { what: 'branch worktree-agent-old', reason: 'not merged into main yet' },
+    ]);
+  });
+
+  it('doesn’t flag a branch that was squash-merged into main', async () => {
+    const s = await site();
+    await s.commit('2026-10-01', 'Base');
+    s.git('2026-10-01', 'switch', '-q', '-c', 'feature/squashed');
+    await s.commit('2026-10-05', 'Squashed work', { 'work/squashed.txt': 'done\n' });
+    s.git('2026-10-06', 'switch', '-q', 'main');
+    s.git('2026-10-06', 'merge', '-q', '--squash', 'feature/squashed');
+    s.git('2026-10-06', 'commit', '-q', '-m', 'Squashed work (#7)');
+    await s.commit('2026-10-08', 'Main moves on');
+    s.publish('main', 'feature/squashed');
+
+    const out = s.candidates('2026-11-20', '--since', '2026-10-01');
+
+    expect(out.sources.map((c) => [c.summary, c.signals])).toEqual([
+      ['Base', []],
+      ['Squashed work (#7)', []],
+      ['Main moves on', []],
+    ]);
+    expect(out.skipped).toEqual([]);
+  });
+
+  it('doesn’t flag a branch on origin paused less than 30 days ago: going quiet isn’t a dead end', async () => {
+    const s = await site();
+    await s.commit('2026-11-01', 'Base');
+    s.git('2026-11-01', 'switch', '-q', '-c', 'feature/paused');
+    await s.commit('2026-11-02', 'Paused for now');
+    s.git('2026-11-02', 'switch', '-q', 'main');
+    await s.commit('2026-11-05', 'Main moves on');
+    s.publish('main', 'feature/paused');
+
+    const out = s.candidates('2026-11-20', '--since', '2026-11-01');
+
+    expect(out.sources.map((c) => [c.summary, c.signals])).toEqual([
+      ['Base', []],
+      ['Main moves on', []],
+    ]);
+    expect(out.skipped).toEqual([{ what: 'branch feature/paused', reason: 'not merged into main yet' }]);
   });
 });
 

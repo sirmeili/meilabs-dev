@@ -26,7 +26,7 @@ Entries for the work no Entry covers yet. The Owner may pass `--since <YYYY-MM-D
    - its Sources, each as its summary and ref, with any signals;
    - "from a private source" when any Source has `private: true`.
 
-   Propose `dead-end` outright when a Source has the `revert`, `abandoned-branch`, `status-abandoned` or `verdict-refuted` signal. Never propose it because work went quiet. A `superseded` record is a change of mind, not a dead end: name it as one in the Thread’s one-line name. Say how many more Threads there were beyond the ones shown: they stay uncovered for a later run.
+   Propose `dead-end` outright when a Source has the `revert`, `abandoned-branch`, `status-abandoned` or `verdict-refuted` signal. Never propose it because work went quiet. The helper flags `abandoned-branch` only on a branch that is on origin, isn't `journal/*`, isn't merged into main even as a squash, and whose last commit is more than 30 days before the window's end with commits on main since. A local-only branch (paused work, an agent's worktree) or a quieter one is in `skipped` as not merged yet, never a dead end. A `superseded` record is a change of mind, not a dead end: name it as one in the Thread’s one-line name. Say how many more Threads there were beyond the ones shown: they stay uncovered for a later run.
 
    In a backfill slice, the order comes from `backfill.md`, not from the ranking above: deep Threads, then light ones, each in the list's order, with an unlisted Thread after the listed ones of its level. Show each Thread's level and the Entries the list plans for it. Skip-level Threads aren't proposed: name them, and note them with their Sources for the PR body as skipped. A deep Thread is one proposal however many Entries it becomes.
 
