@@ -1,0 +1,10 @@
+# A Surface screenshot that isn't in projects/blurry/.
+repo: sirmeili/blurry
+page:
+  surfaces:
+    - name: Web app
+      kind: Web app
+      body: The only Surface.
+      screenshot:
+        image: nowhere.png
+        alt: A screenshot that was never added

@@ -38,6 +38,14 @@ describe('Project page build rules (#62)', () => {
     expect(error.message).toContain('page.rendered-with[1]');
     expect(error.message).toContain('ghost');
   });
+
+  it('fails the build when the page: block names an image that isn’t in the Project’s image folder', async () => {
+    const error = await expectBuildError('a-project-page-naming-a-missing-image', 'missing-image');
+
+    expect(error.message).toContain('projects/blurry.yaml');
+    expect(error.message).toContain('nowhere.png');
+    expect(error.message).toContain('projects/blurry/');
+  });
 });
 
 describe('private repo build rules (#32)', () => {
