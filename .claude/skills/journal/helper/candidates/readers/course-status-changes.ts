@@ -8,7 +8,7 @@
 // site content, never code.
 import { parse as parseYaml } from 'yaml';
 import { fileAt, logCommits, mainBranch } from '../git.ts';
-import type { Candidate, SourceReader } from '../types.ts';
+import { type Candidate, SITE_REPO_PRIVATE, type SourceReader } from '../types.ts';
 
 const COURSE_FILE = /^courses\/([^/]+)\.md$/;
 
@@ -48,7 +48,7 @@ const reader: SourceReader = {
           repo: siteRepo,
           paths: [file],
           summary: `${after.title ?? slug}: ${before.status} → ${after.status}`,
-          private: false,
+          private: SITE_REPO_PRIVATE,
           signals: ['course-status-change'],
           notes: { from: before.status, to: after.status },
         });

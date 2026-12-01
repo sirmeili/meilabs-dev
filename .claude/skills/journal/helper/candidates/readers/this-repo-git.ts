@@ -11,7 +11,7 @@
 // A revert and the commit it reverts are both flagged `revert`. Commits that
 // only touch Entries, or only Learning records and Lessons, are left out.
 import { git, gitOk, logCommits, mainBranch, type LoggedCommit } from '../git.ts';
-import type { Candidate, Skipped, SourceReader } from '../types.ts';
+import { type Candidate, SITE_REPO_PRIVATE, type Skipped, type SourceReader } from '../types.ts';
 import { isLearningSourcePath } from './learning.ts';
 
 /**
@@ -54,8 +54,7 @@ const reader: SourceReader = {
       repo: siteRepo,
       paths: c.paths,
       summary: c.subject,
-      // The site is built and deployed from this repo, so it's public.
-      private: false,
+      private: SITE_REPO_PRIVATE,
       signals: [],
       ...extra,
     });

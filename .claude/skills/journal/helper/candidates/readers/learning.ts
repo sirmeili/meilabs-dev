@@ -16,7 +16,7 @@ import path from 'node:path';
 import { readFrontmatter } from '../../../../../../src/learning/files.ts';
 import { markdownTitle, parseRecordFilename, parseRecordStatus, parseTutorHtml } from '../../../../../../src/learning/model.ts';
 import { fileAt, git, mainBranch } from '../git.ts';
-import type { Candidate, SourceReader } from '../types.ts';
+import { type Candidate, SITE_REPO_PRIVATE, type SourceReader } from '../types.ts';
 
 const RECORD_PATH = /^learning\/([^/]+)\/learning-records\/([^/]+)$/;
 const LESSON_PATH = /^learning\/([^/]+)\/lessons\/[^/]+\.html$/;
@@ -89,8 +89,7 @@ const reader: SourceReader = {
       repo: siteRepo,
       paths: [c.file],
       summary,
-      // The site is built and deployed from this repo, so it's public.
-      private: false,
+      private: SITE_REPO_PRIVATE,
       notes: { track, ...(typeof area === 'string' && area.trim() ? { area: `${track}/${area.trim()}` } : {}) },
     });
 

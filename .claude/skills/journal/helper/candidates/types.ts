@@ -28,6 +28,9 @@ export interface Candidate {
   notes?: Record<string, string>;
 }
 
+/** Candidates from this repo aren't private: the site is built and deployed from it, so it's public. */
+export const SITE_REPO_PRIVATE = false;
+
 /** Something a reader couldn't look at, and why. */
 export interface Skipped {
   what: string;

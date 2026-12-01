@@ -1,6 +1,6 @@
 // Closed wayfinder tickets in this repo (any `wayfinder:*` label), through the
 // GitHub source, dated by the day they closed.
-import type { SourceReader } from '../types.ts';
+import { SITE_REPO_PRIVATE, type SourceReader } from '../types.ts';
 
 const reader: SourceReader = {
   name: 'closed wayfinder issues',
@@ -16,8 +16,7 @@ const reader: SourceReader = {
           repo: siteRepo,
           paths: [],
           summary: i.title,
-          // The site is built and deployed from this repo, so it's public.
-          private: false,
+          private: SITE_REPO_PRIVATE,
           signals: [],
         })),
     };
