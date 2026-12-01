@@ -153,14 +153,14 @@ describe('the repos Project and Prototype stubs name', () => {
   it('flags an abandoned Project and a refuted Prototype, with the stub’s fields winning over the meilabs file', async () => {
     const s = await setup();
     await s.stub('projects/gone.yaml', 'repo: sirmeili/gone\nstatus: abandoned');
-    await s.stub('prototypes/nope.yaml', 'repo: sirmeili/nope\nprivate: true');
+    await s.stub('prototypes/nope.yaml', 'repo: sirmeili/nope\nprivate: true\nverdict: refuted');
     await s.onGitHub('sirmeili/gone', {
       'repo.json': '{"visibility": "public"}',
       'files/meilabs.yaml': 'name: Gone\nsummary: S\nstatus: active\n',
       'commits.json': JSON.stringify([{ sha: 'c'.repeat(40), message: 'Last try', date: '2026-11-08T10:00:00Z', paths: ['x.ts'] }]),
     });
     const commit = await s.clone('nope', 'https://github.com/sirmeili/nope');
-    await commit('2026-11-09', 'Disprove it', { 'meilabs.yaml': 'name: Nope\nquestion: Q?\nsummary: S\nverdict: refuted\n' });
+    await commit('2026-11-09', 'Disprove it', { 'meilabs.yaml': 'name: Nope\nquestion: Q?\nsummary: S\nverdict: open\n' });
 
     const out = s.candidates();
 
@@ -168,5 +168,14 @@ describe('the repos Project and Prototype stubs name', () => {
       ['Last try', ['status-abandoned']],
       ['Disprove it', ['verdict-refuted']],
     ]);
+  });
+
+  it('never reads a private clone’s files: its signals come from the stub alone', async () => {
+    const s = await setup();
+    await s.stub('prototypes/hush.yaml', 'repo: sirmeili/hush\nprivate: true');
+    const commit = await s.clone('hush', 'https://github.com/sirmeili/hush');
+    await commit('2026-11-09', 'Disprove it quietly', { 'meilabs.yaml': 'name: Hush\nquestion: Q?\nsummary: S\nverdict: refuted\n' });
+
+    expect(s.candidates().sources.map((c) => [c.summary, c.signals])).toEqual([['Disprove it quietly', []]]);
   });
 });

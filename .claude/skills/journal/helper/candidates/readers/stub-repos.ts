@@ -8,10 +8,13 @@
 // - else (private, no clone) it's listed as skipped.
 //
 // `private` is the stub's `private: true` (the build checks it against GitHub).
-// The stub merged over the repo's meilabs file, as the build merges them,
-// gives the signals: `status-abandoned` for an abandoned Project,
-// `verdict-refuted` for a refuted Prototype. notes.project or notes.prototype
-// names the stub. The meilabs file is the only file read: metadata, not code.
+// The signals are `status-abandoned` for an abandoned Project and
+// `verdict-refuted` for a refuted Prototype. For a public repo they come from
+// the stub merged over the repo's meilabs file, as the build merges them; the
+// meilabs file is the only file read, metadata and not code. A private clone
+// gives commit metadata and paths only (spec #38, "Boundaries"), so a private
+// repo's signals come from its stub alone. notes.project or notes.prototype
+// names the stub.
 import { realpathSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -60,6 +63,7 @@ function defaultBranch(dir: string): string {
   return 'HEAD';
 }
 
+/** The repo's meilabs file, parsed; {} when it's missing or broken. Never called for a private repo. */
 async function meilabsFile(stub: Stub, clone: string | undefined, github: GitHubSource): Promise<Record<string, unknown>> {
   let text: string | null = null;
   if (clone) {
@@ -121,7 +125,8 @@ const reader: SourceReader = {
         }
       }
 
-      const signals = signalsOf(mergeStub(await meilabsFile(stub, clone, github), stub.fields), stub);
+      const fields = isPrivate ? stub.fields : mergeStub(await meilabsFile(stub, clone, github), stub.fields);
+      const signals = signalsOf(fields, stub);
       for (const c of commits) {
         candidates.push({
           source: { commit: `${stub.repo}@${c.sha}` },
