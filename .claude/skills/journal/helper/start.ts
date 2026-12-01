@@ -20,9 +20,7 @@
 // --date defaults to today (local time): the run date.
 import { spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
-import { readBuildConfig, SITE_REPO } from '../../../../src/config.ts';
-import { useGhLoginToken } from '../../../../src/github/gh-login.ts';
-import { createGitHubSource } from '../../../../src/github/index.ts';
+import { prBranches } from './batch-prs.ts';
 
 function git(...args: string[]): { ok: boolean; out: string; err: string } {
   const run = spawnSync('git', args, { encoding: 'utf8' });
@@ -71,13 +69,9 @@ function countAhead(from: string, to: string): number {
  * open PR is never joined (pushing to it would rerun CI), and one whose PR was
  * closed is done, merged or not.
  */
-async function prBranches(): Promise<Set<string>> {
-  const env = { ...process.env };
-  useGhLoginToken(env);
-  const github = createGitHubSource(readBuildConfig(env).github);
+async function withPrs(): Promise<Set<string>> {
   try {
-    const pulls = await github.listPullRequests(`${SITE_REPO.owner}/${SITE_REPO.repo}`, { state: 'all' });
-    return new Set(pulls.map((p) => p.headRef));
+    return await prBranches();
   } catch (e) {
     fail(`couldn't list this site's pull requests, so there's no telling which batch is open: ${(e as Error).message}`);
   }
@@ -86,7 +80,7 @@ async function prBranches(): Promise<Set<string>> {
 const localBatches = git('for-each-ref', '--sort=-committerdate', '--format=%(refname:short)', 'refs/heads/journal/')
   .out.split('\n')
   .filter(Boolean);
-const withPr = await prBranches();
+const withPr = await withPrs();
 // Open batches: journal/ branches ahead of main with no PR, newest commit first.
 const batches = values.new ? [] : localBatches.filter((b) => !withPr.has(b) && countAhead(b, main) > 0);
 if (batches.length > 0) {
