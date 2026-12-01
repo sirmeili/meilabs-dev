@@ -1,7 +1,8 @@
 // Two test runs in one checkout (two terminals, or an agent next to the Owner)
 // build the same fixture cases at the same time. Each run builds into its own
 // folder, with its own Astro cache, so one build never empties the folder the
-// other is reading pages from.
+// other is reading pages from. Both still write <repo>/.astro/, so they take
+// turns through a lock instead of racing on it.
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
