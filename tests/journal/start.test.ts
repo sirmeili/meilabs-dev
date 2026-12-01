@@ -62,6 +62,9 @@ function start(cwd: string, { github = '', mode = 'note', date = '2026-11-30', e
     ...cleanEnv(),
     MEILABS_GITHUB_SOURCE: 'fixture',
     MEILABS_GITHUB_FIXTURES: github || path.join(cwd, '..', 'github'),
+    // The helper's own git (a rebase commits) must not pick up the machine's identity or signing.
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_NOSYSTEM: '1',
     GIT_AUTHOR_NAME: 'Test',
     GIT_AUTHOR_EMAIL: 'test@example.com',
     GIT_COMMITTER_NAME: 'Test',
@@ -112,6 +115,31 @@ describe('starting a /journal run', () => {
     expect(run.status).toBe(0);
     expect(run.stdout.split('\n')).toEqual(['joined journal/2026-11-27', 'Other open batches: journal/2026-11-29']);
     expect(git(clone, 'branch', '--show-current')).toBe('journal/2026-11-27');
+  });
+
+  it('rebases a batch that is behind main onto it', async () => {
+    const { origin, clone } = await repo();
+    await batch(clone, 'journal/2026-11-28');
+    await advanceOrigin(origin);
+    const run = start(clone);
+
+    expect(run).toMatchObject({ status: 0, stdout: 'joined journal/2026-11-28' });
+    expect(git(clone, 'rev-parse', 'HEAD~1')).toBe(git(clone, 'rev-parse', 'origin/main'));
+    expect(git(clone, 'log', '-1', '--format=%s')).toBe('A run on journal/2026-11-28');
+  });
+
+  it('refuses, leaving everything as it was, when rebasing the batch onto main conflicts', async () => {
+    const { origin, clone } = await repo();
+    await batch(clone, 'journal/2026-11-28', 'later.md');
+    await advanceOrigin(origin); // adds a different later.md
+    const before = git(clone, 'rev-parse', 'journal/2026-11-28');
+    const run = start(clone);
+
+    expect(run.status).not.toBe(0);
+    expect(run.stderr).toMatch(/journal\/2026-11-28[\s\S]*conflict/);
+    expect(git(clone, 'branch', '--show-current')).toBe('main');
+    expect(git(clone, 'rev-parse', 'journal/2026-11-28')).toBe(before);
+    expect(git(clone, 'status', '--porcelain')).toBe('');
   });
 
   it('with --new, starts a new batch even when one is open', async () => {

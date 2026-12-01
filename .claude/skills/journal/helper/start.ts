@@ -10,8 +10,11 @@
 // 2. Looks for the open batch: a local journal/ branch with commits ahead of
 //    main (origin's main after a fetch, when there's an origin; the local main
 //    otherwise) and no PR from it. With several, takes the newest.
-// 3. Joins it (switches to it), or with none (or --new) makes a new batch
-//    journal/<date> from main, with -2, -3, ... when the name is taken.
+// 3. Joins it (switches to it, rebasing it onto main when it's behind; on a
+//    conflict, aborts the rebase, switches back and refuses), or with none
+//    (or --new) makes a new batch journal/<date> from main, with -2, -3, ...
+//    when the name is taken. Starting a new batch from any other branch that's
+//    behind main is refused: only a batch is rebased.
 // 4. Prints "joined <branch>" or "new <branch>", then any notes for the Owner.
 // --date defaults to today (local time): the run date.
 import { spawnSync } from 'node:child_process';
@@ -87,8 +90,20 @@ const withPr = await prBranches();
 const batches = values.new ? [] : localBatches.filter((b) => !withPr.has(b) && countAhead(b, main) > 0);
 if (batches.length > 0) {
   const branch = batches[0];
+  const from = git('branch', '--show-current').out;
   const sw = git('switch', '--quiet', branch);
   if (!sw.ok) fail(`couldn't switch to ${branch}: ${sw.err}`);
+  if (countAhead(main, branch) > 0) {
+    const rebase = git('rebase', '--quiet', main);
+    if (!rebase.ok) {
+      git('rebase', '--abort');
+      if (from) git('switch', '--quiet', from);
+      fail(
+        `The open batch ${branch} is behind ${main}, and rebasing it onto ${main} hit a conflict, so nothing changed.\n` +
+          `Rebase it by hand (git switch ${branch} && git rebase ${main}), or start a new batch with --new.\n${rebase.err}`,
+      );
+    }
+  }
   console.log(`joined ${branch}`);
   if (batches.length > 1) console.log(`Other open batches: ${batches.slice(1).join(', ')}`);
   process.exit(0);
