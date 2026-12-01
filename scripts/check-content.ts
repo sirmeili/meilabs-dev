@@ -9,20 +9,12 @@
 //
 // Prints each finding as "[meilabs] <level> <rule>: <message>" and exits
 // non-zero if there's any error. Warnings are printed and don't fail it.
-import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { sync } from 'astro';
 import { readBuildConfig, repoRoot } from '../src/config.ts';
+import { useGhLoginToken } from '../src/github/gh-login.ts';
 import { createGitHubSource } from '../src/github/index.ts';
 import { formatFinding, runBuildRules } from '../src/build-rules/index.ts';
-
-function ghToken(): string | undefined {
-  try {
-    return execFileSync('gh', ['auth', 'token'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 /** Astro's error message, plus the file it's about (relative to the content root) when Astro knows it. */
 function describeSyncError(e: unknown): string {
@@ -32,10 +24,7 @@ function describeSyncError(e: unknown): string {
 }
 
 // Set in process.env, not a copy: the content collections read their settings from it too.
-if ((process.env.MEILABS_GITHUB_SOURCE ?? 'live') === 'live' && !process.env.GITHUB_TOKEN) {
-  const token = ghToken();
-  if (token) process.env.GITHUB_TOKEN = token;
-}
+useGhLoginToken(process.env);
 const config = readBuildConfig();
 
 let failed = false;

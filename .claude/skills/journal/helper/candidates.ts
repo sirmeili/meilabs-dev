@@ -20,10 +20,10 @@
 // reached only through the site's GitHub source (src/github/), set up as the
 // build sets it up (src/config.ts); with the live source and no GITHUB_TOKEN,
 // the `gh` login's token is used. Claude Code session transcripts are never read.
-import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { readBuildConfig, SITE_REPO } from '../../../../src/config.ts';
+import { useGhLoginToken } from '../../../../src/github/gh-login.ts';
 import { createGitHubSource } from '../../../../src/github/index.ts';
 import { coverage } from './candidates/coverage.ts';
 import { localEntries, openJournalDrafts } from './candidates/entries.ts';
@@ -42,14 +42,6 @@ function today(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-function ghToken(): string | undefined {
-  try {
-    return execFileSync('gh', ['auth', 'token'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const { values } = parseArgs({
   options: {
@@ -63,7 +55,7 @@ if (values.since !== undefined && !DAY.test(values.since)) fail(`--since must be
 if (values.today !== undefined && !DAY.test(values.today)) fail(`--today must be YYYY-MM-DD, got "${values.today}"`);
 
 const env = { ...process.env };
-if ((env.MEILABS_GITHUB_SOURCE ?? 'live') === 'live' && !env.GITHUB_TOKEN) env.GITHUB_TOKEN = ghToken();
+useGhLoginToken(env);
 const github = createGitHubSource(readBuildConfig(env).github);
 const contentRoot = path.resolve(values['content-root']);
 const siteRepo = `${SITE_REPO.owner}/${SITE_REPO.repo}`;
