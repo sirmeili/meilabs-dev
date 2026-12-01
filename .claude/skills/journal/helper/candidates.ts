@@ -6,12 +6,15 @@
 //   {
 //     "window":  {"start": "YYYY-MM-DD" | null, "end": "YYYY-MM-DD", "startChosenBy": "since" | "newest-entry-with-evidence" | "no-entry-with-evidence"},
 //     "sources": [{"source": {"commit": "owner/repo@sha"}, "date", "repo", "paths", "summary", "private", "signals", "notes"?}, ...],
-//     "skipped": [{"what", "reason"}, ...]
+//     "skipped": [{"what", "reason"}, ...],
+//     "courseStatusChanges": [{"course": "<slug>", "date", "from", "to"}, ...]
 //   }
 //
 // `sources` holds every Source in the window that no Entry covers, oldest
 // first. Covered = cited in `sources:` by any Entry in the content root
 // (drafts too) or by a draft in an open PR from a journal/ branch.
+// `courseStatusChanges` lists every Course status change in the window,
+// covered or not; the uncovered ones are in `sources` too.
 // The window starts at the newest `date` among Entries with a non-url Source
 // (all history when there's none), or at --since, and ends on --today
 // (default: today, local time).
@@ -64,13 +67,17 @@ const entries = await localEntries(contentRoot);
 const window = chooseWindow(entries, values.today ?? today(), values.since);
 const covered = coverage([...entries, ...(await openJournalDrafts(github, siteRepo))]);
 
-const sources: Candidate[] = [];
+const inTheWindow: Candidate[] = [];
 const skipped: Skipped[] = [];
 for (const reader of await loadReaders()) {
   const found = await reader.read({ contentRoot, clonesDir: values.clones, siteRepo, window, github });
-  sources.push(...found.candidates.filter((c) => inWindow(c.date, window) && !covered(c)));
+  inTheWindow.push(...found.candidates.filter((c) => inWindow(c.date, window)));
   skipped.push(...(found.skipped ?? []));
 }
-sources.sort((a, b) => a.date.localeCompare(b.date) || a.repo.localeCompare(b.repo));
+inTheWindow.sort((a, b) => a.date.localeCompare(b.date) || a.repo.localeCompare(b.repo));
+const sources = inTheWindow.filter((c) => !covered(c));
+const courseStatusChanges = inTheWindow
+  .filter((c) => c.signals.includes('course-status-change'))
+  .map((c) => ({ course: c.source.course, date: c.date, from: c.notes?.from, to: c.notes?.to }));
 
-console.log(JSON.stringify({ window, sources, skipped }, null, 2));
+console.log(JSON.stringify({ window, sources, skipped, courseStatusChanges }, null, 2));

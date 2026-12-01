@@ -31,6 +31,7 @@ interface Output {
   window: { start: string | null; end: string; startChosenBy: string };
   sources: Candidate[];
   skipped: unknown[];
+  courseStatusChanges: { course: string; date: string; from: string; to: string }[];
 }
 
 /** A temp copy of this repo with no history yet, plus an empty fixture GitHub source and a home folder. */
@@ -374,6 +375,31 @@ sources:
   - course: evals
 `);
     expect(coursesIn(s.candidates('2026-11-20', '--since', '2026-11-01'))).toEqual([]);
+  });
+
+  it('lists every Course status change in the window with from → to, covered or not', async () => {
+    const s = await site();
+    await s.commit('2026-10-20', 'Add the evals course', { 'courses/evals.md': course('planned') });
+    await s.commit('2026-10-25', 'Start the evals course', { 'courses/evals.md': course('in-progress') });
+    await s.commit('2026-11-03', 'Finish the evals course', { 'courses/evals.md': course('finished') });
+    await s.commit('2026-11-04', 'Add the rust book', { 'courses/rust.md': course('planned').replace('Evals in practice', 'The Rust book') });
+    await s.commit('2026-11-12', 'Drop the rust book', { 'courses/rust.md': course('abandoned').replace('Evals in practice', 'The Rust book') });
+    await s.entry('2026-11-03-finished', `
+title: Finished the evals course
+date: 2026-11-03
+kind: milestone
+about: []
+sources:
+  - course: evals
+`);
+
+    const out = s.candidates('2026-11-20', '--since', '2026-11-01');
+
+    expect(out.courseStatusChanges).toEqual([
+      { course: 'evals', date: '2026-11-03', from: 'in-progress', to: 'finished' },
+      { course: 'rust', date: '2026-11-12', from: 'planned', to: 'abandoned' },
+    ]);
+    expect(coursesIn(out).map((c) => c.source)).toEqual([{ course: 'rust' }]);
   });
 });
 
