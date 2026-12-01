@@ -43,7 +43,7 @@ A group of related Sources that tell one story, such as a feature built, an appr
 _Avoid_: Story, topic
 
 **Batch**:
-A local `journal/<date>` branch that collects /journal runs, one commit each, until `/journal pr` pushes it and opens one PR for all of them. A batch with a PR takes no more runs.
+A `journal/<date>` branch that collects /journal runs, one commit each, pushed after every run, until `/journal pr` opens one PR for all of them. A batch with a PR takes no more runs.
 _Avoid_: Run branch, journal branch
 
 **Course**:
