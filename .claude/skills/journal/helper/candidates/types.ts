@@ -25,7 +25,29 @@ export interface Candidate {
   private: boolean;
   signals: Signal[];
   /** Facts a reader adds for the Thread grouping, e.g. {branch: "spike/x"}. */
-  notes?: Record<string, string>;
+  notes?: CandidateNotes;
+}
+
+/** The facts readers add to a Candidate; each is there only when it applies. */
+export interface CandidateNotes {
+  /** The abandoned branch a commit is on. */
+  branch?: string;
+  /** The Track of a Learning record or Lesson. */
+  track?: string;
+  /** Its Area, as an `area:` ref ("<track>/<slug>"). */
+  area?: string;
+  /** The Lesson's file, for a commit that added one. */
+  lesson?: string;
+  /** The record that replaced a superseded one, as a `record:` id. */
+  supersededBy?: string;
+  /** A Course status change's old status. */
+  from?: string;
+  /** A Course status change's new status. */
+  to?: string;
+  /** The Project stub (its id) whose repo a commit is from. */
+  project?: string;
+  /** The Prototype stub (its id) whose repo a commit is from. */
+  prototype?: string;
 }
 
 /** Candidates from this repo aren't private: the site is built and deployed from it, so it's public. */

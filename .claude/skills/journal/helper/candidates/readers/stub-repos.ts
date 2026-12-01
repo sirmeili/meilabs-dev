@@ -133,7 +133,7 @@ const reader: SourceReader = {
           summary: c.summary,
           private: isPrivate,
           signals: [...signals],
-          notes: { [stub.kind]: stub.id },
+          notes: stub.kind === 'project' ? { project: stub.id } : { prototype: stub.id },
         });
       }
     }
