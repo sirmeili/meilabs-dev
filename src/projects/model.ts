@@ -50,6 +50,9 @@ export const projectFields = z.object({
   ...failure,
   /** Bench notes' numbers, as value and label pairs: written in the meilabs file, or the Stub, never guessed. */
   stats: z.array(z.strictObject({ value: z.union([text, z.number()]).transform(String), label: text })).default([]),
+  /** Overrides of what the build works out from the repo (./facts.ts): its languages and latest release's tag. */
+  languages: z.array(text).optional(),
+  release: text.optional(),
   /** How the Project page is presented (./page.ts). Written in the Stub. */
   page: pageBlock.optional(),
 });
@@ -95,6 +98,10 @@ export interface Project extends ItemBase {
   taught?: string;
   /** Bench notes' stats, as written. */
   stats: Stat[];
+  /** Written languages, over the ones GitHub reports. */
+  languages?: string[];
+  /** A written latest release tag, over the repo's. */
+  release?: string;
   /** The Stub's `page:` block. Without it, the Project page is the plain one. */
   page?: ProjectPage;
 }
@@ -157,6 +164,8 @@ export function toProject(id: string, repo: string, isPrivate: boolean, f: z.inf
     why: f.why,
     taught: f.taught,
     stats: f.stats,
+    languages: f.languages,
+    release: f.release,
     page: f.page,
   };
 }

@@ -22,6 +22,7 @@ import Surfaces from '../../components/project-page/Surfaces.astro';
 import { getPublishedEntries } from '../../entries/collection.ts';
 import { sectionCrumbs } from '../../nav/breadcrumbs.ts';
 import { getCatalog, itemCommits } from '../../projects/catalog.ts';
+import { heroBadge, projectFacts } from '../../projects/facts.ts';
 import { entriesAbout, grewFrom, itemFailureStamp, type Project } from '../../projects/model.ts';
 import { sectionByKey } from '../../sections/index.ts';
 import '../../styles/ledger.css';
@@ -45,18 +46,19 @@ const stamp = itemFailureStamp(project);
 const commits = await itemCommits(project);
 const section = sectionByKey('projects');
 const page = project.page;
+const facts = page ? await projectFacts(project) : undefined;
 ---
 <Base title={project.name} description={project.summary} crumbs={sectionCrumbs(section, { title: project.name })}>
   <div class="container">
     {page ? (
       <article class="page project-page">
         <Hero project={project} page={page}>
-          {/* #67: the status badge, slot="badge" */}
+          <p slot="badge" class="hero-badge mono">{heroBadge(project, facts!)}</p>
         </Hero>
         {stamp && <FailureBanner label={stamp} why={project.why} taught={project.taught} />}
         {/* #66: the Sketch figure */}
-        <Details project={project} origin={origin} />
-        <SpecSheet page={page} />
+        <Details project={project} origin={origin} withoutStarted />
+        <SpecSheet page={page} facts={facts!} />
         <HowItWorks page={page} />
         <Surfaces project={project} page={page} />
         {/* #69: the Build log */}

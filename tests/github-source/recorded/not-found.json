@@ -1,0 +1,7 @@
+{
+  "request": "GET /repos/<a repo that doesn't exist, or that the token can't see>",
+  "note": "Recorded 2026-12-01.",
+  "status": 404,
+  "headers": {},
+  "body": {"message":"Not Found","documentation_url":"https://docs.github.com/rest/repos/repos#get-a-repository","status":"404"}
+}

@@ -1,0 +1,6 @@
+name: Tally
+summary: A Project that writes its own facts.
+status: active
+started: 2025-03-01
+languages: [Rust, WebAssembly]
+release: v2.0.0
