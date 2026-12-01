@@ -50,7 +50,7 @@ A `skill: journal` Source (or a new Skill) fails the check until the Skill is on
 
 ## 5. Commit and open the PR
 
-With no drafts (and, in `course`, no Course change), open no PR: switch back to the branch the run started from, delete the run's branch, and tell the Owner nothing was written.
+With no drafts (and, in `course`, no Course change; in `catch-up`, no change to `backfill.md`), open no PR: switch back to the branch the run started from, delete the run's branch, and tell the Owner nothing was written.
 
 Otherwise commit the drafts on the run's branch, push it, and open one PR against `main` under the Owner's `gh` login:
 
