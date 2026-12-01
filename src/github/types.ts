@@ -100,6 +100,8 @@ export interface GitHubSource {
   readFile(repo: string, path: string, opts?: { ref?: string }): Promise<string | null>;
   /** Names of the folders directly inside a folder, sorted; [] when the repo has no such folder. Throws RepoUnreadableError for an unreadable repo. */
   listFolders(repo: string, path: string): Promise<string[]>;
+  /** Names of the files directly inside a folder (not its folders), sorted; [] when the repo has no such folder. Throws RepoUnreadableError for an unreadable repo. */
+  listFiles(repo: string, path: string): Promise<string[]>;
   /** Recent commits touching a path (a file or a folder; "" for the whole repo), newest first. Throws RepoUnreadableError for an unreadable repo. */
   listCommits(repo: string, path: string, opts?: { limit?: number }): Promise<Commit[]>;
   /**

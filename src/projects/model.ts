@@ -59,6 +59,11 @@ export const projectFields = z.object({
   ...failure,
   /** Bench notes' numbers, as value and label pairs: written in the meilabs file, or the Stub, never guessed. */
   stats: z.array(z.strictObject({ value: z.union([text, z.number()]).transform(String), label: text })).default([]),
+  /**
+   * Decision records, written in the meilabs file by a repo without an ADR
+   * folder. Written wins: when given, the folder isn't read (./decisions.ts).
+   */
+  decisions: z.array(z.strictObject({ number: z.number().int().positive(), title: text })).optional(),
   /** Overrides of what the build works out from the repo (./facts.ts): its languages and latest release's tag. */
   languages: z.array(text).optional(),
   release: text.optional(),
@@ -96,6 +101,14 @@ export interface Stat {
   label: string;
 }
 
+/** A hard-to-reverse choice written down with its reason: "0003", "No deletes, only reversals". */
+export interface DecisionRecord {
+  number: number;
+  title: string;
+  /** Its file in the repo ("docs/adr/0003-no-deletes.md"), when it's read from the ADR folder. */
+  path?: string;
+}
+
 interface ItemBase {
   id: string;
   /** "owner/name", from the stub. */
@@ -119,6 +132,12 @@ export interface Project extends ItemBase {
   taught?: string;
   /** Bench notes' stats, as written. */
   stats: Stat[];
+  /**
+   * Its Decision records: the meilabs file's `decisions:`, else read from the
+   * repo's ADR folder when the Project has a page (./decisions.ts). [] when
+   * there are none.
+   */
+  decisions: DecisionRecord[];
   /** Written languages, over the ones GitHub reports. */
   languages?: string[];
   /** A written latest release tag, over the repo's. */
@@ -193,6 +212,7 @@ export function toProject(id: string, repo: string, isPrivate: boolean, f: z.inf
     why: f.why,
     taught: f.taught,
     stats: f.stats,
+    decisions: f.decisions ?? [],
     languages: f.languages,
     release: f.release,
     roadmap: f.roadmap,

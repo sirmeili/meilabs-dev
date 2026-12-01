@@ -1,0 +1,5 @@
+# Features Decision record 7, which the repo's ADR folder doesn't have.
+repo: sirmeili/archive
+page:
+  bench:
+    featured: [1, 7]

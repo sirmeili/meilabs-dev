@@ -95,6 +95,53 @@ describe('live GitHub source: first commit', () => {
   });
 });
 
+describe('live GitHub source: files in a folder', () => {
+  it('lists the names of the files in a folder, sorted', async () => {
+    replayGitHub({ '/repos/npryce/adr-tools/contents/doc/adr': recorded('adr-tools-contents-doc-adr') });
+
+    expect(await github.listFiles('npryce/adr-tools', 'doc/adr')).toEqual([
+      '0001-record-architecture-decisions.md',
+      '0002-implement-as-shell-scripts.md',
+      '0003-single-command-with-subcommands.md',
+      '0004-markdown-format.md',
+      '0005-help-comments.md',
+      '0006-packaging-and-distribution-in-other-version-control-repositories.md',
+      '0007-invoke-adr-config-executable-to-get-configuration.md',
+      '0008-use-iso-8601-format-for-dates.md',
+      '0009-help-scripts.md',
+    ]);
+  });
+
+  it('leaves out the folders inside it', async () => {
+    replayGitHub({
+      '/repos/sirmeili/mixed/contents/docs': answer(200, [
+        { name: 'adr', path: 'docs/adr', type: 'dir' },
+        { name: 'README.md', path: 'docs/README.md', type: 'file' },
+      ]),
+    });
+
+    expect(await github.listFiles('sirmeili/mixed', 'docs')).toEqual(['README.md']);
+  });
+
+  it('lists none when the repo has no such folder', async () => {
+    replayGitHub({
+      '/repos/npryce/adr-tools/contents/docs/adr': recorded('not-found'),
+      '/repos/npryce/adr-tools': answer(200, { full_name: 'npryce/adr-tools', private: false }),
+    });
+
+    expect(await github.listFiles('npryce/adr-tools', 'docs/adr')).toEqual([]);
+  });
+
+  it('throws RepoUnreadableError for a repo it can’t read', async () => {
+    replayGitHub({
+      '/repos/sirmeili/no-such-repo/contents/docs/adr': recorded('not-found'),
+      '/repos/sirmeili/no-such-repo': recorded('not-found'),
+    });
+
+    await expect(github.listFiles('sirmeili/no-such-repo', 'docs/adr')).rejects.toBeInstanceOf(RepoUnreadableError);
+  });
+});
+
 describe('live GitHub source: sub-issues', () => {
   it('lists an issue’s sub-issues in order, with title, state and how far along their own sub-issues are', async () => {
     replayGitHub({ '/repos/sirmeili/meilabs-dev/issues/62/sub_issues?per_page=100': recorded('meilabs-dev-62-sub-issues') });

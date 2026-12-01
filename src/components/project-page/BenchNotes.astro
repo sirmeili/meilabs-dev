@@ -1,11 +1,13 @@
 ---
 // The Project page's Bench notes: how the agents built it. The quote and
 // paragraph come from the Stub's `page.bench`; the stats from `stats:` in the
-// meilabs file, or the Stub's, which wins. Absent when there's nothing to show.
-//
-// #68: Decision records join here, and their count joins the stats.
+// meilabs file, or the Stub's, which wins, then the count of the Project's
+// Decision records. The records listed are the Stub's `page.bench.featured`,
+// else the four newest; on a public repo each links to its file. Absent when
+// there's nothing to show.
 import type { Project } from '../../projects/model.ts';
 import type { ProjectPage } from '../../projects/page.ts';
+import { decisionRecordUrl, recordNumber, shownDecisionRecords } from '../../projects/decisions.ts';
 
 interface Props {
   project: Project;
@@ -14,8 +16,12 @@ interface Props {
 
 const { project, page } = Astro.props;
 const { quote, paragraph } = page.bench;
-const stats = project.stats;
-const hasContent = !!quote || !!paragraph || stats.length > 0;
+const records = shownDecisionRecords(project);
+const count = project.decisions.length;
+const stats = count > 0
+  ? [...project.stats, { value: String(count), label: count === 1 ? 'decision record' : 'decision records' }]
+  : project.stats;
+const hasContent = !!quote || !!paragraph || stats.length > 0 || records.length > 0;
 ---
 {hasContent && (
   <section class="block bench-notes" aria-labelledby="bench-notes-title">
@@ -28,6 +34,18 @@ const hasContent = !!quote || !!paragraph || stats.length > 0;
           <li class="bench-stat"><span class="stat-value">{stat.value}</span><span class="stat-label mono">{stat.label}</span></li>
         ))}
       </ul>
+    )}
+    {records.length > 0 && (
+      <div class="decision-records">
+        <h3 class="decision-records-title mono">Decision records</h3>
+        <ul class="decision-record-list">
+          {records.map((record) => {
+            const href = decisionRecordUrl(project, record);
+            const body = <><span class="record-number mono">{recordNumber(record)}</span><span class="record-title">{record.title}</span></>;
+            return <li class="decision-record">{href ? <a href={href}>{body}</a> : body}</li>;
+          })}
+        </ul>
+      </div>
     )}
   </section>
 )}

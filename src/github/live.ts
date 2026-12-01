@@ -3,9 +3,10 @@
 // Tokens: `token` (GITHUB_TOKEN in Actions, `gh auth token` locally) is tried
 // first; when GitHub answers 401/403/404, the call is retried with
 // `privateToken`, the fine-grained read-only token for the Owner's private
-// repos. Releases, languages, the first commit and sub-issues are tested
-// against answers recorded from GitHub (tests/github-source/live-source.test.ts);
-// the other reads are checked by running the real build.
+// repos. Releases, languages, the first commit, files in a folder and
+// sub-issues are tested against answers recorded from GitHub
+// (tests/github-source/live-source.test.ts); the other reads are checked by
+// running the real build.
 import {
   DEFAULT_COMMIT_LIMIT,
   RepoUnreadableError,
@@ -101,6 +102,19 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
     return body.private ? 'private' : 'public';
   }
 
+  /** What's directly inside a folder; [] when the repo has no such folder (or it's a file). */
+  async function folderEntries(repo: string, folder: string): Promise<{ name: string; type: string }[]> {
+    const encoded = folder.split('/').map(encodeURIComponent).join('/');
+    const res = await request(`${API}/repos/${repo}/contents/${encoded}`);
+    if (res.status === 404) {
+      await getVisibility(repo); // throws if it's the repo, not the folder, we can't see
+      return [];
+    }
+    if (!res.ok) await failed(res, `listing ${repo}/${folder}`);
+    const body = (await res.json()) as { name: string; type: string }[] | { type: string };
+    return Array.isArray(body) ? body : []; // a file, not a folder
+  }
+
   return {
     getVisibility,
 
@@ -129,16 +143,11 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
     },
 
     async listFolders(repo, folder) {
-      const encoded = folder.split('/').map(encodeURIComponent).join('/');
-      const res = await request(`${API}/repos/${repo}/contents/${encoded}`);
-      if (res.status === 404) {
-        await getVisibility(repo); // throws if it's the repo, not the folder, we can't see
-        return [];
-      }
-      if (!res.ok) await failed(res, `listing ${repo}/${folder}`);
-      const body = (await res.json()) as { name: string; type: string }[] | { type: string };
-      if (!Array.isArray(body)) return []; // a file, not a folder
-      return body.filter((e) => e.type === 'dir').map((e) => e.name).sort();
+      return (await folderEntries(repo, folder)).filter((e) => e.type === 'dir').map((e) => e.name).sort();
+    },
+
+    async listFiles(repo, folder) {
+      return (await folderEntries(repo, folder)).filter((e) => e.type === 'file').map((e) => e.name).sort();
     },
 
     async listCommits(repo, forPath, opts = {}) {

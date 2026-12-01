@@ -1,0 +1,152 @@
+{
+  "request": "GET /repos/npryce/adr-tools/contents/doc/adr",
+  "note": "Recorded 2026-12-01.",
+  "status": 200,
+  "headers": {},
+  "body": [
+    {
+      "name": "0001-record-architecture-decisions.md",
+      "path": "doc/adr/0001-record-architecture-decisions.md",
+      "sha": "f308600007780033a2a31bb03e4b21392c62db45",
+      "size": 399,
+      "url": "https://api.github.com/repos/npryce/adr-tools/contents/doc/adr/0001-record-architecture-decisions.md?ref=master",
+      "html_url": "https://github.com/npryce/adr-tools/blob/master/doc/adr/0001-record-architecture-decisions.md",
+      "git_url": "https://api.github.com/repos/npryce/adr-tools/git/blobs/f308600007780033a2a31bb03e4b21392c62db45",
+      "download_url": "https://raw.githubusercontent.com/npryce/adr-tools/master/doc/adr/0001-record-architecture-decisions.md",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/npryce/adr-tools/contents/doc/adr/0001-record-architecture-decisions.md?ref=master",
+        "git": "https://api.github.com/repos/npryce/adr-tools/git/blobs/f308600007780033a2a31bb03e4b21392c62db45",
+        "html": "https://github.com/npryce/adr-tools/blob/master/doc/adr/0001-record-architecture-decisions.md"
+      }
+    },
+    {
+      "name": "0002-implement-as-shell-scripts.md",
+      "path": "doc/adr/0002-implement-as-shell-scripts.md",
+      "sha": "8e6ea15e668eb481dc1d887bb5fe637553e91022",
+      "size": 645,
+      "url": "https://api.github.com/repos/npryce/adr-tools/contents/doc/adr/0002-implement-as-shell-scripts.md?ref=master",
+      "html_url": "https://github.com/npryce/adr-tools/blob/master/doc/adr/0002-implement-as-shell-scripts.md",
+      "git_url": "https://api.github.com/repos/npryce/adr-tools/git/blobs/8e6ea15e668eb481dc1d887bb5fe637553e91022",
+      "download_url": "https://raw.githubusercontent.com/npryce/adr-tools/master/doc/adr/0002-implement-as-shell-scripts.md",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/npryce/adr-tools/contents/doc/adr/0002-implement-as-shell-scripts.md?ref=master",
+        "git": "https://api.github.com/repos/npryce/adr-tools/git/blobs/8e6ea15e668eb481dc1d887bb5fe637553e91022",
+        "html": "https://github.com/npryce/adr-tools/blob/master/doc/adr/0002-implement-as-shell-scripts.md"
+      }
+    },
+    {
+      "name": "0003-single-command-with-subcommands.md",
+      "path": "doc/adr/0003-single-command-with-subcommands.md",
+      "sha": "f64db8da1c0dfdc0eee50bc04506c600b8ccd4cb",
+      "size": 1167,
+      "url": "https://api.github.com/repos/npryce/adr-tools/contents/doc/adr/0003-single-command-with-subcommands.md?ref=master",
+      "html_url": "https://github.com/npryce/adr-tools/blob/master/doc/adr/0003-single-command-with-subcommands.md",
+      "git_url": "https://api.github.com/repos/npryce/adr-tools/git/blobs/f64db8da1c0dfdc0eee50bc04506c600b8ccd4cb",
+      "download_url": "https://raw.githubusercontent.com/npryce/adr-tools/master/doc/adr/0003-single-command-with-subcommands.md",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/npryce/adr-tools/contents/doc/adr/0003-single-command-with-subcommands.md?ref=master",
+        "git": "https://api.github.com/repos/npryce/adr-tools/git/blobs/f64db8da1c0dfdc0eee50bc04506c600b8ccd4cb",
+        "html": "https://github.com/npryce/adr-tools/blob/master/doc/adr/0003-single-command-with-subcommands.md"
+      }
+    },
+    {
+      "name": "0004-markdown-format.md",
+      "path": "doc/adr/0004-markdown-format.md",
+      "sha": "160d1689fbb0374c11a87e000b2f1b46aa5bb7b9",
+      "size": 962,
+      "url": "https://api.github.com/repos/npryce/adr-tools/contents/doc/adr/0004-markdown-format.md?ref=master",
+      "html_url": "https://github.com/npryce/adr-tools/blob/master/doc/adr/0004-markdown-format.md",
+      "git_url": "https://api.github.com/repos/npryce/adr-tools/git/blobs/160d1689fbb0374c11a87e000b2f1b46aa5bb7b9",
+      "download_url": "https://raw.githubusercontent.com/npryce/adr-tools/master/doc/adr/0004-markdown-format.md",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/npryce/adr-tools/contents/doc/adr/0004-markdown-format.md?ref=master",
+        "git": "https://api.github.com/repos/npryce/adr-tools/git/blobs/160d1689fbb0374c11a87e000b2f1b46aa5bb7b9",
+        "html": "https://github.com/npryce/adr-tools/blob/master/doc/adr/0004-markdown-format.md"
+      }
+    },
+    {
+      "name": "0005-help-comments.md",
+      "path": "doc/adr/0005-help-comments.md",
+      "sha": "b19bf0fb101b8ae87dcf93f402a20fc353217ad1",
+      "size": 1122,
+      "url": "https://api.github.com/repos/npryce/adr-tools/contents/doc/adr/0005-help-comments.md?ref=master",
+      "html_url": "https://github.com/npryce/adr-tools/blob/master/doc/adr/0005-help-comments.md",
+      "git_url": "https://api.github.com/repos/npryce/adr-tools/git/blobs/b19bf0fb101b8ae87dcf93f402a20fc353217ad1",
+      "download_url": "https://raw.githubusercontent.com/npryce/adr-tools/master/doc/adr/0005-help-comments.md",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/npryce/adr-tools/contents/doc/adr/0005-help-comments.md?ref=master",
+        "git": "https://api.github.com/repos/npryce/adr-tools/git/blobs/b19bf0fb101b8ae87dcf93f402a20fc353217ad1",
+        "html": "https://github.com/npryce/adr-tools/blob/master/doc/adr/0005-help-comments.md"
+      }
+    },
+    {
+      "name": "0006-packaging-and-distribution-in-other-version-control-repositories.md",
+      "path": "doc/adr/0006-packaging-and-distribution-in-other-version-control-repositories.md",
+      "sha": "4a3485f79e5e4320102c9974a0bdb343f6985f41",
+      "size": 1172,
+      "url": "https://api.github.com/repos/npryce/adr-tools/contents/doc/adr/0006-packaging-and-distribution-in-other-version-control-repositories.md?ref=master",
+      "html_url": "https://github.com/npryce/adr-tools/blob/master/doc/adr/0006-packaging-and-distribution-in-other-version-control-repositories.md",
+      "git_url": "https://api.github.com/repos/npryce/adr-tools/git/blobs/4a3485f79e5e4320102c9974a0bdb343f6985f41",
+      "download_url": "https://raw.githubusercontent.com/npryce/adr-tools/master/doc/adr/0006-packaging-and-distribution-in-other-version-control-repositories.md",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/npryce/adr-tools/contents/doc/adr/0006-packaging-and-distribution-in-other-version-control-repositories.md?ref=master",
+        "git": "https://api.github.com/repos/npryce/adr-tools/git/blobs/4a3485f79e5e4320102c9974a0bdb343f6985f41",
+        "html": "https://github.com/npryce/adr-tools/blob/master/doc/adr/0006-packaging-and-distribution-in-other-version-control-repositories.md"
+      }
+    },
+    {
+      "name": "0007-invoke-adr-config-executable-to-get-configuration.md",
+      "path": "doc/adr/0007-invoke-adr-config-executable-to-get-configuration.md",
+      "sha": "a649b235674a3fe1d0595788a37066372850f209",
+      "size": 1151,
+      "url": "https://api.github.com/repos/npryce/adr-tools/contents/doc/adr/0007-invoke-adr-config-executable-to-get-configuration.md?ref=master",
+      "html_url": "https://github.com/npryce/adr-tools/blob/master/doc/adr/0007-invoke-adr-config-executable-to-get-configuration.md",
+      "git_url": "https://api.github.com/repos/npryce/adr-tools/git/blobs/a649b235674a3fe1d0595788a37066372850f209",
+      "download_url": "https://raw.githubusercontent.com/npryce/adr-tools/master/doc/adr/0007-invoke-adr-config-executable-to-get-configuration.md",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/npryce/adr-tools/contents/doc/adr/0007-invoke-adr-config-executable-to-get-configuration.md?ref=master",
+        "git": "https://api.github.com/repos/npryce/adr-tools/git/blobs/a649b235674a3fe1d0595788a37066372850f209",
+        "html": "https://github.com/npryce/adr-tools/blob/master/doc/adr/0007-invoke-adr-config-executable-to-get-configuration.md"
+      }
+    },
+    {
+      "name": "0008-use-iso-8601-format-for-dates.md",
+      "path": "doc/adr/0008-use-iso-8601-format-for-dates.md",
+      "sha": "4146f11dfac60405acedb6fa2c505db77e819c2a",
+      "size": 1472,
+      "url": "https://api.github.com/repos/npryce/adr-tools/contents/doc/adr/0008-use-iso-8601-format-for-dates.md?ref=master",
+      "html_url": "https://github.com/npryce/adr-tools/blob/master/doc/adr/0008-use-iso-8601-format-for-dates.md",
+      "git_url": "https://api.github.com/repos/npryce/adr-tools/git/blobs/4146f11dfac60405acedb6fa2c505db77e819c2a",
+      "download_url": "https://raw.githubusercontent.com/npryce/adr-tools/master/doc/adr/0008-use-iso-8601-format-for-dates.md",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/npryce/adr-tools/contents/doc/adr/0008-use-iso-8601-format-for-dates.md?ref=master",
+        "git": "https://api.github.com/repos/npryce/adr-tools/git/blobs/4146f11dfac60405acedb6fa2c505db77e819c2a",
+        "html": "https://github.com/npryce/adr-tools/blob/master/doc/adr/0008-use-iso-8601-format-for-dates.md"
+      }
+    },
+    {
+      "name": "0009-help-scripts.md",
+      "path": "doc/adr/0009-help-scripts.md",
+      "sha": "0146d127c264213a81bea75e28f482dcbe115e14",
+      "size": 733,
+      "url": "https://api.github.com/repos/npryce/adr-tools/contents/doc/adr/0009-help-scripts.md?ref=master",
+      "html_url": "https://github.com/npryce/adr-tools/blob/master/doc/adr/0009-help-scripts.md",
+      "git_url": "https://api.github.com/repos/npryce/adr-tools/git/blobs/0146d127c264213a81bea75e28f482dcbe115e14",
+      "download_url": "https://raw.githubusercontent.com/npryce/adr-tools/master/doc/adr/0009-help-scripts.md",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/npryce/adr-tools/contents/doc/adr/0009-help-scripts.md?ref=master",
+        "git": "https://api.github.com/repos/npryce/adr-tools/git/blobs/0146d127c264213a81bea75e28f482dcbe115e14",
+        "html": "https://github.com/npryce/adr-tools/blob/master/doc/adr/0009-help-scripts.md"
+      }
+    }
+  ]
+}

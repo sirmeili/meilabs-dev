@@ -1,0 +1,5 @@
+# A private Project with an ADR folder: titles show, no links (#68).
+repo: sirmeili/vault
+private: true
+page:
+  tagline: Locked up.
