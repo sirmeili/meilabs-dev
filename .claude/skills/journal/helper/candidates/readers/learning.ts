@@ -58,8 +58,26 @@ function changes(repoDir: string, main: string): Change[] {
 const show = (repoDir: string, rev: string, file: string) =>
   gitOk(repoDir, 'cat-file', '-e', `${rev}:${file}`) ? git(repoDir, 'show', `${rev}:${file}`) : undefined;
 
-const isSuperseded = (text: string | undefined) =>
-  text !== undefined && parseRecordStatus(readFrontmatter(text).data.status)?.supersededBy !== undefined;
+/** A record's frontmatter and body; broken YAML reads as none (it's the content check's job). */
+function record(text: string): { data: Record<string, unknown>; body: string } {
+  try {
+    return readFrontmatter(text);
+  } catch {
+    return { data: {}, body: text };
+  }
+}
+
+/** The number of the record that replaced this one, when its `status` says it was superseded. */
+const supersededNumber = (text: string | undefined) =>
+  text === undefined ? undefined : parseRecordStatus(record(text).data.status)?.supersededBy;
+
+/** Every record id in a Track at a commit. */
+function recordIds(repoDir: string, rev: string, track: string): string[] {
+  const dir = `learning/${track}/learning-records/`;
+  return git(repoDir, 'ls-tree', '--name-only', rev, dir)
+    .split('\n')
+    .flatMap((file) => recordAt(file)?.id ?? []);
+}
 
 const reader: SourceReader = {
   name: 'Learning records and Lessons',
@@ -82,9 +100,20 @@ const reader: SourceReader = {
     for (const c of changes(contentRoot, main)) {
       const text = show(contentRoot, c.sha, c.file) ?? '';
       const rec = recordAt(c.file);
-      if (!rec || c.status !== 'A') continue;
-      const { data, body } = readFrontmatter(text);
-      candidates.push({ source: { record: rec.id }, ...base(c, rec.track, data.area, markdownTitle(body) ?? rec.id), signals: [] });
+      if (!rec) continue;
+      const supersededBy = supersededNumber(text);
+      if (c.status === 'M' && (supersededBy === undefined || supersededNumber(show(contentRoot, `${c.sha}^`, c.file)) !== undefined)) continue;
+      const { data, body } = record(text);
+      const candidate: Candidate = {
+        source: { record: rec.id },
+        ...base(c, rec.track, data.area, markdownTitle(body) ?? rec.id),
+        signals: c.status === 'M' ? ['superseded'] : [],
+      };
+      if (c.status === 'M') {
+        const by = recordIds(contentRoot, c.sha, rec.track).find((id) => Number(id.split('/')[1].slice(0, 4)) === supersededBy);
+        if (by) candidate.notes = { ...candidate.notes, supersededBy: by };
+      }
+      candidates.push(candidate);
     }
     return { candidates };
   },

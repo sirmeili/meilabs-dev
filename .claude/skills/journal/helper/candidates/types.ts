@@ -3,8 +3,11 @@
 // no Entry covers.
 import type { GitHubSource } from '../../../../../src/github/index.ts';
 
-/** Something about a Source that suggests what kind of Entry it is (spec #38). */
-export type Signal = 'revert' | 'abandoned-branch' | 'status-abandoned' | 'verdict-refuted' | 'course-status-change';
+/**
+ * Something about a Source that suggests what kind of Entry it is (spec #38).
+ * `superseded`: a Learning record the Owner changed their mind about.
+ */
+export type Signal = 'revert' | 'abandoned-branch' | 'status-abandoned' | 'verdict-refuted' | 'course-status-change' | 'superseded';
 
 /** A Source that no Entry covers yet, as the helper prints it. */
 export interface Candidate {

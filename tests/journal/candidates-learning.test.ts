@@ -114,4 +114,28 @@ describe('Learning records as Sources', () => {
       },
     ]);
   });
+
+  it('returns a record whose status changed to superseded, flagged as a change of mind', async () => {
+    const s = await site();
+    await s.commit('2026-10-10', 'Record a belief', { [`${RECORDS}/0001-green-means-done.md`]: record('Green means done') });
+    await s.commit('2026-11-05', 'Fix a typo in a record', {
+      [`${RECORDS}/0001-green-means-done.md`]: record('Green means done.'),
+    });
+    await s.commit('2026-11-12', 'Change my mind about green tests', {
+      [`${RECORDS}/0001-green-means-done.md`]: record('Green means done', 'area: testing-ai-written-code\nstatus: superseded by LR-0002'),
+      [`${RECORDS}/0002-a-test-counts-once-it-failed.md`]: record('A test counts once it has failed'),
+    });
+
+    const out = s.candidates('2026-11-20', '--since', '2026-11-01');
+
+    expect(out.map((c) => [c.source, c.date, c.summary, c.signals])).toEqual([
+      [{ record: 'agentic-engineering/0001-green-means-done' }, '2026-11-12', 'Green means done', ['superseded']],
+      [{ record: 'agentic-engineering/0002-a-test-counts-once-it-failed' }, '2026-11-12', 'A test counts once it has failed', []],
+    ]);
+    expect(out[0].notes).toEqual({
+      track: 'agentic-engineering',
+      area: 'agentic-engineering/testing-ai-written-code',
+      supersededBy: 'agentic-engineering/0002-a-test-counts-once-it-failed',
+    });
+  });
 });
