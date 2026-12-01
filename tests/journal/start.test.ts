@@ -142,6 +142,19 @@ describe('starting a /journal run', () => {
     expect(git(clone, 'status', '--porcelain')).toBe('');
   });
 
+  it('for `/journal pr`, joins the open batch but never starts one', async () => {
+    const { clone } = await repo();
+    const none = start(clone, { mode: 'pr' });
+
+    expect(none.status).not.toBe(0);
+    expect(none.stderr).toMatch(/no open batch/);
+    expect(git(clone, 'branch', '--show-current')).toBe('main');
+    expect(git(clone, 'branch', '--list', 'journal/*')).toBe('');
+
+    await batch(clone, 'journal/2026-11-28');
+    expect(start(clone, { mode: 'pr' })).toMatchObject({ status: 0, stdout: 'joined journal/2026-11-28' });
+  });
+
   it('with --new, starts a new batch even when one is open', async () => {
     const { clone } = await repo();
     await batch(clone, 'journal/2026-11-28');

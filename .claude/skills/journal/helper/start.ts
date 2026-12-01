@@ -15,6 +15,7 @@
 //    (or --new) makes a new batch journal/<date> from main, with -2, -3, ...
 //    when the name is taken. Starting a new batch from any other branch that's
 //    behind main is refused: only a batch is rebased.
+//    With --mode pr (`/journal pr`) it only joins: with no open batch it refuses.
 // 4. Prints "joined <branch>" or "new <branch>", then any notes for the Owner.
 // --date defaults to today (local time): the run date.
 import { spawnSync } from 'node:child_process';
@@ -108,6 +109,8 @@ if (batches.length > 0) {
   if (batches.length > 1) console.log(`Other open batches: ${batches.slice(1).join(', ')}`);
   process.exit(0);
 }
+
+if (mode === 'pr') fail('There is no open batch: no local journal/ branch is ahead of main without a PR.');
 
 const behind = countAhead(main, 'HEAD');
 if (behind > 0) fail(`This branch is ${behind} commit(s) behind ${main}. Update it first.`);
