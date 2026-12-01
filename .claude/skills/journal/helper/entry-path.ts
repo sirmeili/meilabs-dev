@@ -18,7 +18,7 @@ const MAX_SLUG = 60;
 function slugOf(title: string): string {
   const words = title
     .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/\p{M}/gu, '')
     .toLowerCase()
     .replace(/['’]/g, '')
     .split(/[^a-z0-9]+/)
