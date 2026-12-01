@@ -8,24 +8,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { repoRoot } from '../../src/config.ts';
+import { cleanEnv, git as runGit } from '../support/git.ts';
 
 const HELPER = path.join(repoRoot, '.claude', 'skills', 'journal', 'helper', 'start.ts');
 
-function cleanEnv(): NodeJS.ProcessEnv {
-  const env = { ...process.env };
-  for (const key of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) delete env[key];
-  return env;
-}
-
-function git(cwd: string, ...args: string[]): string {
-  const run = spawnSync(
-    'git',
-    ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', '-c', 'init.defaultBranch=main', ...args],
-    { cwd, encoding: 'utf8', env: cleanEnv() },
-  );
-  if (run.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${run.stderr}`);
-  return run.stdout.trim();
-}
+/** Runs git in `cwd` with these arguments. */
+const git = (cwd: string, ...args: string[]) => runGit(cwd, args);
 
 /** A clone of a bare origin whose main has one commit; returns the clone's path. */
 async function repo(): Promise<{ origin: string; clone: string }> {

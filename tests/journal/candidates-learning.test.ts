@@ -9,11 +9,12 @@
 // working tree is the content root) with an empty fixture GitHub source next
 // to it, then runs the helper and reads its JSON.
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { repoRoot } from '../../src/config.ts';
+import { cleanEnv, git, writeFiles } from '../support/git.ts';
 
 const HELPER = path.join(repoRoot, '.claude', 'skills', 'journal', 'helper', 'candidates.ts');
 const SITE = 'sirmeili/meilabs-dev';
@@ -29,31 +30,6 @@ interface Candidate {
   private: boolean;
   signals: string[];
   notes?: Record<string, string>;
-}
-
-function cleanEnv(): NodeJS.ProcessEnv {
-  const env = { ...process.env };
-  for (const key of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GITHUB_TOKEN', 'MEILABS_PRIVATE_TOKEN', 'MEILABS_CONTENT_ROOT']) {
-    delete env[key];
-  }
-  return env;
-}
-
-function git(cwd: string, args: string[], env: NodeJS.ProcessEnv = {}): string {
-  const run = spawnSync(
-    'git',
-    ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', '-c', 'init.defaultBranch=main', ...args],
-    { cwd, encoding: 'utf8', env: { ...cleanEnv(), ...env } },
-  );
-  if (run.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${run.stderr}`);
-  return run.stdout.trim();
-}
-
-async function writeFiles(root: string, files: Record<string, string>): Promise<void> {
-  for (const [file, text] of Object.entries(files)) {
-    await mkdir(path.dirname(path.join(root, file)), { recursive: true });
-    await writeFile(path.join(root, file), text);
-  }
 }
 
 const record = (title: string, frontmatter = 'area: testing-ai-written-code') => `---\n${frontmatter}\n---\n# ${title}\n\nWhy.\n`;
