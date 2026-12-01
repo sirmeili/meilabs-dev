@@ -8,6 +8,9 @@
 //   repos/<owner>/<name>/issues.json    [{number, title, body?, state, stateReason?, labels?,
 //                                         author, url?, createdAt, closedAt?, isPullRequest?,
 //                                         comments?: [{author, body, createdAt}]}]
+//   repos/<owner>/<name>/pulls.json     [{number, title, state, headRef, url?, files?: [path, ...]}]
+//   repos/<owner>/<name>/branches/<branch>/<path>
+//                                       a file as it is on a branch (readFile with a ref)
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -16,6 +19,7 @@ import {
   type Commit,
   type GitHubSource,
   type Issue,
+  type PullRequest,
   type Visibility,
 } from './types.ts';
 
@@ -27,6 +31,8 @@ interface FixtureCommit extends Omit<Commit, 'url'> {
 type FixtureIssue = Partial<Issue> & Pick<Issue, 'number' | 'title' | 'state' | 'author' | 'createdAt'> & {
   isPullRequest?: boolean;
 };
+
+type FixturePullRequest = Omit<PullRequest, 'url'> & { url?: string; files?: string[] };
 
 export function createFixtureGitHubSource(dir: string): GitHubSource {
   const repoDir = (repo: string) => path.join(dir, 'repos', ...repo.split('/'));
@@ -54,9 +60,31 @@ export function createFixtureGitHubSource(dir: string): GitHubSource {
   return {
     getVisibility: visibility,
 
-    async readFile(repo, filePath) {
+    async readFile(repo, filePath, opts = {}) {
       await visibility(repo);
-      return readText(path.join(repoDir(repo), 'files', filePath));
+      const root = opts.ref ? path.join(repoDir(repo), 'branches', ...opts.ref.split('/')) : path.join(repoDir(repo), 'files');
+      return readText(path.join(root, filePath));
+    },
+
+    async listPullRequests(repo, opts = {}) {
+      await visibility(repo);
+      const pulls = await readJson<FixturePullRequest[]>(path.join(repoDir(repo), 'pulls.json'), []);
+      return pulls
+        .filter((p) => !opts.state || opts.state === 'all' || p.state === opts.state)
+        .sort((a, b) => a.number - b.number)
+        .map((p) => ({
+          number: p.number,
+          title: p.title,
+          state: p.state,
+          headRef: p.headRef,
+          url: p.url ?? `https://github.com/${repo}/pull/${p.number}`,
+        }));
+    },
+
+    async listPullRequestFiles(repo, number) {
+      await visibility(repo);
+      const pulls = await readJson<FixturePullRequest[]>(path.join(repoDir(repo), 'pulls.json'), []);
+      return [...(pulls.find((p) => p.number === number)?.files ?? [])].sort();
     },
 
     async listFolders(repo, folder) {

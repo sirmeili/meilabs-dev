@@ -11,6 +11,7 @@ import {
   type GitHubSource,
   type Issue,
   type IssueComment,
+  type PullRequest,
   type Visibility,
 } from './types.ts';
 
@@ -39,6 +40,7 @@ interface ApiIssue {
   pull_request?: unknown;
 }
 interface ApiComment { user: ApiUser | null; body: string | null; created_at: string }
+interface ApiPull { number: number; title: string; state: 'open' | 'closed'; html_url: string; head: { ref: string } }
 interface ApiCommit { sha: string; html_url: string; commit: { message: string; author: { date: string } | null } }
 
 export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOptions): GitHubSource {
@@ -85,9 +87,22 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
   return {
     getVisibility,
 
-    async readFile(repo, filePath) {
+    async listPullRequests(repo, opts = {}) {
+      const raw = await paged<ApiPull>(repo, `${API}/repos/${repo}/pulls?state=${opts.state ?? 'all'}&per_page=100`, `listing pull requests in ${repo}`);
+      return raw
+        .map((p): PullRequest => ({ number: p.number, title: p.title, state: p.state, headRef: p.head.ref, url: p.html_url }))
+        .sort((a, b) => a.number - b.number);
+    },
+
+    async listPullRequestFiles(repo, number) {
+      const raw = await paged<{ filename: string }>(repo, `${API}/repos/${repo}/pulls/${number}/files?per_page=100`, `listing files of ${repo}#${number}`);
+      return raw.map((f) => f.filename).sort();
+    },
+
+    async readFile(repo, filePath, opts = {}) {
       const encoded = filePath.split('/').map(encodeURIComponent).join('/');
-      const res = await request(`${API}/repos/${repo}/contents/${encoded}`, 'application/vnd.github.raw+json');
+      const ref = opts.ref ? `?ref=${encodeURIComponent(opts.ref)}` : '';
+      const res = await request(`${API}/repos/${repo}/contents/${encoded}${ref}`, 'application/vnd.github.raw+json');
       if (res.status === 404) {
         await getVisibility(repo); // throws if it's the repo, not the file, we can't see
         return null;

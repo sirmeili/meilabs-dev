@@ -88,4 +88,29 @@ describe('fixture GitHub source', () => {
     expect((await github.listIssues('sirmeili/widget', { state: 'closed' })).map((i) => i.number)).toEqual([1, 3, 4]);
     expect((await github.listIssues('sirmeili/widget', { state: 'open' })).map((i) => i.number)).toEqual([2]);
   });
+
+  it('lists open pull requests with the branch each comes from', async () => {
+    const pulls = await github.listPullRequests('sirmeili/widget', { state: 'open' });
+
+    expect(pulls).toEqual([
+      {
+        number: 6,
+        title: 'Add a journal draft',
+        state: 'open',
+        headRef: 'journal/2026-11-30-note',
+        url: 'https://github.com/sirmeili/widget/pull/6',
+      },
+    ]);
+  });
+
+  it('lists the files a pull request changes', async () => {
+    expect(await github.listPullRequestFiles('sirmeili/widget', 6)).toEqual(['entries/2026-11-30-hello.md']);
+  });
+
+  it('reads a file as it is on a branch', async () => {
+    expect(await github.readFile('sirmeili/widget', 'entries/2026-11-30-hello.md', { ref: 'journal/2026-11-30-note' })).toBe(
+      '---\ntitle: Hello\n---\n',
+    );
+    expect(await github.readFile('sirmeili/widget', 'entries/2026-11-30-hello.md')).toBeNull();
+  });
 });
