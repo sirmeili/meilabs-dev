@@ -1,0 +1,6 @@
+[
+  { "number": 1, "title": "Map the widget", "state": "closed", "labels": ["wayfinder:map"], "author": "sirmeili", "createdAt": "2026-11-01T09:00:00Z", "closedAt": "2026-11-03T09:00:00Z" },
+  { "number": 2, "title": "Research widgets", "state": "open", "labels": ["wayfinder:research"], "author": "sirmeili", "createdAt": "2026-11-02T09:00:00Z" },
+  { "number": 3, "title": "Fix a typo", "state": "closed", "labels": ["bug"], "author": "sirmeili", "createdAt": "2026-11-02T09:00:00Z", "closedAt": "2026-11-04T09:00:00Z" },
+  { "number": 4, "title": "Not a wayfinder", "state": "closed", "labels": ["wayfinders"], "author": "sirmeili", "createdAt": "2026-11-02T09:00:00Z", "closedAt": "2026-11-04T09:00:00Z" }
+]

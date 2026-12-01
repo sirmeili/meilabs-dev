@@ -1,7 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fixtureOutDir } from '../../scripts/build-fixture.ts';
 import { buildFixture } from '../support/fixture-build.ts';
 
 // The `site` fixture has one draft, "Secret plans not ready yet", dated after
@@ -18,7 +17,7 @@ describe('a draft Entry', () => {
   it('appears on no page of the built site, in no list or count', async () => {
     const build = await buildFixture('site');
     expect(build.passed).toBe(true);
-    const outDir = fixtureOutDir('site');
+    const outDir = build.outDir;
     const htmlFiles = (await readdir(outDir, { recursive: true })).filter((f) => f.endsWith('.html'));
     expect(htmlFiles).toContain(path.join('entries', 'index.html'));
 

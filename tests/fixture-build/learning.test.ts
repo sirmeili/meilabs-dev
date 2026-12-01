@@ -1,7 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fixtureOutDir } from '../../scripts/build-fixture.ts';
 import { buildFixture, expectBuildError } from '../support/fixture-build.ts';
 
 const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
@@ -185,7 +184,7 @@ describe('NOTES.md', () => {
   it('is never published', async () => {
     const build = await buildFixture('site');
     expect(build.passed).toBe(true);
-    const files = await filesUnder(fixtureOutDir('site'));
+    const files = await filesUnder(build.outDir);
 
     expect(files.length).toBeGreaterThan(0);
 

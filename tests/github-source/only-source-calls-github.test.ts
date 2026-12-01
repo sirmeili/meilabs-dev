@@ -1,5 +1,6 @@
 // Guard: the GitHub source (src/github/) is the only code that talks to
-// GitHub, so fixture builds really do cover everything a live build reads.
+// GitHub, so fixture builds really do cover everything a live build reads, and
+// Repo skills' helpers (.claude/skills/) reach GitHub only through it too.
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, it } from 'vitest';
@@ -16,7 +17,11 @@ async function sourceFiles(dir: string): Promise<string[]> {
 
 it('nothing outside the GitHub source module calls GitHub', async () => {
   const githubModule = path.join(repoRoot, 'src', 'github') + path.sep;
-  const files = [...(await sourceFiles(path.join(repoRoot, 'src'))), path.join(repoRoot, 'astro.config.ts')];
+  const files = [
+    ...(await sourceFiles(path.join(repoRoot, 'src'))),
+    ...(await sourceFiles(path.join(repoRoot, '.claude', 'skills'))),
+    path.join(repoRoot, 'astro.config.ts'),
+  ];
   const offenders: string[] = [];
   for (const file of files) {
     if (file.startsWith(githubModule)) continue;

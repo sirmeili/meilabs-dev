@@ -43,7 +43,7 @@ export interface LoadResult {
   errors: Finding[];
 }
 
-interface Stub {
+export interface Stub {
   kind: ItemKind;
   id: string;
   /** e.g. "projects/widget.yaml" */
@@ -86,6 +86,13 @@ async function readStubs(contentRoot: string, kind: ItemKind, errors: Finding[])
   return stubs;
 }
 
+/** Every valid stub, projects then prototypes. Stub problems are reported by loadCatalog. */
+export async function readAllStubs(contentRoot: string): Promise<Stub[]> {
+  const stubs: Stub[] = [];
+  for (const kind of ITEM_KINDS) stubs.push(...(await readStubs(contentRoot, kind, [])));
+  return stubs;
+}
+
 /**
  * The repos named by valid stubs of every kind, once each, with whether any
  * stub marks it `private: true`. For finders that only need the repos (Repo
@@ -93,10 +100,8 @@ async function readStubs(contentRoot: string, kind: ItemKind, errors: Finding[])
  */
 export async function stubRepos(contentRoot: string): Promise<{ repo: string; markedPrivate: boolean }[]> {
   const repos = new Map<string, boolean>();
-  for (const kind of ITEM_KINDS) {
-    for (const stub of await readStubs(contentRoot, kind, [])) {
-      repos.set(stub.repo, (repos.get(stub.repo) ?? false) || stub.fields.private === true);
-    }
+  for (const stub of await readAllStubs(contentRoot)) {
+    repos.set(stub.repo, (repos.get(stub.repo) ?? false) || stub.fields.private === true);
   }
   return [...repos].map(([repo, markedPrivate]) => ({ repo, markedPrivate }));
 }

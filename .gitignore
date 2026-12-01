@@ -6,3 +6,6 @@ dist/
 .fixture-builds/
 test-results/
 playwright-report/
+# .claude/ is local to each machine, except Repo skills, which are tracked.
+.claude/*
+!.claude/skills/

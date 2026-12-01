@@ -1,7 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { fixtureOutDir } from '../../scripts/build-fixture.ts';
 import { buildFixture, expectBuildError } from '../support/fixture-build.ts';
 
 async function filesUnder(dir: string): Promise<string[]> {
@@ -28,7 +27,7 @@ describe('a Track’s Landscape', () => {
   it('is never shown on the site', async () => {
     const build = await buildFixture('site');
     expect(build.passed).toBe(true);
-    const files = await filesUnder(fixtureOutDir('site'));
+    const files = await filesUnder(build.outDir);
 
     expect(files.length).toBeGreaterThan(0);
     expect(files.filter((f) => /landscape/i.test(path.basename(f)))).toEqual([]);

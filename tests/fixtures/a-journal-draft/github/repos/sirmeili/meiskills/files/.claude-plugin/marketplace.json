@@ -1,0 +1,11 @@
+{
+  "name": "meiskills",
+  "owner": { "name": "sirmeili" },
+  "plugins": [
+    {
+      "name": "meiskills-agentic-engineering",
+      "source": "./plugins/meiskills-agentic-engineering",
+      "description": "Skills for testing AI-written code."
+    }
+  ]
+}

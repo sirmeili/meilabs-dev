@@ -1,0 +1,4 @@
+[
+  { "number": 6, "title": "Add a journal draft", "state": "open", "headRef": "journal/2026-11-30-note", "files": ["entries/2026-11-30-hello.md"] },
+  { "number": 5, "title": "Old work", "state": "closed", "headRef": "feature/old", "files": ["README.md"] }
+]

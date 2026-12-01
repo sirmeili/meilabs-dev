@@ -4,6 +4,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseHTML } from 'linkedom';
+import { inject } from 'vitest';
 import { fixtureOutDir, runFixtureBuild } from '../../scripts/build-fixture.ts';
 
 export interface BuildMessage {
@@ -17,6 +18,8 @@ export interface FixtureBuild {
   warnings: BuildMessage[];
   /** Everything the build printed. */
   output: string;
+  /** The folder the built site is in (this test run's own). */
+  outDir: string;
   /** The built page at a site path such as "/" or "/404.html", parsed. */
   page(sitePath: string): Promise<Document>;
 }
@@ -37,18 +40,20 @@ export function buildFixture(caseName: string): Promise<FixtureBuild> {
 }
 
 async function doBuild(caseName: string): Promise<FixtureBuild> {
-  const { exitCode, output } = await runFixtureBuild(caseName);
+  const buildsDir = inject('fixtureBuildsDir');
+  const { exitCode, output } = await runFixtureBuild(caseName, { buildsDir });
   const errors: BuildMessage[] = [];
   const warnings: BuildMessage[] = [];
   for (const [, level, rule, message] of output.matchAll(FINDING)) {
     (level === 'error' ? errors : warnings).push({ rule, message: message.trim() });
   }
-  const outDir = fixtureOutDir(caseName);
+  const outDir = fixtureOutDir(caseName, buildsDir);
   return {
     passed: exitCode === 0,
     errors,
     warnings,
     output,
+    outDir,
     async page(sitePath) {
       if (exitCode !== 0) throw new Error(`fixture "${caseName}" did not build:\n${output}`);
       const file = sitePath.endsWith('.html') ? sitePath : path.join(sitePath, 'index.html');
