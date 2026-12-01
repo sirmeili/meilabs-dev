@@ -1,0 +1,79 @@
+---
+// The Sketch figure in the Project page's hero (the canvas's "sketch-to-shipped
+// figure"): the Stub's hand-drawn Sketch, inlined so its currentColor and the
+// site's colour variables follow the theme, with the screenshots it wipes away
+// to, each placed in its box on the 1000×520 frame. Absent without `sketch`.
+//
+// The site supplies the rest: the wobble filter, the stroke draw-in, the wipe
+// (src/scripts/sketch-figure.ts), the slider and the replay button. The page
+// is built at the resting state, so without script or with reduced motion
+// that's what shows.
+import type { Project } from '../../projects/model.ts';
+import { readBuildConfig } from '../../config.ts';
+import { readProjectImage } from '../../projects/images.ts';
+import { SKETCH_FRAME, type ProjectPage } from '../../projects/page.ts';
+import { siteImage } from '../../projects/site-images.ts';
+
+interface Props {
+  project: Project;
+  page: ProjectPage;
+}
+
+/** Where the wipe rests, in percent of the frame's width. */
+const RESTING_WIPE = 66;
+
+const { project, page } = Astro.props;
+const sketch = page.sketch;
+
+/** The SVG as markup to inline: no XML prolog, doctype, comments or scripts. */
+const inline = (svg: string) =>
+  svg
+    .replace(/<\?xml[\s\S]*?\?>/g, '')
+    .replace(/<!DOCTYPE[\s\S]*?>/gi, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .trim();
+
+const pct = (value: number, of: number) => Number(((value / of) * 100).toFixed(4));
+
+const ink = sketch && inline((await readProjectImage(readBuildConfig().contentRoot, project.id, sketch.image)).toString('utf8'));
+const shots =
+  sketch &&
+  (await Promise.all(
+    sketch.screenshots.map(async ({ image, alt, box }) => ({
+      ...(await siteImage(project.id, image)),
+      alt,
+      style: `left:${pct(box.x, SKETCH_FRAME.width)}%;top:${pct(box.y, SKETCH_FRAME.height)}%;width:${pct(box.w, SKETCH_FRAME.width)}%;height:${pct(box.h, SKETCH_FRAME.height)}%`,
+    })),
+  ));
+---
+{sketch && (
+  <figure class="sketch-figure" data-sketch data-rest={RESTING_WIPE} style={`--wipe:${RESTING_WIPE}%`} aria-label={`A sketch of ${project.name} wiping away to screenshots`}>
+    <svg class="sketch-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <filter id="sketch-wobble" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.4" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </svg>
+    <div class="sketch-frame">
+      <div class="sketch-ink" aria-hidden="true" set:html={ink} />
+      <div class="sketch-shots">
+        {shots!.map((shot) => (
+          <img class="sketch-shot" src={shot.src} width={shot.width} height={shot.height} alt={shot.alt} style={shot.style} decoding="async" />
+        ))}
+      </div>
+      <div class="sketch-wipe-line" aria-hidden="true"></div>
+    </div>
+    <figcaption class="sketch-controls mono">
+      <span class="sketch-label">sketch</span>
+      <input class="sketch-slider" type="range" min="0" max="100" step="1" value={RESTING_WIPE} aria-label="Sketch to screenshots" />
+      <span class="sketch-label">shipped</span>
+      <button class="sketch-replay" type="button">Replay</button>
+    </figcaption>
+  </figure>
+)}
+
+<script>
+  import { startSketchFigures } from '../../scripts/sketch-figure.ts';
+  startSketchFigures();
+</script>

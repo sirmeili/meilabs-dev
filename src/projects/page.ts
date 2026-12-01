@@ -85,10 +85,42 @@ const surfaces = {
     .default([]),
 };
 
+// --- Sketch (#66) ---
+/** The Sketch's frame: its SVG's viewBox is 0 0 SKETCH_FRAME.width SKETCH_FRAME.height. */
+export const SKETCH_FRAME = { width: 1000, height: 520 } as const;
+
+/** Where a screenshot sits on the Sketch's frame, in frame units. */
+const box = z
+  .strictObject({
+    x: z.number().min(0),
+    y: z.number().min(0),
+    w: z.number().positive(),
+    h: z.number().positive(),
+  })
+  .refine((b) => b.x + b.w <= SKETCH_FRAME.width && b.y + b.h <= SKETCH_FRAME.height, {
+    message: `must fit in the Sketch's ${SKETCH_FRAME.width}×${SKETCH_FRAME.height} frame`,
+  });
+
+const sketch = {
+  /**
+   * The hand-drawn Sketch of the Surfaces, an SVG in the image folder, and the
+   * 1–3 screenshots it wipes away to, each placed in its box on the frame.
+   * The SVG colours only with currentColor or the site's colour variables
+   * (./images.ts fixedColourSketch); the page inlines it so they follow the theme.
+   */
+  sketch: z
+    .strictObject({
+      image: imageFile.regex(/\.svg$/i, 'must be an SVG file'),
+      screenshots: z.array(screenshot.extend({ box })).min(1).max(3),
+    })
+    .optional(),
+};
+
 export const pageBlock = z.strictObject({
   ...hero,
   ...written,
   ...surfaces,
+  ...sketch,
 });
 
 export type ProjectPage = z.infer<typeof pageBlock>;

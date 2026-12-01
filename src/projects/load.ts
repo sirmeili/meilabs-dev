@@ -10,14 +10,14 @@
 //   3. fetch the meilabs file missing-meilabs-file, repo-unreadable
 //   4. merge, check fields    page-on-prototype, invalid-page-block (the Stub's
 //                             `page:` block, ./page.ts), invalid-meilabs-file
-//   5. the image folder       missing-image (./images.ts)
+//   5. the image folder       missing-image, sketch-fixed-colour (./images.ts)
 // Then over the whole catalog:
 //   6. cross refs             broken-ref (grew-from-prototype, page.rendered-with)
 //   7. itemChecks             per-item checks, incl. the leak guard (private-repo-leak)
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
-import { missingImages } from './images.ts';
+import { fixedColourSketch, missingImages } from './images.ts';
 import { RepoUnreadableError, type GitHubSource, type Visibility } from '../github/index.ts';
 import type { Finding } from '../build-rules/index.ts';
 import {
@@ -268,7 +268,7 @@ export async function loadCatalog({ contentRoot, github }: LoadContext): Promise
       if (!fetched) continue;
       const item = toItem(stub, access, fetched, errors);
       if (item?.kind === 'project') {
-        errors.push(...(await missingImages(contentRoot, item)));
+        errors.push(...(await missingImages(contentRoot, item)), ...(await fixedColourSketch(contentRoot, item)));
         catalog.projects.push(item);
       }
       else if (item?.kind === 'prototype') catalog.prototypes.push(item);

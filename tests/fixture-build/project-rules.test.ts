@@ -46,6 +46,22 @@ describe('Project page build rules (#62)', () => {
     expect(error.message).toContain('nowhere.png');
     expect(error.message).toContain('projects/blurry/');
   });
+
+  it('fails the build when the Sketch or one of its screenshots isn’t in the Project’s image folder', async () => {
+    const sketch = await expectBuildError('a-project-page-naming-a-missing-image', 'missing-image', 'no-sketch.svg');
+    const shot = await expectBuildError('a-project-page-naming-a-missing-image', 'missing-image', 'no-shot.png');
+
+    expect(sketch.message).toContain('projects/blurry.yaml: page.sketch.image');
+    expect(shot.message).toContain('projects/blurry.yaml: page.sketch.screenshots[0].image');
+  });
+
+  it('fails the build when the Sketch colours with fixed values, not currentColor or the site’s colour variables', async () => {
+    const error = await expectBuildError('a-project-sketch-with-fixed-colours', 'sketch-fixed-colour');
+
+    expect(error.message).toContain('projects/inky/sketch.svg');
+    expect(error.message).toContain('#1a1a1a');
+    expect(error.message).not.toContain('var(--accent)');
+  });
 });
 
 describe('private repo build rules (#32)', () => {

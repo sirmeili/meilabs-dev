@@ -223,6 +223,51 @@ describe('a Project page’s Surfaces', () => {
   });
 });
 
+/** A screenshot's box on the Sketch's frame, as the percentages it's placed at. */
+const placed = (img: Element) => {
+  const style = img.getAttribute('style') ?? '';
+  const pct = (prop: string) => Number(new RegExp(`(?:^|;)\\s*${prop}:\\s*([\\d.]+)%`).exec(style)?.[1]);
+  return { left: pct('left'), top: pct('top'), width: pct('width'), height: pct('height') };
+};
+
+describe('a Project page’s Sketch (#66)', () => {
+  it('opens the page with the Sketch inlined, so its ink follows the theme', async () => {
+    const doc = await page('/projects/rollcall/');
+    const figure = doc.querySelector('.project-hero .sketch-figure');
+    const svg = figure?.querySelector('.sketch-ink svg');
+
+    expect(svg?.getAttribute('viewBox')).toBe('0 0 1000 520');
+    expect(svg?.querySelector('.sketch-kiosk')?.getAttribute('stroke')).toBe('currentColor');
+    expect(figure?.innerHTML).not.toContain('<?xml');
+  });
+
+  it('places each screenshot in its box on the 1000×520 frame, with its alt text', async () => {
+    const doc = await page('/projects/rollcall/');
+    const shots = [...doc.querySelectorAll('.sketch-figure .sketch-shot')];
+
+    expect(shots.map((img) => img.getAttribute('alt'))).toEqual(["The kiosk's check-in screen", "The scanner's status screen"]);
+    expect(shots.map(placed)).toEqual([
+      { left: 4, top: 10, width: 56, height: 70 },
+      { left: 64, top: 20, width: 32, height: 60 },
+    ]);
+    expect(shots[0].getAttribute('src')).toBe('/projects/rollcall/images/kiosk.png.webp');
+  });
+
+  it('has a slider for the wipe and a replay button', async () => {
+    const figure = (await page('/projects/rollcall/')).querySelector('.sketch-figure')!;
+
+    expect(figure.querySelector('input[type="range"]')?.getAttribute('aria-label')).toBe('Sketch to screenshots');
+    expect(text(figure.querySelector('button'))).toBe('Replay');
+  });
+
+  it('has no Sketch when the page: block names none', async () => {
+    const doc = await page('/projects/hushed/');
+
+    expect(doc.querySelector('.project-hero')).not.toBeNull();
+    expect(doc.querySelector('.sketch-figure')).toBeNull();
+  });
+});
+
 describe('a Project page’s status badge (#67)', () => {
   const badge = async (id: string) => text((await page(`/projects/${id}/`)).querySelector('.project-hero .hero-badge'));
 

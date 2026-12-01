@@ -1,1 +1,9 @@
 repo: sirmeili/bench
+# A Sketch, for the browser tests of the Project page (#66).
+page:
+  sketch:
+    image: sketch.svg
+    screenshots:
+      - image: bench.png
+        alt: The bench's dashboard
+        box: { x: 40, y: 52, w: 560, h: 364 }
