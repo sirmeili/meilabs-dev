@@ -128,4 +128,129 @@ sources:
     });
     expect(out.sources[0].source.commit).toMatch(new RegExp(`^${SITE}@[0-9a-f]{40}$`));
   });
+
+  it('counts a Source cited only by a draft Entry as covered', async () => {
+    const s = await site();
+    const parked = await s.commit('2026-11-10', 'Parked in a draft');
+    await s.commit('2026-11-11', 'Still to write up');
+    await s.entry('2026-11-09-older', `
+title: Older
+date: 2026-11-09
+kind: note
+about: []
+sources:
+  - issue: ${SITE}#1
+`);
+    await s.entry('2026-11-10-parked', `
+title: Parked
+date: 2026-11-10
+kind: note
+about: []
+draft: true
+sources:
+  - commit: ${SITE}@${parked}
+`);
+
+    expect(commitsIn(s.candidates('2026-11-20', '--since', '2026-11-01'))).toEqual(['Still to write up']);
+  });
+
+  it('counts a Source cited by a draft in an open journal/ PR as covered', async () => {
+    const s = await site();
+    const inPr = await s.commit('2026-11-10', 'Drafted in an open PR');
+    const inOtherPr = await s.commit('2026-11-11', 'Cited in a PR that isn’t /journal’s');
+    await s.commit('2026-11-12', 'Not drafted anywhere');
+    const draft = (sha: string) => `---\ntitle: X\ndate: 2026-11-10\nkind: note\nabout: []\ndraft: true\nsources:\n  - commit: ${SITE}@${sha.slice(0, 7)}\n---\n`;
+    const repoDir = path.join(s.github, 'repos', ...SITE.split('/'));
+    await writeFiles(repoDir, {
+      'pulls.json': JSON.stringify([
+        { number: 50, title: '/journal catch-up', state: 'open', headRef: 'journal/2026-11-19-catch-up', files: ['entries/2026-11-10-x.md'] },
+        { number: 51, title: 'Something else', state: 'open', headRef: 'feature/x', files: ['entries/2026-11-11-y.md'] },
+      ]),
+      'branches/journal/2026-11-19-catch-up/entries/2026-11-10-x.md': draft(inPr),
+      'branches/feature/x/entries/2026-11-11-y.md': draft(inOtherPr),
+    });
+
+    expect(commitsIn(s.candidates('2026-11-20', '--since', '2026-11-01'))).toEqual([
+      'Cited in a PR that isn’t /journal’s',
+      'Not drafted anywhere',
+    ]);
+  });
+
+  it('leaves out commits that only add Entries: they’re /journal’s own output', async () => {
+    const s = await site();
+    await s.commit('2026-11-10', 'Real work');
+    await s.commit('2026-11-11', 'Add drafts', { 'entries/2026-11-10-real-work.md': '---\ntitle: Real work\n---\n' });
+
+    expect(commitsIn(s.candidates('2026-11-20', '--since', '2026-11-01'))).toEqual(['Real work']);
+  });
+});
+
+describe('the window a run looks in', () => {
+  it('starts at the newest Entry with evidence Sources, ignoring a newer note with none', async () => {
+    const s = await site();
+    await s.commit('2026-11-04', 'Before the evidence Entry');
+    await s.commit('2026-11-06', 'After the evidence Entry');
+    await s.commit('2026-11-16', 'After the note');
+    await s.entry('2026-11-05-evidence', `
+title: Evidence
+date: 2026-11-05
+kind: milestone
+about: []
+sources:
+  - issue: ${SITE}#3
+  - url: https://example.com/a
+    title: A link
+`);
+    await s.entry('2026-11-15-thought', `
+title: A thought
+date: 2026-11-15
+kind: note
+about: []
+sources:
+  - url: https://example.com/b
+    title: Only a link
+`);
+    await s.entry('2026-11-17-bare', `
+title: Bare
+date: 2026-11-17
+kind: note
+about: []
+sources: []
+`);
+
+    const out = s.candidates('2026-11-20');
+
+    expect(out.window).toEqual({ start: '2026-11-05', end: '2026-11-20', startChosenBy: 'newest-entry-with-evidence' });
+    expect(commitsIn(out)).toEqual(['After the evidence Entry', 'After the note']);
+  });
+
+  it('covers all history when no Entry has evidence Sources', async () => {
+    const s = await site();
+    await s.commit('2026-10-02', 'The very first commit');
+
+    const out = s.candidates('2026-11-20');
+
+    expect(out.window).toEqual({ start: null, end: '2026-11-20', startChosenBy: 'no-entry-with-evidence' });
+    expect(commitsIn(out)).toEqual(['The very first commit']);
+  });
+
+  it('starts at --since when it’s given, even with newer Entries', async () => {
+    const s = await site();
+    await s.commit('2026-10-01', 'Before --since');
+    await s.commit('2026-10-03', 'Backfill ground');
+    await s.commit('2026-11-21', 'After the run date');
+    await s.entry('2026-11-10-newer', `
+title: Newer
+date: 2026-11-10
+kind: milestone
+about: []
+sources:
+  - issue: ${SITE}#4
+`);
+
+    const out = s.candidates('2026-11-20', '--since', '2026-10-02');
+
+    expect(out.window).toEqual({ start: '2026-10-02', end: '2026-11-20', startChosenBy: 'since' });
+    expect(commitsIn(out)).toEqual(['Backfill ground']);
+  });
 });
