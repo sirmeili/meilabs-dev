@@ -1,0 +1,17 @@
+---
+// The Entries about a Project.
+import EntryRow from '../EntryRow.astro';
+import type { getPublishedEntries } from '../../entries/collection.ts';
+
+interface Props {
+  entries: Awaited<ReturnType<typeof getPublishedEntries>>;
+}
+
+const { entries } = Astro.props;
+---
+<section class="block project-entries" aria-labelledby="project-entries-title">
+  <h2 class="section-title mono" id="project-entries-title">Entries on this Project</h2>
+  {entries.length > 0
+    ? <ul class="rows">{entries.map((entry) => <EntryRow entry={entry} />)}</ul>
+    : <div class="card empty-state mono">No Entries yet.</div>}
+</section>

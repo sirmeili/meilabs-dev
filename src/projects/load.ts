@@ -8,7 +8,8 @@
 //   2. resolveAccess()        `private: true` vs GitHub's visibility:
 //                             visibility-mismatch, repo-unreadable
 //   3. fetch the meilabs file missing-meilabs-file, repo-unreadable
-//   4. merge, check fields    invalid-meilabs-file
+//   4. merge, check fields    page-on-prototype, invalid-page-block (the Stub's
+//                             `page:` block, ./page.ts), invalid-meilabs-file
 // Then over the whole catalog:
 //   5. cross refs             broken-ref (grew-from-prototype)
 //   6. itemChecks             per-item checks, incl. the leak guard (private-repo-leak)
@@ -160,14 +161,28 @@ async function fetchMeilabsFile(stub: Stub, github: GitHubSource, errors: Findin
   return data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>) : {};
 }
 
+/** A field as the Owner writes it: "page.chips[0].state". */
+const fieldPath = (at: readonly PropertyKey[]) =>
+  at.map((k, i) => (typeof k === 'number' ? `[${k}]` : `${i === 0 ? '' : '.'}${String(k)}`)).join('');
+
 function toItem(stub: Stub, access: Access, fetched: Record<string, unknown>, errors: Finding[]): Item | null {
+  if (stub.kind === 'prototype' && 'page' in stub.fields) {
+    errors.push({ rule: 'page-on-prototype', message: `${stub.file}: a Prototype stub can't have a page: block (only Projects have one)` });
+    return null;
+  }
   const merged = mergeStub(fetched, stub.fields);
   const parsed = stub.kind === 'project'
     ? projectFields.safeParse(merged)
     : prototypeFields.safeParse(merged);
   if (!parsed.success) {
-    const problems = parsed.error.issues.map((i) => `${i.path.join('.') || '(top)'}: ${i.message}`).join('; ');
-    errors.push({ rule: 'invalid-meilabs-file', message: `${stub.file} (with ${stub.repo}/${MEILABS_FILE}): ${problems}` });
+    const describe = (issues: typeof parsed.error.issues) =>
+      issues.map((i) => `${fieldPath(i.path) || '(top)'}: ${i.message}`).join('; ');
+    const inPage = parsed.error.issues.filter((i) => i.path[0] === 'page');
+    const rest = parsed.error.issues.filter((i) => i.path[0] !== 'page');
+    if (inPage.length > 0) errors.push({ rule: 'invalid-page-block', message: `${stub.file}: ${describe(inPage)}` });
+    if (rest.length > 0) {
+      errors.push({ rule: 'invalid-meilabs-file', message: `${stub.file} (with ${stub.repo}/${MEILABS_FILE}): ${describe(rest)}` });
+    }
     return null;
   }
   return 'question' in parsed.data

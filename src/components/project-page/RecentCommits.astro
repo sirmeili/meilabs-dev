@@ -1,0 +1,24 @@
+---
+// A public Project's recent commits. Not rendered for a private repo.
+import CommitList from '../CommitList.astro';
+import type { Project } from '../../projects/model.ts';
+import type { itemCommits } from '../../projects/catalog.ts';
+
+interface Props {
+  project: Project;
+  commits: Awaited<ReturnType<typeof itemCommits>>;
+}
+
+const { project, commits } = Astro.props;
+---
+{!project.private && (
+  <section class="block item-history" aria-labelledby="history-heading">
+    <div class="section-divider">
+      <h2 id="history-heading" class="section-label mono">RECENT COMMITS</h2>
+      <div class="section-line" aria-hidden="true"></div>
+    </div>
+    <div class="card mono">
+      {commits.length > 0 ? <CommitList commits={commits} /> : <p class="empty-state">No commits to show.</p>}
+    </div>
+  </section>
+)}

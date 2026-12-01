@@ -1,0 +1,8 @@
+# A private Project with a page: block: no repo button.
+repo: sirmeili/hushed
+private: true
+page:
+  tagline: Quiet work.
+  links:
+    - label: Write-up
+      url: https://example.com/hushed

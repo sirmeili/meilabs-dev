@@ -1,0 +1,11 @@
+---
+// The note at the foot of a Project page built from a `page:` block.
+import { MEILABS_FILE, type Project } from '../../projects/model.ts';
+
+interface Props {
+  project: Project;
+}
+
+const { project } = Astro.props;
+---
+<p class="project-page-source mono">This page is built from {project.repo}’s {MEILABS_FILE}.</p>

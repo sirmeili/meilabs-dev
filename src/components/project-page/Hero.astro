@@ -1,0 +1,42 @@
+---
+// The Project page's hero, from the Stub's `page:` block: kicker, name,
+// tagline, part chips, then a button to the repo (public repos only) and one
+// per extra link. The `badge` slot holds the status badge.
+import { emphasisRuns, type ProjectPage } from '../../projects/page.ts';
+import type { Project } from '../../projects/model.ts';
+
+interface Props {
+  project: Project;
+  page: ProjectPage;
+}
+
+const { project, page } = Astro.props;
+const buttons = [
+  ...(project.private || !project.links.repo ? [] : [{ label: 'Repo on GitHub', url: project.links.repo }]),
+  ...page.links,
+];
+const stateClass = (state: string) => state.toLowerCase().replace(/\s+/g, '-');
+---
+<header class="project-hero">
+  <div class="page-kicker mono"><span class="rule" aria-hidden="true"></span><span>{page.kicker ?? 'PROJECT'}</span></div>
+  <slot name="badge" />
+  <h1 class="page-title">{project.name}</h1>
+  {page.tagline && (
+    <p class="hero-tagline">{emphasisRuns(page.tagline).map((run) => (run.em ? <em>{run.text}</em> : run.text))}</p>
+  )}
+  <p class="page-lead">{project.summary}</p>
+  {page.chips.length > 0 && (
+    <ul class="part-chips mono" aria-label="Parts">
+      {page.chips.map((chip) => (
+        <li class:list={['part-chip', stateClass(chip.state)]}>
+          <span class="chip-name">{chip.name}</span><span class="chip-sep" aria-hidden="true"> · </span><span class="chip-state">{chip.state}</span>
+        </li>
+      ))}
+    </ul>
+  )}
+  {buttons.length > 0 && (
+    <div class="hero-links mono">
+      {buttons.map((b) => <a class="hero-button" href={b.url}>{b.label}</a>)}
+    </div>
+  )}
+</header>
