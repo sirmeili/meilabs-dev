@@ -15,7 +15,8 @@
 //                             unless `decisions:` is written (./decisions.ts),
 //                             and its Roadmap's items: repo-unreadable,
 //                             missing-roadmap
-//   6. the image folder       missing-image, sketch-fixed-colour (./images.ts)
+//   6. the image folder       missing-image, sketch-fixed-colour, and
+//                             private-repo-leak for a private Sketch (./images.ts)
 // Then over the whole catalog:
 //   7. cross refs             broken-ref (grew-from-prototype, page.rendered-with),
 //                             missing-decision-record (page.bench.featured)
@@ -23,7 +24,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
-import { fixedColourSketch, missingImages } from './images.ts';
+import { missingImages, sketchFindings } from './images.ts';
 import { MissingIssueError, RepoUnreadableError, type GitHubSource, type Visibility } from '../github/index.ts';
 import type { Finding } from '../build-rules/index.ts';
 import { missingFeatured, readDecisionRecords } from './decisions.ts';
@@ -36,6 +37,8 @@ import {
   projectFields,
   prototypeFields,
   toProject,
+  linkIntoRepo,
+  stubFile,
   toPrototype,
   type Catalog,
   type Item,
@@ -79,7 +82,7 @@ export async function stubIds(contentRoot: string, kind: ItemKind): Promise<stri
 async function readStubs(contentRoot: string, kind: ItemKind, errors: Finding[]): Promise<Stub[]> {
   const stubs: Stub[] = [];
   for (const id of await stubIds(contentRoot, kind)) {
-    const file = `${STUB_FOLDERS[kind]}/${id}.yaml`;
+    const file = stubFile(id, kind);
     let data: unknown;
     try {
       data = parseYaml(await readFile(path.join(contentRoot, file), 'utf8'));
@@ -237,7 +240,7 @@ const grewFromKnownPrototype: ItemCheck = (item, catalog) =>
   item.kind === 'project' && item.grewFromPrototype && !catalog.prototypes.some((p) => p.id === item.grewFromPrototype)
     ? [{
         rule: 'broken-ref',
-        message: `${STUB_FOLDERS.project}/${item.id}.yaml grew from prototype "${item.grewFromPrototype}", which doesn't exist`,
+        message: `${stubFile(item.id)} grew from prototype "${item.grewFromPrototype}", which doesn't exist`,
       }]
     : [];
 
@@ -252,7 +255,7 @@ const renderedWithKnownItems: ItemCheck = (item, catalog) => {
       ? []
       : [{
           rule: 'broken-ref',
-          message: `${STUB_FOLDERS.project}/${item.id}.yaml: page.rendered-with[${i}] names ${kind} "${id}", which doesn't exist`,
+          message: `${stubFile(item.id)}: page.rendered-with[${i}] names ${kind} "${id}", which doesn't exist`,
         }];
   });
 };
@@ -262,7 +265,7 @@ const featuredDecisionRecordsExist: ItemCheck = (item) => {
   if (item.kind !== 'project') return [];
   return missingFeatured(item).map(({ index, number }) => ({
     rule: 'missing-decision-record',
-    message: `${STUB_FOLDERS.project}/${item.id}.yaml: page.bench.featured[${index}] names Decision record ${number}, which ${item.repo} doesn't have`,
+    message: `${stubFile(item.id)}: page.bench.featured[${index}] names Decision record ${number}, which ${item.repo} doesn't have`,
   }));
 };
 
@@ -287,14 +290,6 @@ function shownText(value: unknown, at = ''): [string, string][] {
   return [];
 }
 
-const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/** The first link in `text` into the repo (github.com/<owner>/<repo>, or anything under it), if any. */
-export function linkIntoRepo(text: string, repo: string): string | undefined {
-  const intoRepo = new RegExp(`(?:https?://)?(?:www\\.)?github\\.com/${escapeRegExp(repo)}(?![\\w.-])\\S*`, 'i');
-  return text.match(intoRepo)?.[0];
-}
-
 /**
  * The leak guard: a private item must never link into its own repo
  * (github.com/<owner>/<repo>/…). The message names the field, not the link:
@@ -306,7 +301,7 @@ const privateRepoNotLinked: ItemCheck = (item) => {
     linkIntoRepo(value, item.repo)
       ? [{
           rule: 'private-repo-leak',
-          message: `${STUB_FOLDERS[item.kind]}/${item.id}.yaml: ${field} (from the stub or ${item.repo}'s ${MEILABS_FILE}) links into the private repo ${item.repo}`,
+          message: `${stubFile(item.id, item.kind)}: ${field} (from the stub or ${item.repo}'s ${MEILABS_FILE}) links into the private repo ${item.repo}`,
         }]
       : [],
   );
@@ -327,7 +322,7 @@ export async function loadCatalog({ contentRoot, github }: LoadContext): Promise
       const item = toItem(stub, access, fetched, errors);
       if (item?.kind === 'project') {
         if (!(await readFromRepo(item, stub, github, errors))) continue;
-        errors.push(...(await missingImages(contentRoot, item)), ...(await fixedColourSketch(contentRoot, item)));
+        errors.push(...(await missingImages(contentRoot, item)), ...(await sketchFindings(contentRoot, item)));
         catalog.projects.push(item);
       }
       else if (item?.kind === 'prototype') catalog.prototypes.push(item);

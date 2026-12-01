@@ -20,6 +20,9 @@ export const ITEM_KINDS = ['project', 'prototype'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 export const STUB_FOLDERS: Record<ItemKind, string> = { project: 'projects', prototype: 'prototypes' };
 
+/** A Stub's file, relative to the content root, as findings name it: "projects/<id>.yaml". */
+export const stubFile = (id: string, kind: ItemKind = 'project') => `${STUB_FOLDERS[kind]}/${id}.yaml`;
+
 /** The file each repo keeps its fields in. */
 export const MEILABS_FILE = 'meilabs.yaml';
 
@@ -206,6 +209,14 @@ export function mergeStub(fetched: Record<string, unknown>, stub: Record<string,
   }
   for (const key of IGNORED) delete merged[key];
   return merged;
+}
+
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** The first link in `text` into the repo (github.com/<owner>/<repo>, or anything under it), if any. */
+export function linkIntoRepo(text: string, repo: string): string | undefined {
+  const intoRepo = new RegExp(`(?:https?://)?(?:www\\.)?github\\.com/${escapeRegExp(repo)}(?![\\w.-])\\S*`, 'i');
+  return text.match(intoRepo)?.[0];
 }
 
 /** The address of a public repo on GitHub. */

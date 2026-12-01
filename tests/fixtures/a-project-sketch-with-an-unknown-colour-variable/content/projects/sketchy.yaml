@@ -1,0 +1,10 @@
+# A Sketch that colours with a variable the site doesn't define, so it would
+# fall back to the default colour whatever the theme.
+repo: sirmeili/sketchy
+page:
+  sketch:
+    image: sketch.svg
+    screenshots:
+      - image: kiosk.png
+        alt: The only screenshot
+        box: { x: 0, y: 0, w: 1000, h: 520 }
