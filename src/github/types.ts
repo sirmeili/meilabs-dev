@@ -45,6 +45,17 @@ export interface Commit {
   url: string;
 }
 
+/** A commit with the files it added, changed or removed, relative to the repo root, sorted. */
+export interface TouchedCommit extends Commit {
+  paths: string[];
+}
+
+/** Days are YYYY-MM-DD, inclusive, read in UTC; either may be left out. */
+export interface CommitDays {
+  since?: string | null;
+  until?: string;
+}
+
 export interface ListIssuesOptions {
   /** Only issues with this exact label. */
   label?: string;
@@ -72,6 +83,11 @@ export interface GitHubSource {
   listFolders(repo: string, path: string): Promise<string[]>;
   /** Recent commits touching a path (a file or a folder; "" for the whole repo), newest first. Throws RepoUnreadableError for an unreadable repo. */
   listCommits(repo: string, path: string, opts?: { limit?: number }): Promise<Commit[]>;
+  /**
+   * Every commit on the default branch authored between two days, newest
+   * first, with the paths each touched. Throws RepoUnreadableError for an unreadable repo.
+   */
+  listCommitsBetween(repo: string, days: CommitDays): Promise<TouchedCommit[]>;
 }
 
 /** The repo doesn't exist, or the tokens we have can't read it. */

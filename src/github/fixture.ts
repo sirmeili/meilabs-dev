@@ -5,6 +5,7 @@
 //                                       No repo.json = the repo can't be read.
 //   repos/<owner>/<name>/files/<path>   the repo's files, as they are
 //   repos/<owner>/<name>/commits.json   [{sha, message, date, paths: [...], url?}]
+//                                       (on the default branch)
 //   repos/<owner>/<name>/issues.json    [{number, title, body?, state, stateReason?, labels?,
 //                                         author, url?, createdAt, closedAt?, isPullRequest?,
 //                                         comments?: [{author, body, createdAt}]}]
@@ -110,6 +111,21 @@ export function createFixtureGitHubSource(dir: string): GitHubSource {
           message: c.message,
           date: c.date,
           url: c.url ?? `https://github.com/${repo}/commit/${c.sha}`,
+        }));
+    },
+
+    async listCommitsBetween(repo, { since, until }) {
+      await visibility(repo);
+      const commits = await readJson<FixtureCommit[]>(path.join(repoDir(repo), 'commits.json'), []);
+      return commits
+        .filter((c) => (!since || c.date.slice(0, 10) >= since) && (!until || c.date.slice(0, 10) <= until))
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .map((c) => ({
+          sha: c.sha,
+          message: c.message,
+          date: c.date,
+          url: c.url ?? `https://github.com/${repo}/commit/${c.sha}`,
+          paths: [...c.paths].sort(),
         }));
     },
 
