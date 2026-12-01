@@ -1,0 +1,7 @@
+# A part chip with a state that isn't Built, In progress or Planned.
+repo: sirmeili/muddled
+page:
+  tagline: Fine so far.
+  chips:
+    - name: server
+      state: Shipped

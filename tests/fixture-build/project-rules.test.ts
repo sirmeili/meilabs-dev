@@ -17,6 +17,21 @@ describe('Project and Prototype build rules', () => {
   });
 });
 
+describe('Project page build rules (#62)', () => {
+  it('fails the build when a Stub’s page: block is invalid, naming the Stub and the field', async () => {
+    const error = await expectBuildError('a-project-with-an-invalid-page-block', 'invalid-page-block');
+
+    expect(error.message).toContain('projects/muddled.yaml');
+    expect(error.message).toContain('page.chips[0].state');
+  });
+
+  it('fails the build when a Prototype stub has a page: block', async () => {
+    const error = await expectBuildError('a-prototype-with-a-page-block', 'page-on-prototype');
+
+    expect(error.message).toContain('prototypes/probe.yaml');
+  });
+});
+
 describe('private repo build rules (#32)', () => {
   it('fails the build when GitHub says a repo is private but its stub lacks `private: true`', async () => {
     const error = await expectBuildError('a-private-stub-without-private-true', 'visibility-mismatch');
@@ -42,5 +57,13 @@ describe('private repo build rules (#32)', () => {
     // The link is in the private repo's meilabs file, and CI logs are public: it isn't quoted.
     expect(error.message).toContain('meilabs.yaml');
     expect(error.message).not.toContain('https://github.com/sirmeili/leaky/issues/3');
+  });
+
+  it('fails the build when a private Project’s page: block links into its own repo', async () => {
+    const error = await expectBuildError('a-private-project-page-linking-into-its-own-repo', 'private-repo-leak');
+
+    expect(error.message).toContain('projects/blabby.yaml');
+    expect(error.message).toContain('page.links[0].url');
+    expect(error.message).not.toContain('https://github.com/sirmeili/blabby/issues/9');
   });
 });

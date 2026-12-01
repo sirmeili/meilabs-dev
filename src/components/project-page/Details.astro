@@ -1,0 +1,27 @@
+---
+// The Project page's details table: status, started, repo, live address,
+// Track/Area, what it grew from, tags.
+import ItemTrackArea from '../ItemTrackArea.astro';
+import StatusTag from '../StatusTag.astro';
+import { formatDay } from '../../entries/model.ts';
+import { bareUrl, itemHref, type Project, type Prototype } from '../../projects/model.ts';
+
+interface Props {
+  project: Project;
+  /** The Prototype it grew from, if any. */
+  origin?: Prototype;
+}
+
+const { project, origin } = Astro.props;
+---
+<div class="spec mono">
+  <div class="spec-row"><span class="spec-key">Status</span><span class="spec-val"><StatusTag item={project} /></span></div>
+  {project.started && <div class="spec-row"><span class="spec-key">Started</span><span class="spec-val">{formatDay(project.started)}</span></div>}
+  {project.private
+    ? <div class="spec-row"><span class="spec-key">Repo</span><span class="spec-val private-repo">private repo</span></div>
+    : project.links.repo && <div class="spec-row"><span class="spec-key">Repo</span><span class="spec-val"><a class="link" href={project.links.repo}>{project.repo}</a></span></div>}
+  {project.links.live && <div class="spec-row"><span class="spec-key">Live at</span><span class="spec-val"><a class="link" href={project.links.live}>{bareUrl(project.links.live)}</a></span></div>}
+  <ItemTrackArea track={project.track} area={project.area} />
+  {origin && <div class="spec-row"><span class="spec-key">Grew from</span><span class="spec-val"><a class="link grew-from" href={itemHref(origin)}>{origin.name}</a></span></div>}
+  {project.tags.length > 0 && <div class="spec-row"><span class="spec-key">Tags</span><span class="spec-val">{project.tags.join(', ')}</span></div>}
+</div>

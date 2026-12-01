@@ -1,0 +1,17 @@
+# A public Project with a page: block.
+repo: sirmeili/rollcall
+page:
+  kicker: Club tools
+  tagline: Check in with a *badge*, not a clipboard.
+  chips:
+    - name: server
+      state: Built
+    - name: scanner hw
+      state: In progress
+    - name: phone app
+      state: Planned
+  links:
+    - label: Live demo
+      url: https://rollcall.meilabs.dev
+    - label: 3D mockup
+      url: https://meilabs.dev/mockups/rollcall/

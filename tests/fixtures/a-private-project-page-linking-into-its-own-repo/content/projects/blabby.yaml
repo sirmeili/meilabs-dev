@@ -1,0 +1,8 @@
+# A private Project whose page: block links into its own repo.
+repo: sirmeili/blabby
+private: true
+page:
+  tagline: Quiet, mostly.
+  links:
+    - label: Roadmap
+      url: https://github.com/sirmeili/blabby/issues/9

@@ -6,6 +6,7 @@
 // merges the stub over it (stub fields win), then checks the result against
 // the schemas below.
 import { z } from 'astro/zod';
+import { pageBlock, type ProjectPage } from './page.ts';
 
 export const PROJECT_STATUSES = ['idea', 'active', 'paused', 'shipped', 'abandoned'] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
@@ -47,6 +48,8 @@ export const projectFields = z.object({
   track: text.optional(),
   area: text.optional(),
   ...failure,
+  /** How the Project page is presented (./page.ts). Written in the Stub. */
+  page: pageBlock.optional(),
 });
 
 export const prototypeFields = z.object({
@@ -82,6 +85,8 @@ export interface Project extends ItemBase {
   area?: string;
   why?: string;
   taught?: string;
+  /** The Stub's `page:` block. Without it, the Project page is the plain one. */
+  page?: ProjectPage;
 }
 
 export interface Prototype extends ItemBase {
@@ -141,6 +146,7 @@ export function toProject(id: string, repo: string, isPrivate: boolean, f: z.inf
     area: f.area,
     why: f.why,
     taught: f.taught,
+    page: f.page,
   };
 }
 

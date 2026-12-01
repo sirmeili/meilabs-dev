@@ -1,0 +1,4 @@
+name: Probe
+question: Does a probe need a page?
+summary: A Prototype whose stub has a page block.
+verdict: open

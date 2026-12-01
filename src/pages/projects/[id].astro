@@ -1,21 +1,27 @@
 ---
-// A Project page: summary, details table, its Entries and (public repos
-// only) its recent commits. A failed (abandoned) Project opens with the
-// failure banner.
+// A Project page. Without a `page:` block in its Stub it's the plain page:
+// summary, details table, its Entries and (public repos only) its recent
+// commits. With one, it opens with the hero and grows a section per part of
+// the block, each shown only when it has something to show (#62). A failed
+// (abandoned) Project opens with the failure banner.
+//
+// Sections live in src/components/project-page/, one component each. A new
+// section is one import and one line in its place below.
 import Base from '../../layouts/Base.astro';
-import CommitList from '../../components/CommitList.astro';
-import EntryRow from '../../components/EntryRow.astro';
 import FailureBanner from '../../components/FailureBanner.astro';
-import ItemTrackArea from '../../components/ItemTrackArea.astro';
-import StatusTag from '../../components/StatusTag.astro';
+import Details from '../../components/project-page/Details.astro';
+import Entries from '../../components/project-page/Entries.astro';
+import Hero from '../../components/project-page/Hero.astro';
+import PageSource from '../../components/project-page/PageSource.astro';
+import RecentCommits from '../../components/project-page/RecentCommits.astro';
 import { getPublishedEntries } from '../../entries/collection.ts';
-import { formatDay } from '../../entries/model.ts';
 import { sectionCrumbs } from '../../nav/breadcrumbs.ts';
 import { getCatalog, itemCommits } from '../../projects/catalog.ts';
-import { bareUrl, entriesAbout, grewFrom, itemFailureStamp, itemHref, type Project } from '../../projects/model.ts';
+import { entriesAbout, grewFrom, itemFailureStamp, type Project } from '../../projects/model.ts';
 import { sectionByKey } from '../../sections/index.ts';
 import '../../styles/ledger.css';
 import '../../styles/items.css';
+import '../../styles/project-page.css';
 
 export async function getStaticPaths() {
   const { projects } = await getCatalog();
@@ -33,42 +39,38 @@ const entries = entriesAbout(await getPublishedEntries(), project);
 const stamp = itemFailureStamp(project);
 const commits = await itemCommits(project);
 const section = sectionByKey('projects');
+const page = project.page;
 ---
 <Base title={project.name} description={project.summary} crumbs={sectionCrumbs(section, { title: project.name })}>
   <div class="container">
-    <article class="page">
-      <div class="page-kicker mono"><span class="rule" aria-hidden="true"></span><span>PROJECT</span></div>
-      <h1 class="page-title">{project.name}</h1>
-      <p class="page-lead">{project.summary}</p>
-      {stamp && <FailureBanner label={stamp} why={project.why} taught={project.taught} />}
-      <div class="spec mono">
-        <div class="spec-row"><span class="spec-key">Status</span><span class="spec-val"><StatusTag item={project} /></span></div>
-        {project.started && <div class="spec-row"><span class="spec-key">Started</span><span class="spec-val">{formatDay(project.started)}</span></div>}
-        {project.private
-          ? <div class="spec-row"><span class="spec-key">Repo</span><span class="spec-val private-repo">private repo</span></div>
-          : project.links.repo && <div class="spec-row"><span class="spec-key">Repo</span><span class="spec-val"><a class="link" href={project.links.repo}>{project.repo}</a></span></div>}
-        {project.links.live && <div class="spec-row"><span class="spec-key">Live at</span><span class="spec-val"><a class="link" href={project.links.live}>{bareUrl(project.links.live)}</a></span></div>}
-        <ItemTrackArea track={project.track} area={project.area} />
-        {origin && <div class="spec-row"><span class="spec-key">Grew from</span><span class="spec-val"><a class="link grew-from" href={itemHref(origin)}>{origin.name}</a></span></div>}
-        {project.tags.length > 0 && <div class="spec-row"><span class="spec-key">Tags</span><span class="spec-val">{project.tags.join(', ')}</span></div>}
-      </div>
-      <section class="block project-entries" aria-labelledby="project-entries-title">
-        <h2 class="section-title mono" id="project-entries-title">Entries on this Project</h2>
-        {entries.length > 0
-          ? <ul class="rows">{entries.map((entry) => <EntryRow entry={entry} />)}</ul>
-          : <div class="card empty-state mono">No Entries yet.</div>}
-      </section>
-      {!project.private && (
-        <section class="block item-history" aria-labelledby="history-heading">
-          <div class="section-divider">
-            <h2 id="history-heading" class="section-label mono">RECENT COMMITS</h2>
-            <div class="section-line" aria-hidden="true"></div>
-          </div>
-          <div class="card mono">
-            {commits.length > 0 ? <CommitList commits={commits} /> : <p class="empty-state">No commits to show.</p>}
-          </div>
-        </section>
-      )}
-    </article>
+    {page ? (
+      <article class="page project-page">
+        <Hero project={project} page={page}>
+          {/* #67: the status badge, slot="badge" */}
+        </Hero>
+        {stamp && <FailureBanner label={stamp} why={project.why} taught={project.taught} />}
+        {/* #66: the Sketch figure */}
+        <Details project={project} origin={origin} />
+        {/* #64: the spec sheet */}
+        {/* #64: How it works */}
+        {/* #65: Surfaces */}
+        {/* #69: the Build log */}
+        {/* #68: Bench notes and Decision records */}
+        {/* #64: Rendered with it */}
+        <Entries entries={entries} />
+        <RecentCommits project={project} commits={commits} />
+        <PageSource project={project} />
+      </article>
+    ) : (
+      <article class="page">
+        <div class="page-kicker mono"><span class="rule" aria-hidden="true"></span><span>PROJECT</span></div>
+        <h1 class="page-title">{project.name}</h1>
+        <p class="page-lead">{project.summary}</p>
+        {stamp && <FailureBanner label={stamp} why={project.why} taught={project.taught} />}
+        <Details project={project} origin={origin} />
+        <Entries entries={entries} />
+        <RecentCommits project={project} commits={commits} />
+      </article>
+    )}
   </div>
 </Base>

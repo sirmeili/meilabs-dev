@@ -1,0 +1,21 @@
+/* The Project page built from a Stub's `page:` block (#62). One block of
+   rules per section, in page order; each later section adds its own block. */
+
+/* Hero (#63) */
+.project-hero { margin-bottom: 8px; }
+.project-hero .page-lead { margin-bottom: 16px; }
+.hero-tagline { font-size: clamp(1.15rem, 2.6vw, 1.4rem); line-height: 1.4; color: var(--text-primary); max-width: 52ch; margin-bottom: 12px; text-wrap: balance; }
+.hero-tagline em { font-style: italic; color: var(--accent); }
+.part-chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 18px; }
+.part-chip { font-size: 11.5px; padding: 4px 10px; border: 1px solid var(--border-hairline); background: var(--bg-pill); color: var(--text-secondary); }
+.part-chip .chip-state { color: var(--text-muted); }
+.part-chip.built .chip-state { color: var(--ok); }
+.part-chip.in-progress .chip-state { color: var(--warn); }
+.hero-links { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
+.hero-button { font-size: 12px; padding: 7px 14px; border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text-primary); text-decoration: none; }
+.hero-button:first-child { border-color: var(--accent); }
+.hero-button:hover { background: var(--bg-pill); border-color: var(--accent); }
+.hero-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Foot of the page */
+.project-page-source { margin-top: 34px; font-size: 11.5px; color: var(--text-muted); }
