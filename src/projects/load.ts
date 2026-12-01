@@ -1,10 +1,10 @@
-// Loads Projects and Prototypes: reads each stub, fetches its repo's meilabs
-// file through the GitHub source, merges the stub over it and checks it.
+// Loads Projects and Prototypes: reads each Stub, fetches its repo's meilabs
+// file through the GitHub source, merges the Stub over it and checks it.
 // Problems come back as build rule findings, not exceptions, so the build
 // rule (src/build-rules/projects.ts) can print all of them at once.
 //
-// Per stub, in order:
-//   1. read the stub          stub-invalid
+// Per Stub, in order:
+//   1. read the Stub          Stub-invalid
 //   2. resolveAccess()        `private: true` vs GitHub's visibility:
 //                             visibility-mismatch, repo-unreadable
 //   3. fetch the meilabs file missing-meilabs-file, repo-unreadable
@@ -66,14 +66,14 @@ export interface Stub {
   fields: Record<string, unknown>;
 }
 
-/** How a stub's repo may be read and shown. */
+/** How a Stub's repo may be read and shown. */
 interface Access {
   private: boolean;
 }
 
 const REPO = /^[\w.-]+\/[\w.-]+$/;
 
-/** The ids of the stubs of one kind (the file names, without .yaml), sorted. */
+/** The ids of the Stubs of one kind (the file names, without .yaml), sorted. */
 export async function stubIds(contentRoot: string, kind: ItemKind): Promise<string[]> {
   const names = await readdir(path.join(contentRoot, STUB_FOLDERS[kind])).catch(() => [] as string[]);
   return names.filter((n) => n.endsWith('.yaml')).map((n) => n.slice(0, -'.yaml'.length)).sort();
@@ -100,7 +100,7 @@ async function readStubs(contentRoot: string, kind: ItemKind, errors: Finding[])
   return stubs;
 }
 
-/** Every valid stub, projects then prototypes. Stub problems are reported by loadCatalog. */
+/** Every valid Stub, projects then prototypes. Stub problems are reported by loadCatalog. */
 export async function readAllStubs(contentRoot: string): Promise<Stub[]> {
   const stubs: Stub[] = [];
   for (const kind of ITEM_KINDS) stubs.push(...(await readStubs(contentRoot, kind, [])));
@@ -108,9 +108,9 @@ export async function readAllStubs(contentRoot: string): Promise<Stub[]> {
 }
 
 /**
- * The repos named by valid stubs of every kind, once each, with whether any
- * stub marks it `private: true`. For finders that only need the repos (Repo
- * skills); stub problems are reported by loadCatalog.
+ * The repos named by valid Stubs of every kind, once each, with whether any
+ * Stub marks it `private: true`. For finders that only need the repos (Repo
+ * skills); Stub problems are reported by loadCatalog.
  */
 export async function stubRepos(contentRoot: string): Promise<{ repo: string; markedPrivate: boolean }[]> {
   const repos = new Map<string, boolean>();
@@ -121,9 +121,9 @@ export async function stubRepos(contentRoot: string): Promise<{ repo: string; ma
 }
 
 /**
- * How the stub's repo may be read and shown. A stub marks a private repo
+ * How the Stub's repo may be read and shown. A Stub marks a private repo
  * with `private: true`; GitHub's word on the visibility is checked against
- * it, so a private repo is never treated as public. (A stub may mark a
+ * it, so a private repo is never treated as public. (A Stub may mark a
  * public repo private: that only hides more.)
  */
 async function resolveAccess(stub: Stub, github: GitHubSource, errors: Finding[]): Promise<Access | null> {
@@ -139,7 +139,7 @@ async function resolveAccess(stub: Stub, github: GitHubSource, errors: Finding[]
   if (visibility === 'private' && !markedPrivate) {
     errors.push({
       rule: 'visibility-mismatch',
-      message: `${stub.file}: GitHub says ${stub.repo} is private, but the stub doesn't say "private: true"`,
+      message: `${stub.file}: GitHub says ${stub.repo} is private, but the Stub doesn't say "private: true"`,
     });
     return null;
   }
@@ -180,7 +180,7 @@ const fieldPath = (at: readonly PropertyKey[]) =>
 
 function toItem(stub: Stub, access: Access, fetched: Record<string, unknown>, errors: Finding[]): Item | null {
   if (stub.kind === 'prototype' && 'page' in stub.fields) {
-    errors.push({ rule: 'page-on-prototype', message: `${stub.file}: a Prototype stub can't have a page: block (only Projects have one)` });
+    errors.push({ rule: 'page-on-prototype', message: `${stub.file}: a Prototype Stub can't have a page: block (only Projects have one)` });
     return null;
   }
   if ('page' in fetched) {
@@ -301,7 +301,7 @@ const privateRepoNotLinked: ItemCheck = (item) => {
     linkIntoRepo(value, item.repo)
       ? [{
           rule: 'private-repo-leak',
-          message: `${stubFile(item.id, item.kind)}: ${field} (from the stub or ${item.repo}'s ${MEILABS_FILE}) links into the private repo ${item.repo}`,
+          message: `${stubFile(item.id, item.kind)}: ${field} (from the Stub or ${item.repo}'s ${MEILABS_FILE}) links into the private repo ${item.repo}`,
         }]
       : [],
   );

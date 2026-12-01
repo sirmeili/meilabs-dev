@@ -1,6 +1,6 @@
 // The Stub's `page:` block: how a Project page is presented. Presentation
 // lives in the Stub in meilabs.dev; facts live in the repo's meilabs file
-// (./model.ts). Only Projects take it; a Prototype stub with `page:` fails
+// (./model.ts). Only Projects take it; a Prototype Stub with `page:` fails
 // the build (./load.ts).
 //
 // One part per section of the page. Each later section adds its own fields

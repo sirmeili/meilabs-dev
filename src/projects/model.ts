@@ -1,9 +1,9 @@
 // Projects and Prototypes as plain data, and the views derived from them.
-// No I/O here: ./load.ts reads the stubs and meilabs files and builds these.
+// No I/O here: ./load.ts reads the Stubs and meilabs files and builds these.
 //
-// A stub (projects/<id>.yaml or prototypes/<id>.yaml under the content root)
+// A Stub (projects/<id>.yaml or prototypes/<id>.yaml under the content root)
 // names `repo: owner/name`. The build fetches that repo's meilabs.yaml and
-// merges the stub over it (stub fields win), then checks the result against
+// merges the Stub over it (Stub fields win), then checks the result against
 // the schemas below.
 import { z } from 'astro/zod';
 import type { SubIssue } from '../github/types.ts';
@@ -15,7 +15,7 @@ export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 export const PROTOTYPE_VERDICTS = ['confirmed', 'refuted', 'inconclusive', 'open'] as const;
 export type PrototypeVerdict = (typeof PROTOTYPE_VERDICTS)[number];
 
-/** The kinds of item a stub can be, and the folder its stubs live in. */
+/** The kinds of item a Stub can be, and the folder its Stubs live in. */
 export const ITEM_KINDS = ['project', 'prototype'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 export const STUB_FOLDERS: Record<ItemKind, string> = { project: 'projects', prototype: 'prototypes' };
@@ -57,7 +57,7 @@ const failure = {
   taught: text.optional(),
 };
 
-/** Fields a meilabs file (or a stub) may set that aren't the item's own. */
+/** Fields a meilabs file (or a Stub) may set that aren't the item's own. */
 const IGNORED = ['repo', 'private', 'skills'] as const;
 
 export const projectFields = z.object({
@@ -129,7 +129,7 @@ export interface DecisionRecord {
 
 interface ItemBase {
   id: string;
-  /** "owner/name", from the stub. */
+  /** "owner/name", from the Stub. */
   repo: string;
   /** A private repo: its page shows "private repo", with no repo link and no commit history. */
   private: boolean;
@@ -198,8 +198,8 @@ export interface Catalog {
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /**
- * A stub merged over its fetched meilabs file: stub fields win. `links` is
- * merged one level down, so a stub can set `links.live` and keep the
+ * A Stub merged over its fetched meilabs file: Stub fields win. `links` is
+ * merged one level down, so a Stub can set `links.live` and keep the
  * fetched `links.repo`.
  */
 export function mergeStub(fetched: Record<string, unknown>, stub: Record<string, unknown>): Record<string, unknown> {
