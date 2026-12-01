@@ -27,9 +27,12 @@ describe('Skill build rules', () => {
   });
 
   it('fail the build when a private Repo skill links into its own repo', async () => {
-    const error = await expectBuildError('a-private-repo-skill-linking-into-its-own-repo', 'private-repo-leak', 'leaky');
+    const error = await expectBuildError('a-private-repo-skill-linking-into-its-own-repo', 'private-repo-leak', 'SKILL.md');
 
-    expect(error.message).toContain('https://github.com/sirmeili/probe/blob/main/README.md');
+    // CI logs are public: the message names the repo, never the skill folder or the link.
+    expect(error.message).toContain('sirmeili/probe');
+    expect(error.message).not.toContain('leaky');
+    expect(error.message).not.toContain('https://github.com/sirmeili/probe/blob/main/README.md');
   });
 
   it('fail the build when meiskills can’t be read, rather than publish no Skills', async () => {
@@ -42,5 +45,27 @@ describe('Skill build rules', () => {
     const error = await expectBuildError('a-meiskills-without-a-marketplace', 'meiskills-unreadable');
 
     expect(error.message).toContain('.claude-plugin/marketplace.json');
+  });
+});
+
+describe('Skill build messages about a private repo', () => {
+  const CASE = 'private-repo-skills-in-build-messages';
+
+  it('fail the build when a private Repo skill’s "Came from" links into its own repo', async () => {
+    const error = await expectBuildError(CASE, 'private-repo-leak', 'came-from');
+
+    expect(error.message).toContain('sirmeili/vault');
+  });
+
+  it('still report every rule, naming the repo but no skill folder in it (CI logs are public)', async () => {
+    const build = await buildFixture(CASE);
+    const lines = [...build.errors, ...build.warnings];
+
+    expect(lines.map((l) => l.rule)).toEqual(
+      expect.arrayContaining(['duplicate-skill', 'private-repo-leak', 'skill-without-came-from', 'unlisted-repo-skill']),
+    );
+    for (const line of lines) expect(line.message).toContain('sirmeili/vault');
+    expect(build.output).not.toMatch(/hushed-(rootless|leaky-came-from|unlisted)/);
+    expect(build.output).not.toContain('github.com/sirmeili/vault');
   });
 });

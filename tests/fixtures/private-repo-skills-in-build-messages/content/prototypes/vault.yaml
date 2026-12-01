@@ -1,0 +1,4 @@
+# A private Prototype whose Repo skills trip every Skill build rule. CI logs
+# are public, so no message may name a skill folder or quote its contents.
+repo: sirmeili/vault
+private: true

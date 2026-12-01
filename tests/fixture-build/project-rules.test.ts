@@ -38,7 +38,9 @@ describe('private repo build rules (#32)', () => {
     const error = await expectBuildError('a-private-item-linking-into-its-own-repo', 'private-repo-leak');
 
     expect(error.message).toContain('prototypes/leaky.yaml');
-    expect(error.message).toContain('https://github.com/sirmeili/leaky/issues/3');
     expect(error.message).toContain('summary');
+    // The link is in the private repo's meilabs file, and CI logs are public: it isn't quoted.
+    expect(error.message).toContain('meilabs.yaml');
+    expect(error.message).not.toContain('https://github.com/sirmeili/leaky/issues/3');
   });
 });

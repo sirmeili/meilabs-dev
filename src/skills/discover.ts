@@ -9,7 +9,7 @@
 //
 // Results are cached per GitHub source, so the build rules and the content
 // loader each read GitHub once.
-import { RepoUnreadableError, type GitHubSource } from '../github/index.ts';
+import { RepoUnreadableError, type GitHubSource, type Visibility } from '../github/index.ts';
 import { SITE_REPO } from '../config.ts';
 import { stubRepos } from '../projects/load.ts';
 import {
@@ -111,6 +111,8 @@ export interface RepoSkills {
   skills: Skill[];
   /** Folders (e.g. ".claude/skills/x") neither listed nor marked `not-mine: true`. */
   unlisted: string[];
+  /** The repo's visibility (undefined when it can't be read). */
+  visibility?: Visibility;
 }
 
 /**
@@ -120,7 +122,7 @@ export interface RepoSkills {
  */
 export async function findRepoSkills(github: GitHubSource, { repo, markedPrivate = false }: SkillRepo): Promise<RepoSkills> {
   let folders: string[];
-  let visibility: 'public' | 'private';
+  let visibility: Visibility;
   try {
     visibility = markedPrivate ? 'private' : await github.getVisibility(repo);
     folders = await github.listFolders(repo, REPO_SKILLS_DIR);
@@ -129,7 +131,7 @@ export async function findRepoSkills(github: GitHubSource, { repo, markedPrivate
     throw e;
   }
   const meta = await readSkillsMeta(github, repo);
-  const found: RepoSkills = { skills: [], unlisted: [] };
+  const found: RepoSkills = { skills: [], unlisted: [], visibility };
   for (const id of folders) {
     const folder = `${REPO_SKILLS_DIR}/${id}`;
     const m = meta.get(id);
@@ -172,7 +174,7 @@ export interface SkillDiscovery {
   /** Every Skill, sorted by name. */
   skills: Skill[];
   /** Repo skill folders neither listed nor marked `not-mine: true`, for the warning. */
-  unlisted: { repo: string; folder: string }[];
+  unlisted: { repo: string; folder: string; private: boolean }[];
   /** `meiskills-unreadable` when meiskills' Skills couldn't be read (then `skills` holds only Repo skills). */
   errors: { rule: string; message: string }[];
 }
@@ -196,7 +198,7 @@ export function discoverSkills({ contentRoot, github }: SkillsContext): Promise<
       for (const repo of await skillRepos(contentRoot)) {
         const inRepo = await findRepoSkills(github, repo);
         skills.push(...inRepo.skills);
-        unlisted.push(...inRepo.unlisted.map((folder) => ({ repo: repo.repo, folder })));
+        unlisted.push(...inRepo.unlisted.map((folder) => ({ repo: repo.repo, folder, private: inRepo.visibility === 'private' })));
       }
       return { skills: sortSkills(skills), unlisted, errors };
     })();

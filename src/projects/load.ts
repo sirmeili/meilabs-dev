@@ -199,15 +199,21 @@ export function linkIntoRepo(text: string, repo: string): string | undefined {
   return text.match(intoRepo)?.[0];
 }
 
-/** The leak guard: a private item must never link into its own repo (github.com/<owner>/<repo>/…). */
+/**
+ * The leak guard: a private item must never link into its own repo
+ * (github.com/<owner>/<repo>/…). The message names the field, not the link:
+ * CI logs are public, and the link may come from the private repo's meilabs file.
+ */
 const privateRepoNotLinked: ItemCheck = (item) => {
   if (!item.private) return [];
-  return shownText(item).flatMap(([field, value]) => {
-    const link = linkIntoRepo(value, item.repo);
-    return link
-      ? [{ rule: 'private-repo-leak', message: `${STUB_FOLDERS[item.kind]}/${item.id}.yaml: ${field} links into the private repo ${item.repo} (${link})` }]
-      : [];
-  });
+  return shownText(item).flatMap(([field, value]) =>
+    linkIntoRepo(value, item.repo)
+      ? [{
+          rule: 'private-repo-leak',
+          message: `${STUB_FOLDERS[item.kind]}/${item.id}.yaml: ${field} (from the stub or ${item.repo}'s ${MEILABS_FILE}) links into the private repo ${item.repo}`,
+        }]
+      : [],
+  );
 };
 
 /** Every check run over each loaded item. Add new ones here. */
