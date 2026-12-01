@@ -3,7 +3,9 @@
 // Tokens: `token` (GITHUB_TOKEN in Actions, `gh auth token` locally) is tried
 // first; when GitHub answers 401/403/404, the call is retried with
 // `privateToken`, the fine-grained read-only token for the Owner's private
-// repos. Not tested by code: checked by running the real build.
+// repos. Releases, languages and the first commit are tested against answers
+// recorded from GitHub (tests/github-source/live-source.test.ts); the other
+// reads are checked by running the real build.
 import {
   DEFAULT_COMMIT_LIMIT,
   RepoUnreadableError,
@@ -12,6 +14,7 @@ import {
   type Issue,
   type IssueComment,
   type PullRequest,
+  type Release,
   type TouchedCommit,
   type Visibility,
 } from './types.ts';
@@ -42,6 +45,7 @@ interface ApiIssue {
 }
 interface ApiComment { user: ApiUser | null; body: string | null; created_at: string }
 interface ApiPull { number: number; title: string; state: 'open' | 'closed'; html_url: string; head: { ref: string } }
+interface ApiRelease { tag_name: string; draft: boolean; published_at: string | null; html_url: string }
 interface ApiCommit {
   sha: string;
   html_url: string;
@@ -164,6 +168,41 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
         });
       }
       return out;
+    },
+
+    async listReleases(repo) {
+      const raw = await paged<ApiRelease>(repo, `${API}/repos/${repo}/releases?per_page=100`, `listing releases in ${repo}`);
+      return raw
+        .filter((r) => !r.draft && r.published_at)
+        .map((r): Release => ({ tag: r.tag_name, date: r.published_at!, url: r.html_url }))
+        .sort((a, b) => b.date.localeCompare(a.date));
+    },
+
+    async listLanguages(repo) {
+      const res = await request(`${API}/repos/${repo}/languages`);
+      if (UNREADABLE.includes(res.status)) throw new RepoUnreadableError(repo, `GitHub answered ${res.status}`);
+      if (!res.ok) await failed(res, `listing languages in ${repo}`);
+      const bytes = (await res.json()) as Record<string, number>;
+      return Object.keys(bytes).sort((a, b) => bytes[b] - bytes[a]);
+    },
+
+    async firstCommitDate(repo) {
+      // One commit per page, so the last page holds the first commit: two
+      // requests whatever the history's length.
+      const first = await request(`${API}/repos/${repo}/commits?per_page=1`);
+      if (UNREADABLE.includes(first.status)) throw new RepoUnreadableError(repo, `GitHub answered ${first.status}`);
+      if (first.status === 409) return null; // "Git Repository is empty."
+      if (!first.ok) await failed(first, `listing commits in ${repo}`);
+      const last = /<([^>]+)>;\s*rel="last"/.exec(first.headers.get('link') ?? '')?.[1];
+      let page = first;
+      if (last) {
+        page = await request(last);
+        if (UNREADABLE.includes(page.status)) throw new RepoUnreadableError(repo, `GitHub answered ${page.status}`);
+        if (!page.ok) await failed(page, `listing commits in ${repo}`);
+      }
+      const commits = (await page.json()) as ApiCommit[];
+      const oldest = commits.at(-1);
+      return oldest ? oldest.commit.author?.date ?? oldest.commit.committer?.date ?? null : null;
     },
 
     async listIssues(repo, opts = {}) {

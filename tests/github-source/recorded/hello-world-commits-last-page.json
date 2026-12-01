@@ -1,0 +1,9 @@
+{
+  "request": "GET /repositories/1296269/commits?per_page=1&page=3",
+  "note": "Recorded 2026-12-01, trimmed to the fields the source reads.",
+  "status": 200,
+  "headers": {
+    "link": "<https://api.github.com/repositories/1296269/commits?per_page=1&page=1>; rel=\"first\", <https://api.github.com/repositories/1296269/commits?per_page=1&page=2>; rel=\"prev\""
+  },
+  "body": [{"commit":{"author":{"date":"2011-01-26T19:06:08Z"},"committer":{"date":"2011-01-26T19:06:08Z"},"message":"first commit"},"html_url":"https://github.com/octocat/Hello-World/commit/553c2077f0edc3d5dc5d17262f6aa498e69d6f8e","sha":"553c2077f0edc3d5dc5d17262f6aa498e69d6f8e"}]
+}

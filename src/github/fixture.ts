@@ -12,6 +12,10 @@
 //   repos/<owner>/<name>/pulls.json     [{number, title, state, headRef, url?, files?: [path, ...]}]
 //   repos/<owner>/<name>/branches/<branch>/<path>
 //                                       a file as it is on a branch (readFile with a ref)
+//   repos/<owner>/<name>/releases.json  [{tag, date, url?, draft?}] (any order; drafts left out)
+//   repos/<owner>/<name>/languages.json {"<language>": <bytes of code>, ...}, as GitHub answers
+//
+// A repo's first commit is the oldest in commits.json.
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -21,6 +25,7 @@ import {
   type GitHubSource,
   type Issue,
   type PullRequest,
+  type Release,
   type Visibility,
 } from './types.ts';
 
@@ -32,6 +37,8 @@ interface FixtureCommit extends Omit<Commit, 'url'> {
 type FixtureIssue = Partial<Issue> & Pick<Issue, 'number' | 'title' | 'state' | 'author' | 'createdAt'> & {
   isPullRequest?: boolean;
 };
+
+type FixtureRelease = Omit<Release, 'url'> & { url?: string; draft?: boolean };
 
 type FixturePullRequest = Omit<PullRequest, 'url'> & { url?: string; files?: string[] };
 
@@ -129,6 +136,27 @@ export function createFixtureGitHubSource(dir: string): GitHubSource {
           url: c.url ?? `https://github.com/${repo}/commit/${c.sha}`,
           paths: [...c.paths].sort(),
         }));
+    },
+
+    async listReleases(repo) {
+      await visibility(repo);
+      const releases = await readJson<FixtureRelease[]>(path.join(repoDir(repo), 'releases.json'), []);
+      return releases
+        .filter((r) => !r.draft)
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .map((r) => ({ tag: r.tag, date: r.date, url: r.url ?? `https://github.com/${repo}/releases/tag/${r.tag}` }));
+    },
+
+    async listLanguages(repo) {
+      await visibility(repo);
+      const bytes = await readJson<Record<string, number>>(path.join(repoDir(repo), 'languages.json'), {});
+      return Object.keys(bytes).sort((a, b) => bytes[b] - bytes[a]);
+    },
+
+    async firstCommitDate(repo) {
+      await visibility(repo);
+      const commits = await readJson<FixtureCommit[]>(path.join(repoDir(repo), 'commits.json'), []);
+      return commits.map((c) => c.date).sort()[0] ?? null;
     },
 
     async listIssues(repo, opts = {}) {

@@ -1,0 +1,34 @@
+---
+// The Project page's spec sheet: the rows written in the Stub (#64) first,
+// then the facts worked out from the repo (#67): languages, the latest
+// release with how many there are, and when it started. A written
+// `languages`, `release` or `started` wins over the derived one
+// (src/projects/facts.ts). A row with nothing to show is left out, and so is
+// the sheet when it has no rows.
+import { formatDay } from '../../entries/model.ts';
+import type { ProjectFacts } from '../../projects/facts.ts';
+import type { Project } from '../../projects/model.ts';
+
+interface Props {
+  project: Project;
+  facts: ProjectFacts;
+}
+
+const { facts } = Astro.props;
+const { languages, release, started } = facts;
+const count = release?.count === undefined ? '' : ` · ${release.count} ${release.count === 1 ? 'release' : 'releases'}`;
+const hasRows = languages.length > 0 || release || started;
+---
+{hasRows && (
+  <div class="spec mono project-spec-sheet">
+    {/* #64: the Stub's written rows go here, before the derived ones. */}
+    {languages.length > 0 && <div class="spec-row"><span class="spec-key">Languages</span><span class="spec-val">{languages.join(', ')}</span></div>}
+    {release && (
+      <div class="spec-row">
+        <span class="spec-key">Release</span>
+        <span class="spec-val">{release.url ? <a class="link" href={release.url}>{release.tag}</a> : release.tag}{count}</span>
+      </div>
+    )}
+    {started && <div class="spec-row"><span class="spec-key">Started</span><span class="spec-val">{formatDay(started)}</span></div>}
+  </div>
+)}

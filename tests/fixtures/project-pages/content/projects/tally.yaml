@@ -1,0 +1,5 @@
+# A public Project whose meilabs file writes languages, release and started
+# over what its repo would give.
+repo: sirmeili/tally
+page:
+  tagline: Counts things.
