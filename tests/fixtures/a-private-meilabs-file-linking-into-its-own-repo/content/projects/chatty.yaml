@@ -1,0 +1,4 @@
+# A private Project whose meilabs file links into its own repo in its
+# history, build-log, decisions and stats.
+repo: sirmeili/chatty
+private: true

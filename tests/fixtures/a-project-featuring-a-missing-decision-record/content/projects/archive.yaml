@@ -1,5 +1,6 @@
-# Features Decision record 7, which the repo's ADR folder doesn't have.
+# Features Decision record 7, which the repo's ADR folder doesn't have,
+# twice: each finding names its own place in the list.
 repo: sirmeili/archive
 page:
   bench:
-    featured: [1, 7]
+    featured: [1, 7, 7]

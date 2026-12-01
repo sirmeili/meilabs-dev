@@ -6,10 +6,12 @@
 // This module only reads the files and checks they're there. Turning them
 // into site images happens at page render (./site-images.ts), and an SVG
 // meant to be inlined is read raw with readProjectImage.
+import { readFileSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { DOMParser } from 'linkedom';
 import type { Finding } from '../build-rules/index.ts';
-import { STUB_FOLDERS, type Project } from './model.ts';
+import { STUB_FOLDERS, linkIntoRepo, stubFile, type Project } from './model.ts';
 import { pageImages } from './page.ts';
 
 /** The image folder as the Owner sees it, relative to the content root: "projects/<id>/". */
@@ -28,36 +30,116 @@ export function readProjectImage(contentRoot: string, projectId: string, file: s
 const COLOUR_PROPS = 'fill|stroke|stop-color|flood-color|lighting-color|color';
 const COLOUR_ATTR = new RegExp(`(?<![\\w-])(?:${COLOUR_PROPS})\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'gi');
 const COLOUR_CSS = new RegExp(`(?<![\\w-])(?:${COLOUR_PROPS})\\s*:\\s*([^;"'}<>]+)`, 'gi');
-/** Values that follow the theme, or colour nothing. */
-const THEMED = [/^(?:currentcolor|none|inherit|transparent|context-fill|context-stroke)$/i, /^var\(--[\w-]+\)$/, /^url\(#[\w-]+\)$/];
+/** Values that follow the theme, or colour nothing. A site colour variable is checked on its own. */
+const THEMED = [/^(?:currentcolor|none|inherit|transparent|context-fill|context-stroke)$/i, /^url\(#[\w-]+\)$/];
+const VARIABLE = /^var\((--[\w-]+)\)$/;
+
+/**
+ * The stylesheet that defines the site's colour variables. Astro builds from
+ * the repo root, so it's found from the working directory: repoRoot
+ * (src/config.ts) points inside the build output in a page's bundled code.
+ */
+const SITE_STYLESHEET = 'src/styles/global.css';
+/** A custom property's value that is a colour: a hex colour, a colour function or another variable. */
+const COLOUR_VALUE = /^(?:#[\da-f]{3,8}\b|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\(|var\(--)/i;
+
+let siteColours: Set<string> | undefined;
+
+/** The site's colour variables ("--text-primary", …): the custom properties its stylesheet sets to a colour. */
+function siteColourVariables(): Set<string> {
+  siteColours ??= new Set(
+    [...readFileSync(path.resolve(SITE_STYLESHEET), 'utf8').matchAll(/(--[\w-]+)\s*:\s*([^;}]+)/g)]
+      .filter(([, , value]) => COLOUR_VALUE.test(value.trim()))
+      .map(([, name]) => name),
+  );
+  return siteColours;
+}
 
 /** The fixed colour values an SVG colours with: anything not currentColor, a site colour variable or none. */
-export function fixedColours(svg: string): string[] {
+function fixedColours(svg: string): string[] {
   const values = [
     ...[...svg.matchAll(COLOUR_ATTR)].map((m) => m[1] ?? m[2]),
     ...[...svg.matchAll(COLOUR_CSS)].map((m) => m[1]),
   ].map((v) => v.replace(/!important/i, '').trim());
-  return [...new Set(values.filter((v) => !THEMED.some((ok) => ok.test(v))))];
+  const themed = (v: string) => {
+    const variable = VARIABLE.exec(v)?.[1];
+    return variable ? siteColourVariables().has(variable) : THEMED.some((ok) => ok.test(v));
+  };
+  return [...new Set(values.filter((v) => !themed(v)))];
 }
 
+/** The shapes an SVG fills black by default unless it, or a group around it, sets a fill. */
+const FILLED_SHAPES = 'path, rect, circle, ellipse, polygon, polyline, text';
+/** Where a shape's fill paints nothing. */
+const UNPAINTED = 'clipPath, mask';
+
 /**
- * The fixed-colour rule: a Sketch may colour only with currentColor or the
- * site's colour variables, so it follows the theme. A missing Sketch is left
- * to the missing-image rule.
+ * The kinds of shape ("<path>") in an SVG that get no fill from themselves,
+ * a group around them or a <style> rule, so they'd be filled black whatever
+ * the theme.
  */
-export async function fixedColourSketch(contentRoot: string, project: Project): Promise<Finding[]> {
+function unfilledShapes(svg: string): string[] {
+  const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+  const fillRules = [...doc.querySelectorAll('style')].flatMap((style) =>
+    [...(style.textContent ?? '').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}@]+)\{([^}]*)\}/g)]
+      .filter(([, , body]) => /(?:^|;)\s*fill\s*:/i.test(body))
+      .map(([, selector]) => selector.trim()),
+  );
+  const matchesRule = (el: Element) =>
+    fillRules.some((selector) => {
+      try {
+        return el.matches(selector);
+      } catch {
+        return false;
+      }
+    });
+  const setsFill = (el: Element) =>
+    (el.hasAttribute('fill') && el.getAttribute('fill')!.trim() !== 'inherit') ||
+    /(?:^|;)\s*fill\s*:/i.test(el.getAttribute('style') ?? '') ||
+    matchesRule(el);
+  const filled = (el: Element | null): boolean => !!el && (setsFill(el) || filled(el.parentElement));
+  const unfilled = [...doc.querySelectorAll(FILLED_SHAPES)].filter((shape) => !shape.closest(UNPAINTED) && !filled(shape));
+  return [...new Set(unfilled.map((shape) => `<${shape.localName}>`))];
+}
+
+/** The Stub's file and the Sketch's field, as findings name them: "projects/<id>.yaml: page.sketch.image". */
+const sketchField = (project: Project) => `${stubFile(project.id)}: page.sketch.image`;
+
+/**
+ * The Sketch's rules. It may colour only with currentColor or the site's
+ * colour variables, and every shape it fills must say so, so it follows the
+ * theme (sketch-fixed-colour). A private Project's Sketch is inlined in its
+ * page, so it may not link into the repo either (private-repo-leak). A
+ * missing Sketch is left to the missing-image rule.
+ */
+export async function sketchFindings(contentRoot: string, project: Project): Promise<Finding[]> {
   const file = project.page?.sketch?.image;
   if (!file) return [];
-  const svg = await readProjectImage(contentRoot, project.id, file).catch(() => undefined);
-  if (!svg) return [];
-  const fixed = fixedColours(svg.toString('utf8'));
-  if (fixed.length === 0) return [];
-  return [
-    {
+  const svg = (await readProjectImage(contentRoot, project.id, file).catch(() => undefined))?.toString('utf8');
+  if (svg === undefined) return [];
+  const where = `${sketchField(project)}: ${imageFolder(project.id)}${file}`;
+  const findings: Finding[] = [];
+  const fixed = fixedColours(svg);
+  if (fixed.length > 0) {
+    findings.push({
       rule: 'sketch-fixed-colour',
-      message: `${STUB_FOLDERS.project}/${project.id}.yaml: page.sketch.image: ${imageFolder(project.id)}${file} colours with fixed values (${fixed.join(', ')}); use currentColor or the site's colour variables, such as var(--text-primary), so it follows the theme`,
-    },
-  ];
+      message: `${where} colours with fixed values (${fixed.join(', ')}); use currentColor or the site's colour variables, such as var(--text-primary), so it follows the theme`,
+    });
+  }
+  const unfilled = unfilledShapes(svg);
+  if (unfilled.length > 0) {
+    findings.push({
+      rule: 'sketch-fixed-colour',
+      message: `${where} has shapes with no fill (${unfilled.join(', ')}), which are filled black whatever the theme; set fill (none, currentColor or a site colour variable) on them or a group around them`,
+    });
+  }
+  if (project.private && linkIntoRepo(svg, project.repo)) {
+    findings.push({
+      rule: 'private-repo-leak',
+      message: `${where} links into the private repo ${project.repo}, and the page inlines it`,
+    });
+  }
+  return findings;
 }
 
 /**
@@ -73,6 +155,6 @@ export async function missingImages(contentRoot: string, project: Project): Prom
     .filter(({ file }) => !present.has(file))
     .map(({ field, file }) => ({
       rule: 'missing-image',
-      message: `${STUB_FOLDERS.project}/${project.id}.yaml: ${field}: ${file} isn't in the Project's image folder, ${imageFolder(project.id)}`,
+      message: `${stubFile(project.id)}: ${field}: ${file} isn't in the Project's image folder, ${imageFolder(project.id)}`,
     }));
 }

@@ -1,13 +1,12 @@
 ---
 // The Project page's Bench notes: how the agents built it. The quote and
-// paragraph come from the Stub's `page.bench`; the stats from `stats:` in the
-// meilabs file, or the Stub's, which wins, then the count of the Project's
-// Decision records. The records listed are the Stub's `page.bench.featured`,
-// else the four newest; on a public repo each links to its file. Absent when
-// there's nothing to show.
+// paragraph come from the Stub's `page.bench`; the stats from
+// src/projects/decisions.ts benchStats. The Decision records listed are the
+// Stub's `page.bench.featured`, else the four newest; on a public repo each
+// links to its file. Absent when there's nothing to show.
 import type { Project } from '../../projects/model.ts';
 import type { ProjectPage } from '../../projects/page.ts';
-import { decisionRecordUrl, recordNumber, shownDecisionRecords } from '../../projects/decisions.ts';
+import { benchStats, decisionRecordUrl, recordNumber, shownDecisionRecords } from '../../projects/decisions.ts';
 
 interface Props {
   project: Project;
@@ -17,10 +16,7 @@ interface Props {
 const { project, page } = Astro.props;
 const { quote, paragraph } = page.bench;
 const records = shownDecisionRecords(project);
-const count = project.decisions.length;
-const stats = count > 0
-  ? [...project.stats, { value: String(count), label: count === 1 ? 'decision record' : 'decision records' }]
-  : project.stats;
+const stats = benchStats(project);
 const hasContent = !!quote || !!paragraph || stats.length > 0 || records.length > 0;
 ---
 {hasContent && (

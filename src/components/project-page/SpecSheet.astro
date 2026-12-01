@@ -8,6 +8,7 @@
 import { formatDay } from '../../entries/model.ts';
 import type { ProjectFacts } from '../../projects/facts.ts';
 import type { ProjectPage } from '../../projects/page.ts';
+import SpecRow from './SpecRow.astro';
 
 interface Props {
   page: ProjectPage;
@@ -23,17 +24,12 @@ const hasRows = page.spec.length > 0 || languages.length > 0 || release || start
   <section class="block project-spec-sheet" aria-labelledby="project-spec-sheet-title">
     <h2 class="section-title mono" id="project-spec-sheet-title">Spec sheet</h2>
     <div class="spec mono">
-      {page.spec.map((row) => (
-        <div class="spec-row"><span class="spec-key">{row.key}</span><span class="spec-val">{row.value}</span></div>
-      ))}
-      {languages.length > 0 && <div class="spec-row"><span class="spec-key">Languages</span><span class="spec-val">{languages.join(', ')}</span></div>}
+      {page.spec.map((row) => <SpecRow label={row.key} value={row.value} />)}
+      {languages.length > 0 && <SpecRow label="Languages" value={languages.join(', ')} />}
       {release && (
-        <div class="spec-row">
-          <span class="spec-key">Release</span>
-          <span class="spec-val">{release.url ? <a class="link" href={release.url}>{release.tag}</a> : release.tag}{count}</span>
-        </div>
+        <SpecRow label="Release">{release.url ? <a class="link" href={release.url}>{release.tag}</a> : release.tag}{count}</SpecRow>
       )}
-      {started && <div class="spec-row"><span class="spec-key">Started</span><span class="spec-val">{formatDay(started)}</span></div>}
+      {started && <SpecRow label="Started" value={formatDay(started)} />}
     </div>
   </section>
 )}

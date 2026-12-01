@@ -6,6 +6,7 @@
 import type { Project } from '../../projects/model.ts';
 import type { ProjectPage } from '../../projects/page.ts';
 import { siteImage } from '../../projects/site-images.ts';
+import SpecRow from './SpecRow.astro';
 
 interface Props {
   project: Project;
@@ -35,7 +36,7 @@ const cards = await Promise.all(
             <p class="surface-body">{surface.body}</p>
             {surface.spec.length > 0 && (
               <div class="spec surface-spec mono">
-                {surface.spec.map((row) => <div class="spec-row"><span class="spec-key">{row.key}</span><span class="spec-val">{row.value}</span></div>)}
+                {surface.spec.map((row) => <SpecRow label={row.key} value={row.value} />)}
               </div>
             )}
             {surface.link && <a class="link surface-link mono" href={surface.link.url}>{surface.link.label}</a>}

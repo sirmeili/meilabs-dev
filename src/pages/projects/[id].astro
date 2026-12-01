@@ -1,9 +1,10 @@
 ---
-// A Project page. Without a `page:` block in its Stub it's the plain page:
-// summary, details table, its Entries and (public repos only) its recent
-// commits. With one, it opens with the hero and grows a section per part of
-// the block, each shown only when it has something to show (#62). A failed
-// (abandoned) Project opens with the failure banner.
+// A Project page. Each section shows what is written for it (the Stub's
+// `page:` block, the meilabs file), else what can be worked out from the repo
+// (src/projects/facts.ts), else nothing (#62). A Project with nothing written
+// and nothing worked out gets the plain page: summary, details table, its
+// Entries and (public repos only) its recent commits. A failed (abandoned)
+// Project opens with the failure banner.
 //
 // Sections live in src/components/project-page/, one component each. A new
 // section is one import and one line in its place below.
@@ -21,11 +22,14 @@ import RecentCommits from '../../components/project-page/RecentCommits.astro';
 import Sketch from '../../components/project-page/Sketch.astro';
 import SpecSheet from '../../components/project-page/SpecSheet.astro';
 import Surfaces from '../../components/project-page/Surfaces.astro';
+import { readBuildConfig } from '../../config.ts';
 import { getPublishedEntries } from '../../entries/collection.ts';
+import { createGitHubSource } from '../../github/index.ts';
 import { sectionCrumbs } from '../../nav/breadcrumbs.ts';
 import { getCatalog, itemCommits } from '../../projects/catalog.ts';
-import { heroBadge, projectFacts } from '../../projects/facts.ts';
+import { hasPageFacts, heroBadge, projectFacts } from '../../projects/facts.ts';
 import { entriesAbout, grewFrom, itemFailureStamp, type Project } from '../../projects/model.ts';
+import { NOTHING_WRITTEN } from '../../projects/page.ts';
 import { sectionByKey } from '../../sections/index.ts';
 import '../../styles/ledger.css';
 import '../../styles/items.css';
@@ -47,23 +51,23 @@ const entries = entriesAbout(await getPublishedEntries(), project);
 const stamp = itemFailureStamp(project);
 const commits = await itemCommits(project);
 const section = sectionByKey('projects');
-const page = project.page;
-const facts = page ? await projectFacts(project) : undefined;
+const facts = await projectFacts(project, createGitHubSource(readBuildConfig().github));
+const page = project.page ?? (hasPageFacts(project, facts) ? NOTHING_WRITTEN : undefined);
 ---
 <Base title={project.name} description={project.summary} crumbs={sectionCrumbs(section, { title: project.name })}>
   <div class="container">
     {page ? (
       <article class="page project-page">
         <Hero project={project} page={page}>
-          <p slot="badge" class="hero-badge mono">{heroBadge(project, facts!)}</p>
+          <p slot="badge" class="hero-badge mono">{heroBadge(project, facts)}</p>
           <Sketch slot="figure" project={project} page={page} />
         </Hero>
         {stamp && <FailureBanner label={stamp} why={project.why} taught={project.taught} />}
-        <Details project={project} origin={origin} withoutStarted />
-        <SpecSheet page={page} facts={facts!} />
+        <Details project={project} origin={origin} />
+        <SpecSheet page={page} facts={facts} />
         <HowItWorks page={page} />
         <Surfaces project={project} page={page} />
-        <BuildLog log={facts!.buildLog} />
+        <BuildLog log={facts.buildLog} />
         <BenchNotes project={project} page={page} />
         <RenderedWith page={page} catalog={catalog} />
         <Entries entries={entries} />
@@ -76,7 +80,7 @@ const facts = page ? await projectFacts(project) : undefined;
         <h1 class="page-title">{project.name}</h1>
         <p class="page-lead">{project.summary}</p>
         {stamp && <FailureBanner label={stamp} why={project.why} taught={project.taught} />}
-        <Details project={project} origin={origin} />
+        <Details project={project} origin={origin} started={project.started} />
         <Entries entries={entries} />
         <RecentCommits project={project} commits={commits} />
       </article>

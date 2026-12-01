@@ -23,6 +23,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   DEFAULT_COMMIT_LIMIT,
+  MissingIssueError,
   RepoUnreadableError,
   type Commit,
   type GitHubSource,
@@ -178,7 +179,7 @@ export function createFixtureGitHubSource(dir: string): GitHubSource {
       const issues = await readJson<FixtureIssue[]>(path.join(repoDir(repo), 'issues.json'), []);
       const byNumber = new Map(issues.map((i) => [i.number, i]));
       const parent = byNumber.get(number);
-      if (!parent) throw new Error(`the fixture has no issue ${repo}#${number}`);
+      if (!parent) throw new MissingIssueError(repo, number);
       const linked = (i: FixtureIssue) =>
         (i.subIssues ?? []).map((n) => {
           const sub = byNumber.get(n);

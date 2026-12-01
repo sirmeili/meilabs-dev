@@ -117,8 +117,8 @@ export interface GitHubSource {
   firstCommitDate(repo: string): Promise<string | null>;
   /**
    * An issue's sub-issues, in the order the issue lists them. Throws
-   * RepoUnreadableError for an unreadable repo, and an Error naming the issue
-   * when a readable repo has no such issue.
+   * RepoUnreadableError for an unreadable repo, and MissingIssueError when a
+   * readable repo has no such issue.
    */
   listSubIssues(repo: string, number: number): Promise<SubIssue[]>;
 }
@@ -135,3 +135,16 @@ export class RepoUnreadableError extends Error {
 }
 
 export const DEFAULT_COMMIT_LIMIT = 10;
+
+/** A readable repo has no issue with that number. */
+export class MissingIssueError extends Error {
+  readonly repo: string;
+  readonly number: number;
+
+  constructor(repo: string, number: number) {
+    super(`GitHub has no issue ${repo}#${number}`);
+    this.name = 'MissingIssueError';
+    this.repo = repo;
+    this.number = number;
+  }
+}

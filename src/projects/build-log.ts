@@ -4,10 +4,11 @@
 // From the meilabs file (or the Stub over it):
 // - `build-log`, when written, is the whole log, as written.
 // - Else `history` rows come first, then the Roadmap: the sub-issues of issue
-//   `roadmap`, in order. Sub-issues whose titles start with a Milestone code
-//   ("M10 Print queue") make one row per code, where the code first appears,
-//   named from `milestones` or else shown by code alone. Every other
-//   sub-issue is a row of its own, named by its title.
+//   `roadmap`, in order, read when the catalog loads (./load.ts). Sub-issues
+//   whose titles start with a Milestone code ("M10 Print queue") make one row
+//   per code, where the code first appears, named from `milestones` or else
+//   shown by code alone. Every other sub-issue is a row of its own, named by
+//   its title.
 // - A row is Built when all its items are closed, In progress when some are
 //   (an open item counts when some of its own sub-issues are closed), and
 //   Planned when none are.
@@ -18,16 +19,11 @@
 //   repos only.
 //
 // No `roadmap`, `history` or `build-log`: no Build log.
-import type { GitHubSource, SubIssue } from '../github/types.ts';
+import type { SubIssue } from '../github/types.ts';
 import type { PartState } from './page.ts';
-import type { Project } from './model.ts';
+import { titleMilestoneCode, type Project, type WrittenLogRow } from './model.ts';
 
-export interface BuildLogRow {
-  /** The Milestone's code; none for an item that isn't in a Milestone. */
-  code?: string;
-  /** The Milestone's name, or the item's title; none for a Milestone with no name. */
-  name?: string;
-  state: PartState;
+export interface BuildLogRow extends WrittenLogRow {
   /** The row's issue; only on a public repo's Roadmap rows. */
   url?: string;
 }
@@ -41,16 +37,13 @@ export interface BuildLog {
 /** How many Planned items show before the rest fold away. */
 export const PLANNED_SHOWN = 3;
 
-const CODE_PREFIX = /^(M\d+[A-Za-z]?) /;
+/** The Project's Build log; undefined when there's nothing to log. */
+export function projectBuildLog(project: Project): BuildLog | undefined {
+  if (project.buildLog) return { shown: [...project.buildLog], morePlanned: [], moreBuilt: [] };
 
-export async function projectBuildLog(project: Project, github: GitHubSource): Promise<BuildLog | undefined> {
-  if (project.buildLog) return { shown: project.buildLog.map(writtenRow), morePlanned: [], moreBuilt: [] };
-  if (!project.roadmap && project.history.length === 0) return undefined;
-
-  const items = project.roadmap ? await github.listSubIssues(project.repo, project.roadmap) : [];
-  const log: BuildLog = { shown: project.history.map(writtenRow), morePlanned: [], moreBuilt: [] };
+  const log: BuildLog = { shown: [...project.history], morePlanned: [], moreBuilt: [] };
   let plannedShown = 0;
-  for (const row of roadmapRows(project, items)) {
+  for (const row of roadmapRows(project)) {
     if (row.code || row.state === 'In progress') log.shown.push(row);
     else if (row.state === 'Built') log.moreBuilt.push(row);
     else if (plannedShown < PLANNED_SHOWN) {
@@ -61,31 +54,30 @@ export async function projectBuildLog(project: Project, github: GitHubSource): P
   return log.shown.length + log.morePlanned.length + log.moreBuilt.length > 0 ? log : undefined;
 }
 
-/** The first Milestone in progress, in log order. */
-export function milestoneInProgress(log: BuildLog | undefined): BuildLogRow | undefined {
-  return log?.shown.find((row) => row.code && row.state === 'In progress');
+/** The Roadmap's first Milestone in progress, in Roadmap order: never a `history` or written `build-log` row. */
+export function roadmapMilestoneInProgress(project: Project): BuildLogRow | undefined {
+  return roadmapRows(project).find((row) => row.code && row.state === 'In progress');
 }
 
-const writtenRow = (r: { code?: string; name?: string; status: PartState }): BuildLogRow => ({ code: r.code, name: r.name, state: r.status });
-
 /** One row per Milestone code, where it first appears, and one per other item, in Roadmap order. */
-function roadmapRows(project: Project, items: SubIssue[]): BuildLogRow[] {
+function roadmapRows(project: Project): BuildLogRow[] {
   const groups: { code?: string; items: SubIssue[] }[] = [];
   const byCode = new Map<string, SubIssue[]>();
-  for (const item of items) {
-    const code = CODE_PREFIX.exec(item.title)?.[1];
+  for (const item of project.roadmapItems) {
+    const code = titleMilestoneCode(item.title);
     const group = code ? byCode.get(code) : undefined;
     if (group) group.push(item);
     else {
-      groups.push({ code, items: [item] });
-      if (code) byCode.set(code, groups.at(-1)!.items);
+      const items = [item];
+      groups.push({ code, items });
+      if (code) byCode.set(code, items);
     }
   }
-  return groups.map(({ code, items: grouped }) => ({
+  return groups.map(({ code, items }) => ({
     code,
-    name: code ? project.milestones[code] : grouped[0].title,
-    state: stateOf(grouped),
-    url: project.private ? undefined : grouped[0].url,
+    name: code ? project.milestones[code] : items[0].title,
+    state: stateOf(items),
+    url: project.private ? undefined : items[0].url,
   }));
 }
 

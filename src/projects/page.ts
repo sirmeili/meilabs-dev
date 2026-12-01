@@ -1,6 +1,6 @@
 // The Stub's `page:` block: how a Project page is presented. Presentation
 // lives in the Stub in meilabs.dev; facts live in the repo's meilabs file
-// (./model.ts). Only Projects take it; a Prototype stub with `page:` fails
+// (./model.ts). Only Projects take it; a Prototype Stub with `page:` fails
 // the build (./load.ts).
 //
 // One part per section of the page. Each later section adds its own fields
@@ -10,6 +10,10 @@ import { z } from 'astro/zod';
 
 const text = z.string().trim().min(1);
 const url = z.url({ protocol: /^https?$/ });
+/** A spec sheet row: "Runs on", "Raspberry Pi 5". */
+const specRow = z.strictObject({ key: text, value: text });
+/** A link with its label. */
+const labelledLink = z.strictObject({ label: text, url });
 
 /** How far along a part, Milestone or Roadmap item is. "Shipped" is reserved for a Project's status. */
 export const PART_STATES = ['Built', 'In progress', 'Planned'] as const;
@@ -24,13 +28,13 @@ const hero = {
   /** The Project's parts and how far along each is. */
   chips: z.array(z.strictObject({ name: text, state: z.enum(PART_STATES) })).default([]),
   /** Buttons after the repo's. */
-  links: z.array(z.strictObject({ label: text, url })).default([]),
+  links: z.array(labelledLink).default([]),
 };
 
 // --- Written sections (#64) ---
 const written = {
   /** The spec sheet: key facts, as key and value rows. */
-  spec: z.array(z.strictObject({ key: text, value: text })).default([]),
+  spec: z.array(specRow).default([]),
   /** How it works: numbered steps, each with a title, body and footer label. */
   steps: z.array(z.strictObject({ title: text, body: text, footer: text })).default([]),
   /** Bench notes' text: a short quote and a paragraph on how the agents built it. Its stats are facts, in the meilabs file (./model.ts). */
@@ -55,7 +59,7 @@ const written = {
       z.union([
         z.strictObject({ project: text }),
         z.strictObject({ prototype: text }),
-        z.strictObject({ label: text, url }),
+        labelledLink,
       ]),
     )
     .default([]),
@@ -88,8 +92,8 @@ const surfaces = {
         /** A note in the card's margin. */
         note: text.optional(),
         /** A mini spec sheet. */
-        spec: z.array(z.strictObject({ key: text, value: text })).default([]),
-        link: z.strictObject({ label: text, url }).optional(),
+        spec: z.array(specRow).default([]),
+        link: labelledLink.optional(),
       }),
     )
     .default([]),
@@ -134,6 +138,9 @@ export const pageBlock = z.strictObject({
 });
 
 export type ProjectPage = z.infer<typeof pageBlock>;
+
+/** The page: block of a Project whose Stub writes none: every section's written part empty. */
+export const NOTHING_WRITTEN: ProjectPage = pageBlock.parse({});
 
 /** A line with `*emphasis*`, as runs of plain and emphasised text. */
 export function emphasisRuns(line: string): { text: string; em: boolean }[] {

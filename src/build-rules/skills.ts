@@ -6,7 +6,7 @@
 import { discoverSkills } from '../skills/discover.ts';
 import { refLink } from '../entries/model.ts';
 import { skillHref, type Skill } from '../skills/model.ts';
-import { linkIntoRepo } from '../projects/load.ts';
+import { linkIntoRepo } from '../projects/model.ts';
 import type { BuildRule, Finding } from './index.ts';
 
 /** How a skill folder reads in a message: "owner/name/<folder>", or redacted for a private repo. */
