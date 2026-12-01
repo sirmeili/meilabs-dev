@@ -55,3 +55,13 @@
 .history li { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
 .history .when { font-size: 11.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; min-width: 92px; }
 .history .sha { font-size: 11.5px; }
+
+/* The details table on Project, Prototype and Course pages: a card of
+   .spec-row rows (from the deeper-pages prototype's .spec). */
+.spec { max-width: 520px; background: var(--bg-card); border: 1px solid var(--border-hairline); padding: 4px 16px; margin-bottom: 22px; }
+.spec .spec-row { padding: 9px 0; }
+.spec .spec-row:last-child { border-bottom: 0; }
+
+/* A row's second line (an item's summary or question, a Course's summary). */
+.row .sub { font-size: 13.5px; color: var(--text-secondary); line-height: 1.55; margin-top: 3px; }
+.row .sub b { color: var(--text-primary); font-weight: 500; }

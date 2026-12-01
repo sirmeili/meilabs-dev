@@ -1,9 +1,6 @@
-/* Projects and Prototypes: details table and verdict block. Copied from the
-   deeper-pages prototype (public/prototype-deeper/index.html, content on cards). */
-.spec { max-width: 520px; background: var(--bg-card); border: 1px solid var(--border-hairline); padding: 4px 16px; }
-.spec .spec-row { padding: 9px 0; }
-.spec .spec-row:last-child { border-bottom: 0; }
-
+/* Projects and Prototypes: the verdict block. Copied from the deeper-pages
+   prototype (public/prototype-deeper/index.html, content on cards). The
+   details table (.spec) and rows' .sub line come from ledger.css. */
 .verdict { border: 1px solid var(--border-strong); background: var(--bg-card); padding: 18px 20px; display: grid; gap: 10px; max-width: 680px; margin-bottom: 22px; }
 .verdict .v-label { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
 .verdict .v-word { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; }
@@ -14,6 +11,4 @@
 .verdict p { font-size: 14.5px; line-height: 1.6; color: var(--text-secondary); }
 .verdict p b { color: var(--text-primary); }
 
-.row .sub { font-size: 13.5px; color: var(--text-secondary); line-height: 1.55; margin-top: 3px; }
-.row .sub b { color: var(--text-primary); font-weight: 500; }
 .section-title { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin: 0 0 10px; font-weight: 500; }
