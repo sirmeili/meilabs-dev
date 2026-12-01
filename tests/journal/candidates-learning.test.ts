@@ -140,6 +140,45 @@ describe('Learning records as Sources', () => {
   });
 });
 
+describe('records and the commits that add them', () => {
+  it('doesn’t return a record an Entry already cites, nor the commit that added it', async () => {
+    const s = await site();
+    await s.commit('2026-11-10', 'Record an old belief', { [`${RECORDS}/0001-written-up.md`]: record('Written up') });
+    await s.commit('2026-11-11', 'Record a new belief', { [`${RECORDS}/0002-not-yet.md`]: record('Not yet') });
+    await s.entry('2026-11-10-written-up', `
+title: Written up
+date: 2026-11-10
+kind: milestone
+about: []
+draft: true
+sources:
+  - record: agentic-engineering/0001-written-up
+`);
+
+    expect(s.candidates('2026-11-20', '--since', '2026-11-01').map((c) => c.source)).toEqual([
+      { record: 'agentic-engineering/0002-not-yet' },
+    ]);
+  });
+
+  it('still returns a commit that adds a record alongside other work, as well as the record', async () => {
+    const s = await site();
+    const sha = await s.commit('2026-11-10', 'Add the eval harness and record why', {
+      'src/evals.ts': 'export {};\n',
+      [`${RECORDS}/0001-evals-are-tests.md`]: record('Evals are tests', 'area: evals'),
+    });
+
+    const found = s.candidates('2026-11-20', '--since', '2026-11-01').map((c) => [c.source, c.summary]);
+
+    expect(found).toHaveLength(2);
+    expect(found).toEqual(
+      expect.arrayContaining([
+        [{ commit: `${SITE}@${sha}` }, 'Add the eval harness and record why'],
+        [{ record: 'agentic-engineering/0001-evals-are-tests' }, 'Evals are tests'],
+      ]),
+    );
+  });
+});
+
 describe('Lessons as Sources', () => {
   it('returns a new Lesson as the commit that added it, with its Track and Area', async () => {
     const s = await site();
