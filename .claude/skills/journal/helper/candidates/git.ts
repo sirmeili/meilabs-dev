@@ -29,7 +29,7 @@ export function fileAt(repoDir: string, rev: string, file: string): string | nul
 
 export interface LoggedCommit {
   sha: string;
-  /** The author's own day, YYYY-MM-DD. */
+  /** The day it was committed, YYYY-MM-DD, in the committer’s time zone (GitHub dates commits the same way). */
   date: string;
   subject: string;
   body: string;
@@ -38,7 +38,7 @@ export interface LoggedCommit {
 
 /** Non-merge commits from `git log <revs>`, newest first, with the paths each touched. */
 export function logCommits(repoDir: string, ...revs: string[]): LoggedCommit[] {
-  const out = git(repoDir, 'log', '--no-merges', '--name-only', '--format=%x1e%H%x1f%aI%x1f%s%x1f%b%x1f', ...revs, '--');
+  const out = git(repoDir, 'log', '--no-merges', '--name-only', '--format=%x1e%H%x1f%cI%x1f%s%x1f%b%x1f', ...revs, '--');
   return out
     .split('\x1e')
     .filter((r) => r.trim())

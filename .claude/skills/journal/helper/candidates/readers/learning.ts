@@ -41,7 +41,7 @@ interface Change {
 
 /** Added and modified records and Lessons on `main`, oldest first. */
 function changes(repoDir: string, main: string): Change[] {
-  const out = git(repoDir, 'log', '--reverse', '--no-merges', '--no-renames', '--name-status', '--format=%x1e%H%x1f%aI', main, '--', 'learning/');
+  const out = git(repoDir, 'log', '--reverse', '--no-merges', '--no-renames', '--name-status', '--format=%x1e%H%x1f%cI', main, '--', 'learning/');
   return out
     .split('\x1e')
     .filter((r) => r.trim())

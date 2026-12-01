@@ -45,6 +45,8 @@ async function site() {
   await writeFiles(path.join(github, 'repos', ...SITE.split('/')), { 'repo.json': '{"visibility": "public"}' });
 
   return {
+    root,
+
     /** Commits these files on main, dated at noon UTC on `date`; returns the full sha. */
     async commit(date: string, message: string, files: Record<string, string>) {
       await writeFiles(root, files);
@@ -113,6 +115,19 @@ describe('Learning records as Sources', () => {
       area: 'agentic-engineering/testing-ai-written-code',
       supersededBy: 'agentic-engineering/0002-a-test-counts-once-it-failed',
     });
+  });
+});
+
+describe('the date of a record', () => {
+  it('is the day the commit that added it was committed, not first written', async () => {
+    const s = await site();
+    await writeFiles(s.root, { [`${RECORDS}/0001-rebased.md`]: record('Rebased into the window') });
+    git(s.root, ['add', '-A']);
+    git(s.root, ['commit', '-q', '-m', 'Record a belief'], { GIT_AUTHOR_DATE: '2026-10-20T12:00:00Z', GIT_COMMITTER_DATE: '2026-11-05T12:00:00Z' });
+
+    expect(s.candidates('2026-11-20', '--since', '2026-11-01').map((c) => [c.source, c.date])).toEqual([
+      [{ record: 'agentic-engineering/0001-rebased' }, '2026-11-05'],
+    ]);
   });
 });
 

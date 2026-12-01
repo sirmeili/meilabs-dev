@@ -107,6 +107,21 @@ describe('the repos Project and Prototype stubs name', () => {
     expect(out.skipped.filter((x) => x.what.includes('secret-lab'))).toEqual([]);
   });
 
+  it('dates a clone’s commit by when it was committed, as GitHub does', async () => {
+    const s = await setup();
+    await s.stub('projects/lab.yaml', 'repo: sirmeili/lab');
+    await s.clone('lab', 'https://github.com/sirmeili/lab.git');
+    const cloneDir = path.join(path.dirname(s.root), 'clones', 'lab');
+    await writeFiles(cloneDir, { 'src/rebased.ts': 'x' });
+    git(cloneDir, ['add', '-A']);
+    git(cloneDir, ['commit', '-q', '-m', 'Rebased into the window'], {
+      GIT_AUTHOR_DATE: '2026-10-20T12:00:00Z',
+      GIT_COMMITTER_DATE: '2026-11-05T12:00:00Z',
+    });
+
+    expect(s.candidates().sources.map((c) => [c.summary, c.date])).toEqual([['Rebased into the window', '2026-11-05']]);
+  });
+
   it('reads a public repo with no local clone through the GitHub source', async () => {
     const s = await setup();
     await s.stub('prototypes/widget.yaml', 'repo: sirmeili/widget');

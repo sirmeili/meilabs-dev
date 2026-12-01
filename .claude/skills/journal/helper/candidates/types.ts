@@ -13,7 +13,7 @@ export type Signal = 'revert' | 'abandoned-branch' | 'status-abandoned' | 'verdi
 export interface Candidate {
   /** The Source as it's written in an Entry's `sources:`, e.g. {commit: "owner/repo@<sha>"}. */
   source: Record<string, string>;
-  /** YYYY-MM-DD it happened (a commit's author day, the day an issue closed). */
+  /** YYYY-MM-DD it happened (the day a commit was committed, the day an issue closed). */
   date: string;
   /** "owner/name" it's from. */
   repo: string;

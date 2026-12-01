@@ -370,6 +370,20 @@ sources: []
     expect(commitsIn(out)).toEqual(['After the evidence Entry', 'After the note']);
   });
 
+  it('dates a commit by when it was committed, not when it was first written', async () => {
+    const s = await site();
+    await writeFiles(s.root, { 'work/rebased.txt': 'x' });
+    git(s.root, ['add', '-A']);
+    git(s.root, ['commit', '-q', '-m', 'Written before the window, rebased into it'], {
+      GIT_AUTHOR_DATE: '2026-10-20T12:00:00Z',
+      GIT_COMMITTER_DATE: '2026-11-05T12:00:00Z',
+    });
+
+    const out = s.candidates('2026-11-20', '--since', '2026-11-01');
+
+    expect(out.sources.map((c) => [c.summary, c.date])).toEqual([['Written before the window, rebased into it', '2026-11-05']]);
+  });
+
   it('covers all history when no Entry has evidence Sources', async () => {
     const s = await site();
     await s.commit('2026-10-02', 'The very first commit');

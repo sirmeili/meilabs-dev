@@ -84,8 +84,8 @@ export interface GitHubSource {
   /** Recent commits touching a path (a file or a folder; "" for the whole repo), newest first. Throws RepoUnreadableError for an unreadable repo. */
   listCommits(repo: string, path: string, opts?: { limit?: number }): Promise<Commit[]>;
   /**
-   * Every commit on the default branch authored between two days, newest
-   * first, with the paths each touched. Throws RepoUnreadableError for an unreadable repo.
+   * Every commit on the default branch committed between two days, newest
+   * first, each dated by when it was committed, with the paths it touched. Throws RepoUnreadableError for an unreadable repo.
    */
   listCommitsBetween(repo: string, days: CommitDays): Promise<TouchedCommit[]>;
 }

@@ -42,7 +42,11 @@ interface ApiIssue {
 }
 interface ApiComment { user: ApiUser | null; body: string | null; created_at: string }
 interface ApiPull { number: number; title: string; state: 'open' | 'closed'; html_url: string; head: { ref: string } }
-interface ApiCommit { sha: string; html_url: string; commit: { message: string; author: { date: string } | null } }
+interface ApiCommit {
+  sha: string;
+  html_url: string;
+  commit: { message: string; author: { date: string } | null; committer?: { date: string } | null };
+}
 
 export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOptions): GitHubSource {
   const tokens = [token, privateToken].filter((t): t is string => Boolean(t));
@@ -153,7 +157,8 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
         out.push({
           sha: c.sha,
           message: c.commit.message,
-          date: c.commit.author?.date ?? '',
+          // Dated as GitHub filters them: by when they were committed.
+          date: c.commit.committer?.date ?? c.commit.author?.date ?? '',
           url: c.html_url,
           paths: files.map((f) => f.filename).sort(),
         });
