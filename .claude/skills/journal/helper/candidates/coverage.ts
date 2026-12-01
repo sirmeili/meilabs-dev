@@ -45,6 +45,9 @@ export function coverage(entries: EntrySources[]): (candidate: Candidate) => boo
     if (source.kind !== 'commit') {
       const dates = keys.get(key(source)) ?? [];
       if (!candidate.signals.includes('course-status-change')) return dates.length > 0;
+      // A Course status change is covered only by an Entry dated on or after
+      // the change: one citing the Course before then was about an earlier
+      // stage. An Entry with a broken date covers no change.
       return dates.some((d) => d !== null && d >= candidate.date);
     }
     const sha = source.sha.toLowerCase();

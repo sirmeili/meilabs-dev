@@ -18,10 +18,13 @@ Entries for the work no Entry covers yet. The Owner may pass `--since <YYYY-MM-D
 
 2. **Group the Sources into Threads.** A Thread is one story: Sources that touch the same paths or part of the site, a branch's commits (`notes.branch`), a revert with the commit it reverts, a wayfinder issue with the commits that carried it out. A superseded record goes with the record that replaced it (`notes.supersededBy`). A Source belongs to one Thread. A Thread ends on its newest Source's date.
 
-   In a backfill slice, start from `backfill.md`'s list: each Source that belongs to a listed Thread goes to it, across repos where the list says so. A Thread belongs to the slice its first Source falls in, so it's taken whole, with its Sources after the slice. Leave out Sources of Threads that start after the slice: they wait for their own slice. Group the remaining Sources as above, and give each such Thread a level with `backfill.md`'s rule.
+   In a backfill slice, start from `backfill.md`'s list: each Source that belongs to a listed Thread goes to it, across repos where the list says so. A Thread belongs to the slice its first Source falls in, so it's taken whole, with its Sources after the slice. Leave out Sources of Threads that start after the slice: they wait for their own slice. Group the remaining Sources as above.
+
+   Give every Thread a level with `backfill.md`'s rule ("The rule"), in every run: deep or light, or skip in a backfill slice. There, a listed Thread takes the list's level. Outside a backfill slice, a Thread the rule would skip is light: the Owner decides in step 4 whether it's kept. The level decides the interview (step 5) and goes in the PR body (step 6).
 
 3. **Propose at most about 5 Threads**, milestones and dead ends first, then the rest by how much happened. For each, show:
    - a one-line name and the `kind` you'd propose, with its reason;
+   - its level, deep or light;
    - its date range and repos;
    - its Sources, each as its summary and ref, with any signals;
    - "from a private source" when any Source has `private: true`.
@@ -37,7 +40,7 @@ Entries for the work no Entry covers yet. The Owner may pass `--since <YYYY-MM-D
    git fetch origin <branch> && git show FETCH_HEAD:<path>
    ```
 
-   A Source with the `course-status-change` signal is a Course whose `status` the Owner changed by hand (`notes.from` → `notes.to`). It is its own Thread. When it moved to `finished` or `abandoned`, make the ending offer of `course.md` for it here: a `milestone` or a `dead-end` Entry citing the Course, written only if the Owner says yes. Any other move needs no Entry; show it, and leave it uncovered.
+   A Source with the `course-status-change` signal is a Course whose `status` the Owner changed by hand (`notes.from` → `notes.to`). It is its own Thread. Only an Entry citing the Course and dated on or after the change covers it: an older Entry citing the same Course was written before the change, so the change still comes back. When it moved to `finished` or `abandoned`, make the ending offer of `course.md` for it here: a `milestone` or a `dead-end` Entry citing the Course, written only if the Owner says yes. Any other move needs no Entry; show it, and leave it uncovered.
 
 4. **Let the Owner choose** before any interviewing: for each Thread, keep, skip or merge it with another. Skipped Threads stay uncovered; note each one, with its Sources, for the PR body.
 
@@ -48,15 +51,17 @@ Entries for the work no Entry covers yet. The Owner may pass `--since <YYYY-MM-D
    - For a `superseded` record, ask what changed their mind.
    - **A private Thread** (any Source with `private: true`): leave repo names, paths, commit messages and code out of the title and body unless the Owner says them in their own answers. Its commits still go in `sources:` as `commit: owner/repo@sha`, so they count as covered: the repo's name is already public through its stub, and the site never shows a private commit.
 
-   In a backfill slice, the level decides the interview:
+   The level decides the interview, in every run:
    - **Deep:** in place of "What happened", ask these four, one at a time, each with follow-ups: what did you expect, what happened, what would you do differently, what did it teach you. Then, when `backfill.md` plans several Entries for the Thread or the answers tell more than one story, propose the split: each part's title, `kind`, end date and Sources. Split only where the Owner confirms that split. Each part is its own Entry, dated by the day its part ended, and each of the Thread's Sources goes in one part.
    - **Light:** one or two questions, for an Entry of a paragraph or two.
+
+   In a backfill slice, also:
    - **"Where it started":** from the Owner's memory, dated as `backfill.md` says. `sources: []` is fine; cite a Source only when the Owner names one.
    - When the Anthropic course is in `courses/`, ask whether it shaped the Thread; if it did, cite it as a `course:` Source.
 
    After each Thread, carry on with the next kept one; the Owner can stop at any point.
 
-6. **PR body.** In each draft's section, add a line `Thread: <its one-line name>` above `Kind:`, and for a private Thread a line `From a private source.` under it. The PR is on a public repo: never copy code, file contents, paths or commit messages from a private repo into it, and name a private Thread's Sources by ref only. After the drafts, add:
+6. **PR body.** In each draft's section, add a line `Thread: <its one-line name>` above `Kind:`, a line `Level: <deep | light>` under it, and for a private Thread a line `From a private source.` under that. The PR is on a public repo: never copy code, file contents, paths or commit messages from a private repo into it, and name a private Thread's Sources by ref only. After the drafts, add:
 
    ```
    ## From private Threads
@@ -78,7 +83,7 @@ Entries for the work no Entry covers yet. The Owner may pass `--since <YYYY-MM-D
 
    Leave out a section that would be empty.
 
-   In a backfill slice, add a line `Level: <deep | light>` under each draft's `Thread:` line, mark each skip-level Thread `(skip)` under "Skipped Threads", and add:
+   In a backfill slice, mark each skip-level Thread `(skip)` under "Skipped Threads", and add:
 
    ```
    ## Backfill slice
