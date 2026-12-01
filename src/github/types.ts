@@ -29,6 +29,15 @@ export interface Issue {
   comments: IssueComment[];
 }
 
+export interface PullRequest {
+  number: number;
+  title: string;
+  state: 'open' | 'closed';
+  /** The branch it comes from, e.g. "journal/2026-11-30-note". */
+  headRef: string;
+  url: string;
+}
+
 export interface Commit {
   sha: string;
   message: string;
@@ -36,17 +45,49 @@ export interface Commit {
   url: string;
 }
 
+/** A commit with the files it added, changed or removed, relative to the repo root, sorted. */
+export interface TouchedCommit extends Commit {
+  paths: string[];
+}
+
+/** Days are YYYY-MM-DD, inclusive, read in UTC; either may be left out. */
+export interface CommitDays {
+  since?: string | null;
+  until?: string;
+}
+
+export interface ListIssuesOptions {
+  /** Only issues with this exact label. */
+  label?: string;
+  /** Only issues with at least one label that starts with this, e.g. "wayfinder:". */
+  labelPrefix?: string;
+  /** Only open or only closed issues; both by default. */
+  state?: 'open' | 'closed' | 'all';
+}
+
 export interface GitHubSource {
-  /** Issues in a repo (never pull requests), lowest number first, optionally only those with a label. Throws RepoUnreadableError for an unreadable repo. */
-  listIssues(repo: string, opts?: { label?: string }): Promise<Issue[]>;
+  /** Issues in a repo (never pull requests), lowest number first, filtered by `opts`. Throws RepoUnreadableError for an unreadable repo. */
+  listIssues(repo: string, opts?: ListIssuesOptions): Promise<Issue[]>;
+  /** Pull requests in a repo, lowest number first; open and closed by default. Throws RepoUnreadableError for an unreadable repo. */
+  listPullRequests(repo: string, opts?: { state?: 'open' | 'closed' | 'all' }): Promise<PullRequest[]>;
+  /** Paths of the files a pull request adds, changes or removes, sorted. Throws RepoUnreadableError for an unreadable repo. */
+  listPullRequestFiles(repo: string, number: number): Promise<string[]>;
   /** Throws RepoUnreadableError when the repo can't be read with the tokens we have. */
   getVisibility(repo: string): Promise<Visibility>;
-  /** The file's text, or null when the repo has no such file. Throws RepoUnreadableError for an unreadable repo. */
-  readFile(repo: string, path: string): Promise<string | null>;
+  /**
+   * The file's text, or null when the repo has no such file. Reads the default
+   * branch, or `opts.ref` (a branch name) when given. Throws RepoUnreadableError for an unreadable repo.
+   */
+  readFile(repo: string, path: string, opts?: { ref?: string }): Promise<string | null>;
   /** Names of the folders directly inside a folder, sorted; [] when the repo has no such folder. Throws RepoUnreadableError for an unreadable repo. */
   listFolders(repo: string, path: string): Promise<string[]>;
   /** Recent commits touching a path (a file or a folder; "" for the whole repo), newest first. Throws RepoUnreadableError for an unreadable repo. */
   listCommits(repo: string, path: string, opts?: { limit?: number }): Promise<Commit[]>;
+  /**
+   * Every commit on the default branch committed between two days, newest
+   * first, each dated by when it was committed, with the paths it touched. Throws RepoUnreadableError for an unreadable repo.
+   */
+  listCommitsBetween(repo: string, days: CommitDays): Promise<TouchedCommit[]>;
 }
 
 /** The repo doesn't exist, or the tokens we have can't read it. */

@@ -8,6 +8,8 @@
 //   GITHUB_TOKEN             live source: token for this repo's issues (issues: read)
 //   MEILABS_PRIVATE_TOKEN    live source: fine-grained read-only token for private repos
 //   MEILABS_OUT_DIR          where the built site goes (default: dist)
+//   MEILABS_CACHE_DIR        Astro's cache folder (default: Astro's own), so
+//                            builds running at once don't share one
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -23,6 +25,8 @@ export type GitHubSourceSetting =
 export interface BuildConfig {
   contentRoot: string;
   outDir: string;
+  /** Astro's cacheDir; undefined leaves Astro's default. */
+  cacheDir?: string;
   github: GitHubSourceSetting;
 }
 
@@ -43,6 +47,7 @@ export function readBuildConfig(env: NodeJS.ProcessEnv = process.env): BuildConf
   return {
     contentRoot: fromRepo(env.MEILABS_CONTENT_ROOT ?? '.'),
     outDir: fromRepo(env.MEILABS_OUT_DIR ?? 'dist'),
+    cacheDir: env.MEILABS_CACHE_DIR ? fromRepo(env.MEILABS_CACHE_DIR) : undefined,
     github,
   };
 }

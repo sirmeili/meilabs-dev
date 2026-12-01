@@ -10,10 +10,13 @@
 //             site dates from git (Track start dates, Learning record dates).
 //             A list of commits, oldest first: [{"date": ISO, "paths": [...]}],
 //             each path relative to content/ (a file or a folder). With it, the
-//             build copies content/ to .fixture-builds/.content/<case>/, makes
+//             build copies content/ to <builds>/.content/<case>/, makes
 //             those commits there with those dates, and builds from the copy.
 //             Files no commit names stay uncommitted (no git date).
-// The built site lands in .fixture-builds/<case>/.
+// The built site lands in <builds>/<case>/, where <builds> is .fixture-builds/
+// by default. A caller can pass its own builds folder (the tests do, one per
+// run), which then also holds Astro's cache, so builds running at once never
+// share an output folder or a cache.
 import { execFileSync, spawn } from 'node:child_process';
 import { cp, readFile, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -22,18 +25,19 @@ import { fileURLToPath } from 'node:url';
 
 export const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-export function fixtureOutDir(caseName: string): string {
-  return path.join(repoRoot, '.fixture-builds', caseName);
+/** Where builds go unless a caller names its own folder: what the browser tests serve. */
+export const DEFAULT_BUILDS_DIR = path.join(repoRoot, '.fixture-builds');
+
+export function fixtureOutDir(caseName: string, buildsDir = DEFAULT_BUILDS_DIR): string {
+  return path.join(buildsDir, caseName);
 }
 
 const caseDirOf = (caseName: string) => path.join(repoRoot, 'tests', 'fixtures', caseName);
 const historyFileOf = (caseName: string) => path.join(caseDirOf(caseName), 'git-history.json');
 
 /** The content root a fixture case builds from: its content/ folder, or the git copy of it. */
-export function fixtureContentRoot(caseName: string): string {
-  return existsSync(historyFileOf(caseName))
-    ? path.join(repoRoot, '.fixture-builds', '.content', caseName)
-    : path.join(caseDirOf(caseName), 'content');
+export function fixtureContentRoot(caseName: string, buildsDir = DEFAULT_BUILDS_DIR): string {
+  return existsSync(historyFileOf(caseName)) ? path.join(buildsDir, '.content', caseName) : path.join(caseDirOf(caseName), 'content');
 }
 
 interface HistoryCommit {
@@ -43,11 +47,11 @@ interface HistoryCommit {
 }
 
 /** For a case with git-history.json: copy its content into a fresh git repo with that history. */
-async function prepareContentRoot(caseName: string): Promise<void> {
+async function prepareContentRoot(caseName: string, buildsDir: string): Promise<void> {
   const historyFile = historyFileOf(caseName);
   if (!existsSync(historyFile)) return;
   const history = JSON.parse(await readFile(historyFile, 'utf8')) as HistoryCommit[];
-  const root = fixtureContentRoot(caseName);
+  const root = fixtureContentRoot(caseName, buildsDir);
   await rm(root, { recursive: true, force: true });
   await cp(path.join(caseDirOf(caseName), 'content'), root, { recursive: true });
   const git = (args: string[], env: NodeJS.ProcessEnv = {}) =>
@@ -67,16 +71,19 @@ async function prepareContentRoot(caseName: string): Promise<void> {
   }
 }
 
-export function fixtureEnv(caseName: string): NodeJS.ProcessEnv {
+export function fixtureEnv(caseName: string, buildsDir = DEFAULT_BUILDS_DIR): NodeJS.ProcessEnv {
   const caseDir = caseDirOf(caseName);
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    MEILABS_CONTENT_ROOT: fixtureContentRoot(caseName),
+    MEILABS_CONTENT_ROOT: fixtureContentRoot(caseName, buildsDir),
     MEILABS_GITHUB_SOURCE: 'fixture',
     MEILABS_GITHUB_FIXTURES: path.join(caseDir, 'github'),
-    MEILABS_OUT_DIR: fixtureOutDir(caseName),
+    MEILABS_OUT_DIR: fixtureOutDir(caseName, buildsDir),
     ASTRO_TELEMETRY_DISABLED: '1',
   };
+  // A folder of the caller's own gets its own Astro cache too.
+  if (buildsDir === DEFAULT_BUILDS_DIR) delete env.MEILABS_CACHE_DIR;
+  else env.MEILABS_CACHE_DIR = path.join(buildsDir, '.astro-cache', caseName);
   // A fixture build never sees a token, like a fork PR.
   delete env.GITHUB_TOKEN;
   delete env.MEILABS_PRIVATE_TOKEN;
@@ -88,12 +95,16 @@ export interface FixtureBuildRun {
   output: string;
 }
 
-export async function runFixtureBuild(caseName: string, opts: { echo?: boolean } = {}): Promise<FixtureBuildRun> {
-  await prepareContentRoot(caseName);
+export async function runFixtureBuild(
+  caseName: string,
+  opts: { echo?: boolean; buildsDir?: string } = {},
+): Promise<FixtureBuildRun> {
+  const buildsDir = opts.buildsDir ?? DEFAULT_BUILDS_DIR;
+  await prepareContentRoot(caseName, buildsDir);
   return new Promise((resolve, reject) => {
     const child = spawn(path.join(repoRoot, 'node_modules', '.bin', 'astro'), ['build'], {
       cwd: repoRoot,
-      env: fixtureEnv(caseName),
+      env: fixtureEnv(caseName, buildsDir),
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';

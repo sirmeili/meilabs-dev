@@ -7,6 +7,7 @@ const config = readBuildConfig();
 export default defineConfig({
   site: 'https://meilabs.dev',
   outDir: config.outDir,
+  ...(config.cacheDir ? { cacheDir: config.cacheDir } : {}),
   build: { format: 'directory' },
   integrations: [buildRules(config)],
 });

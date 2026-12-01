@@ -11,6 +11,8 @@ import {
   type GitHubSource,
   type Issue,
   type IssueComment,
+  type PullRequest,
+  type TouchedCommit,
   type Visibility,
 } from './types.ts';
 
@@ -39,7 +41,12 @@ interface ApiIssue {
   pull_request?: unknown;
 }
 interface ApiComment { user: ApiUser | null; body: string | null; created_at: string }
-interface ApiCommit { sha: string; html_url: string; commit: { message: string; author: { date: string } | null } }
+interface ApiPull { number: number; title: string; state: 'open' | 'closed'; html_url: string; head: { ref: string } }
+interface ApiCommit {
+  sha: string;
+  html_url: string;
+  commit: { message: string; author: { date: string } | null; committer?: { date: string } | null };
+}
 
 export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOptions): GitHubSource {
   const tokens = [token, privateToken].filter((t): t is string => Boolean(t));
@@ -61,14 +68,14 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
   }
 
   /** Every page of a list endpoint in `repo`. Throws RepoUnreadableError when GitHub won't show the repo. */
-  async function paged<T>(repo: string, url: string, what: string): Promise<T[]> {
+  async function paged<T>(repo: string, url: string, what: string, unwrap: (body: unknown) => T[] = (body) => body as T[]): Promise<T[]> {
     const out: T[] = [];
     let next: string | null = url;
     while (next) {
       const res = await request(next);
       if (UNREADABLE.includes(res.status)) throw new RepoUnreadableError(repo, `GitHub answered ${res.status}`);
       if (!res.ok) await failed(res, what);
-      out.push(...((await res.json()) as T[]));
+      out.push(...unwrap(await res.json()));
       next = /<([^>]+)>;\s*rel="next"/.exec(res.headers.get('link') ?? '')?.[1] ?? null;
     }
     return out;
@@ -85,9 +92,22 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
   return {
     getVisibility,
 
-    async readFile(repo, filePath) {
+    async listPullRequests(repo, opts = {}) {
+      const raw = await paged<ApiPull>(repo, `${API}/repos/${repo}/pulls?state=${opts.state ?? 'all'}&per_page=100`, `listing pull requests in ${repo}`);
+      return raw
+        .map((p): PullRequest => ({ number: p.number, title: p.title, state: p.state, headRef: p.head.ref, url: p.html_url }))
+        .sort((a, b) => a.number - b.number);
+    },
+
+    async listPullRequestFiles(repo, number) {
+      const raw = await paged<{ filename: string }>(repo, `${API}/repos/${repo}/pulls/${number}/files?per_page=100`, `listing files of ${repo}#${number}`);
+      return raw.map((f) => f.filename).sort();
+    },
+
+    async readFile(repo, filePath, opts = {}) {
       const encoded = filePath.split('/').map(encodeURIComponent).join('/');
-      const res = await request(`${API}/repos/${repo}/contents/${encoded}`, 'application/vnd.github.raw+json');
+      const ref = opts.ref ? `?ref=${encodeURIComponent(opts.ref)}` : '';
+      const res = await request(`${API}/repos/${repo}/contents/${encoded}${ref}`, 'application/vnd.github.raw+json');
       if (res.status === 404) {
         await getVisibility(repo); // throws if it's the repo, not the file, we can't see
         return null;
@@ -121,12 +141,41 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
       );
     },
 
+    async listCommitsBetween(repo, { since, until }) {
+      const days = [since ? `since=${since}T00:00:00Z` : '', until ? `until=${until}T23:59:59Z` : ''].filter(Boolean);
+      const listed = await paged<ApiCommit>(repo, `${API}/repos/${repo}/commits?${[...days, 'per_page=100'].join('&')}`, `listing commits in ${repo}`);
+      // The list doesn't say which files a commit touched: each commit is read
+      // once more for that, one at a time to stay clear of GitHub's abuse limits.
+      const out: TouchedCommit[] = [];
+      for (const c of listed) {
+        const files = await paged<{ filename: string }>(
+          repo,
+          `${API}/repos/${repo}/commits/${c.sha}?per_page=100`,
+          `reading commit ${c.sha} in ${repo}`,
+          (body) => (body as { files?: { filename: string }[] }).files ?? [],
+        );
+        out.push({
+          sha: c.sha,
+          message: c.commit.message,
+          // Dated as GitHub filters them: by when they were committed.
+          date: c.commit.committer?.date ?? c.commit.author?.date ?? '',
+          url: c.html_url,
+          paths: files.map((f) => f.filename).sort(),
+        });
+      }
+      return out;
+    },
+
     async listIssues(repo, opts = {}) {
       const label = opts.label ? `&labels=${encodeURIComponent(opts.label)}` : '';
-      const raw = await paged<ApiIssue>(repo, `${API}/repos/${repo}/issues?state=all&per_page=100${label}`, `listing issues in ${repo}`);
+      const state = opts.state ?? 'all';
+      const raw = await paged<ApiIssue>(repo, `${API}/repos/${repo}/issues?state=${state}&per_page=100${label}`, `listing issues in ${repo}`);
+      const labelName = (l: ApiIssue['labels'][number]) => (typeof l === 'string' ? l : l.name ?? '');
       const issues = await Promise.all(
         raw
           .filter((i) => !i.pull_request)
+          // GitHub can't filter on part of a label, so the prefix is applied here.
+          .filter((i) => !opts.labelPrefix || i.labels.some((l) => labelName(l).startsWith(opts.labelPrefix!)))
           .map(async (i): Promise<Issue> => {
             const comments = i.comments
               ? (await paged<ApiComment>(repo, `${API}/repos/${repo}/issues/${i.number}/comments?per_page=100`, `listing comments on ${repo}#${i.number}`))
@@ -138,7 +187,7 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
               body: i.body ?? '',
               state: i.state,
               stateReason: i.state_reason ?? null,
-              labels: i.labels.map((l) => (typeof l === 'string' ? l : l.name ?? '')).filter(Boolean),
+              labels: i.labels.map(labelName).filter(Boolean),
               author: i.user?.login ?? '',
               url: i.html_url,
               createdAt: i.created_at,

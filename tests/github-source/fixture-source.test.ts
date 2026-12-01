@@ -52,6 +52,34 @@ describe('fixture GitHub source', () => {
     });
   });
 
+  it('lists every commit between two days, newest first, with the paths each touched', async () => {
+    const commits = await github.listCommitsBetween('sirmeili/widget', { since: '2026-11-10', until: '2026-11-20' });
+
+    expect(commits).toEqual([
+      {
+        sha: 'ccc3333',
+        message: 'Tune plugin a',
+        date: '2026-11-20T10:00:00Z',
+        url: 'https://github.com/sirmeili/widget/commit/ccc3333',
+        paths: ['README.md', 'plugins/a/SKILL.md'],
+      },
+      {
+        sha: 'bbb2222',
+        message: 'Add plugin ab',
+        date: '2026-11-10T10:00:00Z',
+        url: 'https://github.com/sirmeili/widget/commit/bbb2222',
+        paths: ['plugins/ab/SKILL.md'],
+      },
+    ]);
+  });
+
+  it('lists every commit when no days are given', async () => {
+    const commits = await github.listCommitsBetween('sirmeili/widget', {});
+
+    expect(commits.map((c) => c.sha)).toEqual(['ccc3333', 'bbb2222', 'aaa1111']);
+    await expect(github.listCommitsBetween('sirmeili/unreadable', {})).rejects.toBeInstanceOf(RepoUnreadableError);
+  });
+
   it('limits how many commits it lists', async () => {
     const commits = await github.listCommits('sirmeili/widget', 'plugins/a', { limit: 1 });
 
@@ -76,5 +104,41 @@ describe('fixture GitHub source', () => {
     const issues = await github.listIssues('sirmeili/meilabs-dev', { label: 'kind:course' });
 
     expect(issues.map((i) => i.number)).toEqual([12]);
+  });
+
+  it('lists only issues with a label that starts with a prefix', async () => {
+    const issues = await github.listIssues('sirmeili/widget', { labelPrefix: 'wayfinder:' });
+
+    expect(issues.map((i) => i.number)).toEqual([1, 2]);
+  });
+
+  it('lists only closed issues, or only open ones', async () => {
+    expect((await github.listIssues('sirmeili/widget', { state: 'closed' })).map((i) => i.number)).toEqual([1, 3, 4]);
+    expect((await github.listIssues('sirmeili/widget', { state: 'open' })).map((i) => i.number)).toEqual([2]);
+  });
+
+  it('lists open pull requests with the branch each comes from', async () => {
+    const pulls = await github.listPullRequests('sirmeili/widget', { state: 'open' });
+
+    expect(pulls).toEqual([
+      {
+        number: 6,
+        title: 'Add a journal draft',
+        state: 'open',
+        headRef: 'journal/2026-11-30-note',
+        url: 'https://github.com/sirmeili/widget/pull/6',
+      },
+    ]);
+  });
+
+  it('lists the files a pull request changes', async () => {
+    expect(await github.listPullRequestFiles('sirmeili/widget', 6)).toEqual(['entries/2026-11-30-hello.md']);
+  });
+
+  it('reads a file as it is on a branch', async () => {
+    expect(await github.readFile('sirmeili/widget', 'entries/2026-11-30-hello.md', { ref: 'journal/2026-11-30-note' })).toBe(
+      '---\ntitle: Hello\n---\n',
+    );
+    expect(await github.readFile('sirmeili/widget', 'entries/2026-11-30-hello.md')).toBeNull();
   });
 });
