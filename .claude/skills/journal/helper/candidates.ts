@@ -70,7 +70,7 @@ const siteRepo = `${SITE_REPO.owner}/${SITE_REPO.repo}`;
 
 const entries = await localEntries(contentRoot);
 const window = chooseWindow(entries, values.today ?? today(), values.since);
-const covered = coverage([...entries, ...(await openJournalDrafts(github, siteRepo))].flatMap((e) => e.sources));
+const covered = coverage([...entries, ...(await openJournalDrafts(github, siteRepo))]);
 
 const sources: Candidate[] = [];
 const skipped: Skipped[] = [];

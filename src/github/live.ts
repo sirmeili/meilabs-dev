@@ -12,6 +12,7 @@ import {
   type Issue,
   type IssueComment,
   type PullRequest,
+  type TouchedCommit,
   type Visibility,
 } from './types.ts';
 
@@ -63,14 +64,14 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
   }
 
   /** Every page of a list endpoint in `repo`. Throws RepoUnreadableError when GitHub won't show the repo. */
-  async function paged<T>(repo: string, url: string, what: string): Promise<T[]> {
+  async function paged<T>(repo: string, url: string, what: string, unwrap: (body: unknown) => T[] = (body) => body as T[]): Promise<T[]> {
     const out: T[] = [];
     let next: string | null = url;
     while (next) {
       const res = await request(next);
       if (UNREADABLE.includes(res.status)) throw new RepoUnreadableError(repo, `GitHub answered ${res.status}`);
       if (!res.ok) await failed(res, what);
-      out.push(...((await res.json()) as T[]));
+      out.push(...unwrap(await res.json()));
       next = /<([^>]+)>;\s*rel="next"/.exec(res.headers.get('link') ?? '')?.[1] ?? null;
     }
     return out;
@@ -134,6 +135,30 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
       return commits.slice(0, limit).map(
         (c): Commit => ({ sha: c.sha, message: c.commit.message, date: c.commit.author?.date ?? '', url: c.html_url }),
       );
+    },
+
+    async listCommitsBetween(repo, { since, until }) {
+      const days = [since ? `since=${since}T00:00:00Z` : '', until ? `until=${until}T23:59:59Z` : ''].filter(Boolean);
+      const listed = await paged<ApiCommit>(repo, `${API}/repos/${repo}/commits?${[...days, 'per_page=100'].join('&')}`, `listing commits in ${repo}`);
+      // The list doesn't say which files a commit touched: each commit is read
+      // once more for that, one at a time to stay clear of GitHub's abuse limits.
+      const out: TouchedCommit[] = [];
+      for (const c of listed) {
+        const files = await paged<{ filename: string }>(
+          repo,
+          `${API}/repos/${repo}/commits/${c.sha}?per_page=100`,
+          `reading commit ${c.sha} in ${repo}`,
+          (body) => (body as { files?: { filename: string }[] }).files ?? [],
+        );
+        out.push({
+          sha: c.sha,
+          message: c.commit.message,
+          date: c.commit.author?.date ?? '',
+          url: c.html_url,
+          paths: files.map((f) => f.filename).sort(),
+        });
+      }
+      return out;
     },
 
     async listIssues(repo, opts = {}) {

@@ -1,6 +1,6 @@
 ---
 name: journal
-description: Turn the Owner's work into draft Entries for meilabs.dev and open one PR of drafts. Modes - note, catch-up.
+description: Turn the Owner's work into draft Entries for meilabs.dev and open one PR of drafts. Modes - note, catch-up, course.
 disable-model-invocation: true
 ---
 
@@ -18,6 +18,7 @@ The mode is the first argument:
 | ----------------------------- | ----------------------------------------------------------------------------------------------------- | ------------- |
 | `note`                        | Turns something the Owner says now into one Entry.                                                    | `note.md`     |
 | `catch-up [--since <date>]`   | Finds the work no Entry covers yet, proposes Threads, and interviews the Owner about the ones they keep. | `catch-up.md` |
+| `course [<slug>]`             | Creates a Course, or updates `<slug>`'s status, dates or verdict; offers an Entry when it ends.        | `course.md`   |
 
 With no mode, ask the Owner which one they mean, showing this table, and carry on with their answer. Any other mode isn't built yet: say so and stop.
 
@@ -49,7 +50,7 @@ A `skill: journal` Source (or a new Skill) fails the check until the Skill is on
 
 ## 5. Commit and open the PR
 
-With no drafts, open no PR: switch back to the branch the run started from, delete the run's branch, and tell the Owner nothing was written.
+With no drafts (and, in `course`, no Course change), open no PR: switch back to the branch the run started from, delete the run's branch, and tell the Owner nothing was written.
 
 Otherwise commit the drafts on the run's branch, push it, and open one PR against `main` under the Owner's `gh` login:
 

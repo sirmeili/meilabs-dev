@@ -40,11 +40,18 @@ describe('Course page', () => {
     expect(text(doc.querySelector('.course-verdict'))).toBe('Worth it for the grading chapter alone.');
   });
 
-  it('lists the Entries about the Course, and only those', async () => {
+  it('lists the Entries on the Course, and only those', async () => {
     const doc = await page('/courses/evals-in-practice/');
     const rows = [...doc.querySelectorAll('.course-entries li.row a.ttl')].map((a) => a.getAttribute('href'));
 
     expect(rows).toEqual(['/entries/grading-notes/']);
+  });
+
+  it('lists an Entry that cites the Course as a `course:` Source, even when it isn’t about the Course', async () => {
+    const doc = await page('/courses/the-rust-book/');
+    const rows = [...doc.querySelectorAll('.course-entries li.row a.ttl')].map((a) => a.getAttribute('href'));
+
+    expect(rows).toEqual(['/entries/rust-stalled/']);
   });
 
   it('leaves out dates it doesn’t have, and says when there are no Entries', async () => {

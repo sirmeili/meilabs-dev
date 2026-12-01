@@ -42,7 +42,8 @@ export function sortCourses<T extends { id: string; data: { title: string; start
   });
 }
 
-/** Whether an Entry's raw `about:` list names this Course. */
-export function isAboutCourse(about: readonly unknown[], slug: string): boolean {
-  return about.some((ref) => !!ref && typeof ref === 'object' && (ref as Record<string, unknown>).course === slug);
+/** Whether an Entry is on this Course: its raw `about:` names it, or it cites it as a `course:` Source. */
+export function isOnCourse(entry: { about: readonly unknown[]; sources: readonly unknown[] }, slug: string): boolean {
+  const names = (ref: unknown) => !!ref && typeof ref === 'object' && (ref as Record<string, unknown>).course === slug;
+  return entry.about.some(names) || entry.sources.some(names);
 }

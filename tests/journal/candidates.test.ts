@@ -276,6 +276,64 @@ describe('signals that suggest a dead end', () => {
   });
 });
 
+describe('Course status changes', () => {
+  const course = (status: string) =>
+    `---\ntitle: Evals in practice\nkind: course\nprovider: Example Academy\nurl: https://example.com/evals\nstatus: ${status}\ntracks: []\n---\nVerdict.\n`;
+  const coursesIn = (out: Output) => out.sources.filter((s) => 'course' in s.source);
+
+  it('returns a status change in the window with from → to, and not an older one', async () => {
+    const s = await site();
+    await s.commit('2026-10-20', 'Add the evals course', { 'courses/evals.md': course('planned') });
+    await s.commit('2026-10-25', 'Start the evals course', { 'courses/evals.md': course('in-progress') });
+    await s.commit('2026-11-08', 'Fix a typo in the verdict', { 'courses/evals.md': course('in-progress').replace('Verdict.', 'Verdict!') });
+    await s.commit('2026-11-10', 'Finish the evals course', { 'courses/evals.md': course('finished') });
+
+    const out = s.candidates('2026-11-20', '--since', '2026-11-01');
+
+    expect(coursesIn(out)).toEqual([
+      {
+        source: { course: 'evals' },
+        date: '2026-11-10',
+        repo: SITE,
+        paths: ['courses/evals.md'],
+        summary: 'Evals in practice: in-progress → finished',
+        private: false,
+        signals: ['course-status-change'],
+        notes: { from: 'in-progress', to: 'finished' },
+      },
+    ]);
+  });
+
+  it('counts a change covered only by an Entry citing the Course dated on or after it', async () => {
+    const s = await site();
+    await s.commit('2026-11-01', 'Add the evals course', { 'courses/evals.md': course('planned') });
+    await s.commit('2026-11-03', 'Start the evals course', { 'courses/evals.md': course('in-progress') });
+    await s.commit('2026-11-10', 'Finish the evals course', { 'courses/evals.md': course('finished') });
+    await s.entry('2026-11-03-started', `
+title: Started the evals course
+date: 2026-11-03
+kind: note
+about: []
+sources:
+  - course: evals
+`);
+
+    expect(coursesIn(s.candidates('2026-11-20', '--since', '2026-11-01')).map((c) => c.notes)).toEqual([
+      { from: 'in-progress', to: 'finished' },
+    ]);
+
+    await s.entry('2026-11-10-finished', `
+title: Finished the evals course
+date: 2026-11-10
+kind: milestone
+about: []
+sources:
+  - course: evals
+`);
+    expect(coursesIn(s.candidates('2026-11-20', '--since', '2026-11-01'))).toEqual([]);
+  });
+});
+
 describe('what it never reads', () => {
   it('never reads Claude Code session transcripts, even one dated in the window', async () => {
     const s = await site();
