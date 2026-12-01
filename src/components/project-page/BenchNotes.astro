@@ -1,0 +1,33 @@
+---
+// The Project page's Bench notes: how the agents built it. The quote and
+// paragraph come from the Stub's `page.bench`; the stats from `stats:` in the
+// meilabs file, or the Stub's, which wins. Absent when there's nothing to show.
+//
+// #68: Decision records join here, and their count joins the stats.
+import type { Project } from '../../projects/model.ts';
+import type { ProjectPage } from '../../projects/page.ts';
+
+interface Props {
+  project: Project;
+  page: ProjectPage;
+}
+
+const { project, page } = Astro.props;
+const { quote, paragraph } = page.bench;
+const stats = project.stats;
+const hasContent = !!quote || !!paragraph || stats.length > 0;
+---
+{hasContent && (
+  <section class="block bench-notes" aria-labelledby="bench-notes-title">
+    <h2 class="section-title mono" id="bench-notes-title">Bench notes</h2>
+    {quote && <blockquote class="bench-quote">{quote}</blockquote>}
+    {paragraph && <p class="bench-paragraph">{paragraph}</p>}
+    {stats.length > 0 && (
+      <ul class="bench-stats" aria-label="Stats">
+        {stats.map((stat) => (
+          <li class="bench-stat"><span class="stat-value">{stat.value}</span><span class="stat-label mono">{stat.label}</span></li>
+        ))}
+      </ul>
+    )}
+  </section>
+)}

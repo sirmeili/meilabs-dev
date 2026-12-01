@@ -1,0 +1,5 @@
+# A public Project with a page: block and no Bench notes text: its stats
+# come from sirmeili/tallied's meilabs.yaml (#64).
+repo: sirmeili/tallied
+page:
+  tagline: Counted, not guessed.

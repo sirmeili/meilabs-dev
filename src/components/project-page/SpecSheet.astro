@@ -1,0 +1,21 @@
+---
+// The Project page's spec sheet: key facts, from the Stub's `page.spec` rows.
+// Absent when there are none.
+import type { ProjectPage } from '../../projects/page.ts';
+
+interface Props {
+  page: ProjectPage;
+}
+
+const { page } = Astro.props;
+---
+{page.spec.length > 0 && (
+  <section class="block project-spec-sheet" aria-labelledby="project-spec-sheet-title">
+    <h2 class="section-title mono" id="project-spec-sheet-title">Spec sheet</h2>
+    <div class="spec mono">
+      {page.spec.map((row) => (
+        <div class="spec-row"><span class="spec-key">{row.key}</span><span class="spec-val">{row.value}</span></div>
+      ))}
+    </div>
+  </section>
+)}

@@ -30,6 +30,14 @@ describe('Project page build rules (#62)', () => {
 
     expect(error.message).toContain('prototypes/probe.yaml');
   });
+
+  it('fails the build when "Rendered with it" names an item that isn’t in the catalog', async () => {
+    const error = await expectBuildError('a-project-rendered-with-a-missing-item', 'broken-ref');
+
+    expect(error.message).toContain('projects/showcase.yaml');
+    expect(error.message).toContain('page.rendered-with[1]');
+    expect(error.message).toContain('ghost');
+  });
 });
 
 describe('private repo build rules (#32)', () => {
