@@ -20,7 +20,7 @@ Entries for the work no Entry covers yet. The Owner may pass `--since <YYYY-MM-D
 
    In a backfill slice, start from `backfill.md`'s list: each Source that belongs to a listed Thread goes to it, across repos where the list says so. A Thread belongs to the slice its first Source falls in, so it's taken whole, with its Sources after the slice. Leave out Sources of Threads that start after the slice: they wait for their own slice. Group the remaining Sources as above.
 
-   Give every Thread a level with `backfill.md`'s rule ("The rule"), in every run: deep or light, or skip in a backfill slice. There, a listed Thread takes the list's level. Outside a backfill slice, a Thread the rule would skip is light: the Owner decides in step 4 whether it's kept. The level decides the interview (step 5) and goes in the PR body (step 6).
+   Give every Thread a level with `backfill.md`'s rule ("The rule"), in every run: deep or light, or skip in a backfill slice. There, a listed Thread takes the list's level. Outside a backfill slice, a Thread the rule would skip is light: the Owner decides in step 4 whether it's kept. The level decides the interview (step 5) and goes in the run's body part (step 6).
 
 3. **Propose at most about 5 Threads**, milestones and dead ends first, then the rest by how much happened. For each, show:
    - a one-line name and the `kind` you'd propose, with its reason;
@@ -31,9 +31,9 @@ Entries for the work no Entry covers yet. The Owner may pass `--since <YYYY-MM-D
 
    Propose `dead-end` outright when a Source has the `revert`, `abandoned-branch`, `status-abandoned` or `verdict-refuted` signal. Never propose it because work went quiet. The helper flags `abandoned-branch` only on a branch that is on origin, isn't `journal/*`, isn't merged into main even as a squash, and whose last commit is more than 30 days before the window's end with commits on main since. A local-only branch (paused work, an agent's worktree) or a quieter one is in `skipped` as not merged yet, never a dead end. A `superseded` record is a change of mind, not a dead end: name it as one in the Thread’s one-line name. Say how many more Threads there were beyond the ones shown: they stay uncovered for a later run.
 
-   In a backfill slice, the order comes from `backfill.md`, not from the ranking above: deep Threads, then light ones, each in the list's order, with an unlisted Thread after the listed ones of its level. Show each Thread's level and the Entries the list plans for it. Skip-level Threads aren't proposed: name them, and note them with their Sources for the PR body as skipped. A deep Thread is one proposal however many Entries it becomes.
+   In a backfill slice, the order comes from `backfill.md`, not from the ranking above: deep Threads, then light ones, each in the list's order, with an unlisted Thread after the listed ones of its level. Show each Thread's level and the Entries the list plans for it. Skip-level Threads aren't proposed: name them, and note them with their Sources for the body part as skipped. A deep Thread is one proposal however many Entries it becomes.
 
-   A planned Entry with no Sources has nothing to make it covered, so check for it before proposing it: it's written when an Entry about the same Project and dated as the list says is in `entries/` or in an open PR from a `journal/` branch:
+   A planned Entry with no Sources has nothing to make it covered, so check for it before proposing it: it's written when an Entry about the same Project and dated as the list says is in `entries/` (the batch's earlier runs included) or in an open PR from a `journal/` branch:
 
    ```
    gh pr list --state open --json headRefName,files --jq '.[] | select(.headRefName | startswith("journal/")) | .headRefName + " " + (.files[].path | select(startswith("entries/")))'
@@ -42,7 +42,7 @@ Entries for the work no Entry covers yet. The Owner may pass `--since <YYYY-MM-D
 
    A Source with the `course-status-change` signal is a Course whose `status` the Owner changed by hand (`notes.from` → `notes.to`). It is its own Thread. Only an Entry citing the Course and dated on or after the change covers it: an older Entry citing the same Course was written before the change, so the change still comes back. When it moved to `finished` or `abandoned`, make the ending offer of `course.md` for it here: a `milestone` or a `dead-end` Entry citing the Course, written only if the Owner says yes. Any other move needs no Entry; show it, and leave it uncovered.
 
-4. **Let the Owner choose** before any interviewing: for each Thread, keep, skip or merge it with another. Skipped Threads stay uncovered; note each one, with its Sources, for the PR body.
+4. **Let the Owner choose** before any interviewing: for each Thread, keep, skip or merge it with another. Skipped Threads stay uncovered; note each one, with its Sources, for the body part.
 
 5. **Interview each kept Thread**, in the order shown, with the steps of `note.md` from step 1 ("What happened"), opening with the Thread's evidence. Differences from `note`:
    - `sources:` lists every Source of the Thread, written as the helper printed the ref. The Owner may drop some; dropped ones stay uncovered.
@@ -61,7 +61,7 @@ Entries for the work no Entry covers yet. The Owner may pass `--since <YYYY-MM-D
 
    After each Thread, carry on with the next kept one; the Owner can stop at any point.
 
-6. **PR body.** In each draft's section, add a line `Thread: <its one-line name>` above `Kind:`, a line `Level: <deep | light>` under it, and for a private Thread a line `From a private source.` under that. The PR is on a public repo: never copy code, file contents, paths or commit messages from a private repo into it, and name a private Thread's Sources by ref only. After the drafts, add:
+6. **Body part.** In the run's body part (`SKILL.md`, section 6), in each draft's section, add a line `Thread: <its one-line name>` above `Kind:`, a line `Level: <deep | light>` under it, and for a private Thread a line `From a private source.` under that. The PR is on a public repo: never copy code, file contents, paths or commit messages from a private repo into it, and name a private Thread's Sources by ref only. After the drafts, add:
 
    ```
    ## From private Threads
@@ -101,7 +101,7 @@ Then go on to "Check the drafts" in `SKILL.md`.
 
 The backfill ends the day before the first normal `catch-up`. When a run has no `--since` and `backfill.md`'s "Ends" is still "open", this is that run. Tell the Owner the backfill would end on the day before the run date, and ask whether to close it:
 
-- **Yes:** replace "open" with that date in `backfill.md`, commit it on the run's branch, and carry on from step 1. The PR opens for this change even with no drafts, and its body ends with:
+- **Yes:** replace "open" with that date in `backfill.md`, and carry on from step 1. The run commits this change on the batch even with no drafts, and its body part ends with:
   ```
   ## Backfill closed
 
