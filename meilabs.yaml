@@ -1,0 +1,12 @@
+# meilabs.dev's own meilabs file. It holds only `skills:`, so this repo's
+# Repo skills (folders under .claude/skills/) appear on the site without
+# meilabs becoming a Project. A folder appears only when it's listed here:
+#
+#   skills:
+#     journal:
+#       came-from: [{track: agentic-engineering}]
+#     copied-from-someone:
+#       not-mine: true
+#
+# Any other folder under .claude/skills/ gives a build warning.
+skills: {}

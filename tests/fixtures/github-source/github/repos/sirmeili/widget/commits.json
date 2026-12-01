@@ -1,0 +1,5 @@
+[
+  { "sha": "aaa1111", "message": "Add plugin a", "date": "2026-11-01T10:00:00Z", "paths": ["plugins/a/SKILL.md"] },
+  { "sha": "ccc3333", "message": "Tune plugin a", "date": "2026-11-20T10:00:00Z", "paths": ["plugins/a/SKILL.md", "README.md"] },
+  { "sha": "bbb2222", "message": "Add plugin ab", "date": "2026-11-10T10:00:00Z", "paths": ["plugins/ab/SKILL.md"] }
+]

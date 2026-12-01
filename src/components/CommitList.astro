@@ -1,0 +1,24 @@
+---
+// A recent commit history: date, short sha (linking to the commit) and first
+// line, newest first. Renders nothing for no commits.
+import { formatDay } from '../entries/model.ts';
+import type { HistoryCommit } from '../history.ts';
+import '../styles/ledger.css';
+
+interface Props {
+  commits: HistoryCommit[];
+}
+
+const { commits } = Astro.props;
+---
+{commits.length > 0 && (
+  <ul class="history">
+    {commits.map((c) => (
+      <li>
+        <span class="when">{formatDay(new Date(c.date))}</span>
+        <a class="link sha" href={c.url}>{c.sha.slice(0, 7)}</a>
+        <span class="msg">{c.message}</span>
+      </li>
+    ))}
+  </ul>
+)}

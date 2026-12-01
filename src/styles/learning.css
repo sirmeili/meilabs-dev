@@ -1,0 +1,53 @@
+/* Learning pages: Track and Area tiles, the Mission, Learning records (with
+   the superseded strike-through and "changed my mind" note) and the row of
+   Area chips. Ported from the deeper-pages prototype
+   (public/prototype-deeper/index.html: .tiles, .mission, .rec, .area-chips,
+   .margin-note). Rows, stamps and dividers come from ledger.css/global.css. */
+.tiles { display: grid; grid-template-columns: 1fr; border-top: 1px solid var(--border-hairline); border-left: 1px solid var(--border-hairline); }
+@media (min-width: 700px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+.tile { background: var(--bg-card); border-right: 1px solid var(--border-hairline); border-bottom: 1px solid var(--border-hairline); padding: 20px 20px 18px; text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 8px; position: relative; }
+a.tile:hover { background: var(--bg-pill); }
+.tile .t-top { display: flex; justify-content: space-between; gap: 10px; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.tile .t-name { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+.tile .t-desc { font-size: 13.5px; color: var(--text-secondary); line-height: 1.55; }
+.tile .t-foot { margin-top: auto; padding-top: 10px; border-top: 1px dashed var(--border-hairline); font-size: 11px; color: var(--text-muted); display: flex; justify-content: space-between; gap: 8px; }
+.t-status.ok { color: var(--ok); }
+.t-status.warn { color: var(--warn); }
+
+.mission { border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; font-size: 1.05rem; line-height: 1.6; color: var(--text-secondary); max-width: 64ch; display: grid; gap: 10px; background: var(--bg-card); }
+.mission h2 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-weight: 500; margin-top: 6px; }
+.mission ul { padding-left: 1.2em; }
+.mission-label { font-size: 11px; letter-spacing: 0.12em; color: var(--text-muted); }
+.not-started { margin-top: 22px; }
+
+.recs { list-style: none; background: var(--bg-card); border: 1px solid var(--border-hairline); }
+.rec { padding: 12px 16px; border-bottom: 1px solid var(--border-hairline); display: grid; gap: 4px; scroll-margin-top: 80px; }
+.rec:last-child { border-bottom: 0; }
+.rec:target { background: var(--accent-soft); }
+.rec .r-title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.rec .r-body { font-size: 14px; line-height: 1.55; color: var(--text-secondary); }
+.rec .r-meta { font-size: 11px; color: var(--text-muted); }
+.rec .r-meta a { color: var(--text-secondary); }
+.rec.superseded .r-title, .rec.superseded .r-body { text-decoration: line-through; text-decoration-color: var(--fail); color: var(--text-muted); }
+.margin-note { font-family: 'Caveat', cursive; font-size: 18px; color: var(--fail); }
+
+.area-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+.area-chips a { text-decoration: none; font-size: 12px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border-hairline); background: var(--bg-card); color: var(--text-secondary); }
+.area-chips a:hover { border-color: var(--border-strong); color: var(--text-primary); }
+.empty-note { font-size: 11.5px; color: var(--text-muted); }
+
+/* The Lesson viewer (teach's pages in an iframe, under the AI-tutor bar).
+   Ported from the deeper-pages prototype (.lesson-frame, .lesson-bar, .lesson-pick). */
+.lesson-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.lesson-pick a { font-size: 12px; padding: 5px 10px; border: 1px solid var(--border-hairline); background: var(--bg-card); color: var(--text-secondary); border-radius: 4px; text-decoration: none; }
+.lesson-pick a:hover { border-color: var(--border-strong); color: var(--text-primary); }
+.lesson-pick a.on { border-color: var(--accent); color: var(--text-primary); }
+.lesson-frame { border: 1px solid var(--border-strong); background: var(--bg-card); }
+.lesson-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--border-hairline); font-size: 11px; color: var(--text-muted); }
+.lesson-bar .ai { color: var(--accent); font-weight: 600; letter-spacing: 0.06em; }
+.lesson-bar .lesson-meta { flex: 1; }
+.lesson-bar a { color: var(--text-secondary); }
+.lesson-frame iframe { width: 100%; height: 480px; border: 0; display: block; background: #fff; }
+.resources { padding: 14px 18px; font-size: 14px; line-height: 1.6; color: var(--text-secondary); display: grid; gap: 8px; }
+.resources h2 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-weight: 500; margin-top: 6px; }
+.resources ul { padding-left: 1.2em; }

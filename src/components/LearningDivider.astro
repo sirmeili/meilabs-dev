@@ -1,0 +1,14 @@
+---
+// A section heading on the Learning pages: label, rule, optional note on the right.
+interface Props {
+  id: string;
+  label: string;
+  note?: string;
+}
+const { id, label, note } = Astro.props;
+---
+<div class="section-divider">
+  <h2 id={id} class="section-label mono">{label}</h2>
+  <div class="section-line" aria-hidden="true"></div>
+  {note && <span class="section-label mono" aria-hidden="true">{note}</span>}
+</div>

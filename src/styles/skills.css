@@ -1,0 +1,29 @@
+/* The Skills Section (ticket #33): the Skills index and Skill pages. */
+
+.skill-list { list-style: none; background: var(--bg-card); border: 1px solid var(--border-hairline); }
+.skill-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 18px; align-items: baseline; padding: 14px 16px; border-bottom: 1px solid var(--border-hairline); }
+.skill-list li:last-child { border-bottom: 0; }
+.skill-list .skill-name { font-weight: 600; font-size: 15px; letter-spacing: -0.01em; text-decoration: none; color: var(--text-primary); }
+.skill-list a.skill-name:hover { color: var(--accent); }
+.skill-list .skill-desc { grid-column: 1 / -1; font-size: 13.5px; line-height: 1.5; color: var(--text-secondary); }
+.skill-list .skill-home { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+
+/* A command to copy into Claude Code */
+.command { display: grid; gap: 4px; }
+.command .k { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.command code { display: block; font-size: 13px; padding: 8px 12px; background: var(--bg-pill); border: 1px solid var(--border-hairline); overflow-x: auto; white-space: nowrap; }
+.commands { display: grid; gap: 12px; }
+
+.badge { display: inline-block; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; }
+
+.skill-facts { list-style: none; display: grid; gap: 8px; font-size: 13px; }
+.skill-facts .k { display: inline-block; min-width: 110px; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.adapted-from { font-family: 'Caveat', cursive; font-size: 19px; color: var(--text-secondary); }
+
+/* The SKILL.md, collapsed until asked for */
+.skill-md summary { cursor: pointer; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
+.skill-md summary:hover { color: var(--accent); }
+.skill-md[open] summary { margin-bottom: 14px; }
+.skill-md-body { display: grid; gap: 12px; font-size: 14.5px; line-height: 1.65; max-width: 70ch; }
+.skill-md-body pre { overflow-x: auto; padding: 10px 12px; background: var(--bg-pill); }
+

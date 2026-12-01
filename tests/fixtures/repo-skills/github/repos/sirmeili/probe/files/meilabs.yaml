@@ -1,0 +1,7 @@
+name: Probe
+question: Can a private repo's skill be shown without its repo?
+summary: A private Prototype with a Repo skill.
+verdict: open
+skills:
+  secret-helper:
+    came-from: [{project: widget}]

@@ -1,0 +1,4 @@
+# This repo's own meilabs file: only `skills:`, so meilabs isn't a Project.
+skills:
+  journal:
+    came-from: [{track: agentic-engineering}]

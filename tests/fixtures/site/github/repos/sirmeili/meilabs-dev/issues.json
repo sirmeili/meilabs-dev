@@ -1,0 +1,182 @@
+[
+  {
+    "number": 101,
+    "title": "Suggestion: Hamel's evals course",
+    "body": "### Kind\n\nCourse\n\n### Track\n\nAgentic engineering\n\n### What and why\n\nIt covers evals end to end.\n\n### Links\n\n_No response_\n\n### Credit\n\n- [X] Show my GitHub username on the site if this is accepted.",
+    "state": "open",
+    "labels": [
+      "suggestion",
+      "next-up",
+      "kind:course",
+      "track:agentic-engineering",
+      "area:evals"
+    ],
+    "author": "alice-learns",
+    "createdAt": "2026-11-01T10:00:00Z"
+  },
+  {
+    "number": 102,
+    "title": "Suggestion: Agent memory",
+    "body": "Filed by the Advisor.\n\nAgent memory is a Region the Landscape lists but no Area covers yet.",
+    "state": "open",
+    "labels": [
+      "suggestion",
+      "next-up",
+      "suggested-by:agent",
+      "kind:area",
+      "track:agentic-engineering"
+    ],
+    "author": "sirmeili",
+    "createdAt": "2026-11-05T10:00:00Z"
+  },
+  {
+    "number": 103,
+    "title": "Suggestion: A flaky-test detector",
+    "body": "### Kind\n\nPrototype idea\n\n### Track\n\nNot sure / new Track\n\n### What and why\n\nRerun a suite and flag the flaky ones.\n\n### Links\n\n_No response_\n\n### Credit\n\n- [ ] Show my GitHub username on the site if this is accepted.",
+    "state": "open",
+    "labels": [
+      "suggestion",
+      "next-up",
+      "kind:prototype"
+    ],
+    "author": "bob-builds",
+    "createdAt": "2026-11-10T10:00:00Z"
+  },
+  {
+    "number": 104,
+    "title": "Suggestion: Learn Zig",
+    "body": "### Kind\n\nArea to learn\n\n### Track\n\nProgramming languages\n\n### What and why\n\nSmall and sharp.\n\n### Links\n\n_No response_\n\n### Credit\n\n- [X] Show my GitHub username on the site if this is accepted.",
+    "state": "open",
+    "labels": [
+      "suggestion",
+      "next-up",
+      "kind:area",
+      "track:languages"
+    ],
+    "author": "zig-fan",
+    "createdAt": "2026-11-12T10:00:00Z"
+  },
+  {
+    "number": 105,
+    "title": "Suggestion: Still waiting for triage",
+    "body": "### Kind\n\nSkill\n\n### Track\n\nAgentic engineering\n\n### What and why\n\nUNTRIAGED-NEVER-SHOWN\n\n### Links\n\n_No response_\n\n### Credit\n\n- [X] Show my GitHub username on the site if this is accepted.",
+    "state": "open",
+    "labels": [
+      "suggestion",
+      "needs-triage"
+    ],
+    "author": "eve-waits",
+    "createdAt": "2026-11-13T10:00:00Z"
+  },
+  {
+    "number": 106,
+    "title": "Suggestion: Cheap crypto",
+    "body": "SPAM-NEVER-SHOWN",
+    "state": "open",
+    "labels": [
+      "suggestion",
+      "spam",
+      "next-up"
+    ],
+    "author": "spammer",
+    "createdAt": "2026-11-14T10:00:00Z"
+  },
+  {
+    "number": 107,
+    "title": "Suggestion: Mutation testing",
+    "body": "### Kind\n\nSkill\n\n### Track\n\nAgentic engineering\n\n### What and why\n\nProve the tests catch bugs.\n\n### Links\n\n_No response_\n\n### Credit\n\n- [X] Show my GitHub username on the site if this is accepted.",
+    "state": "closed",
+    "stateReason": "completed",
+    "labels": [
+      "suggestion",
+      "kind:skill",
+      "track:agentic-engineering",
+      "area:testing-ai-written-code"
+    ],
+    "author": "carol-tests",
+    "createdAt": "2026-10-01T10:00:00Z",
+    "closedAt": "2026-11-02T10:00:00Z",
+    "comments": [
+      {
+        "author": "sirmeili",
+        "body": "Became: https://meilabs.dev/learning/agentic-engineering/testing-ai-written-code/\n\nThanks!",
+        "createdAt": "2026-11-02T10:00:00Z"
+      },
+      {
+        "author": "mallory",
+        "body": "Became: https://evil.example/",
+        "createdAt": "2026-11-03T10:00:00Z"
+      }
+    ]
+  },
+  {
+    "number": 108,
+    "title": "Suggestion: Learn COBOL",
+    "body": "### Kind\n\nArea to learn\n\n### Track\n\nProgramming languages\n\n### What and why\n\nBanks still run it.\n\n### Links\n\n_No response_\n\n### Credit\n\n- [ ] Show my GitHub username on the site if this is accepted.",
+    "state": "closed",
+    "stateReason": "not_planned",
+    "labels": [
+      "suggestion",
+      "kind:area",
+      "track:languages"
+    ],
+    "author": "dan-old",
+    "createdAt": "2026-10-02T10:00:00Z",
+    "closedAt": "2026-11-04T10:00:00Z",
+    "comments": [
+      {
+        "author": "dan-old",
+        "body": "Please reconsider!",
+        "createdAt": "2026-11-03T10:00:00Z"
+      },
+      {
+        "author": "sirmeili",
+        "body": "Reason: Not this year; I want to go deeper in one language first.",
+        "createdAt": "2026-11-04T10:00:00Z"
+      },
+      {
+        "author": "mallory",
+        "body": "Reason: VISITOR-WORDS-NEVER-SHOWN",
+        "createdAt": "2026-11-05T10:00:00Z"
+      }
+    ]
+  },
+  {
+    "number": 109,
+    "title": "Suggestion: A pull request, not an issue",
+    "body": "PR-NEVER-SHOWN",
+    "state": "open",
+    "labels": [
+      "suggestion",
+      "next-up"
+    ],
+    "author": "pr-author",
+    "createdAt": "2026-11-15T10:00:00Z",
+    "isPullRequest": true
+  },
+  {
+    "number": 110,
+    "title": "Suggestion: A wayfinder issue",
+    "body": "WAYFINDER-NEVER-SHOWN",
+    "state": "open",
+    "labels": [
+      "suggestion",
+      "next-up",
+      "wayfinder:spec"
+    ],
+    "author": "sirmeili",
+    "createdAt": "2026-11-16T10:00:00Z"
+  },
+  {
+    "number": 111,
+    "title": "Site problem: the menu is slow",
+    "body": "NOT-A-SUGGESTION",
+    "state": "open",
+    "labels": [
+      "next-up",
+      "site-problem"
+    ],
+    "author": "frank",
+    "createdAt": "2026-11-17T10:00:00Z"
+  }
+]

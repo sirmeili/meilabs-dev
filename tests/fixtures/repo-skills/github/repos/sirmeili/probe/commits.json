@@ -1,0 +1,8 @@
+[
+  {
+    "sha": "d4d4d4d4d4d4d4d4",
+    "message": "Add secret-helper",
+    "date": "2026-11-04T09:00:00Z",
+    "paths": [".claude/skills/secret-helper/SKILL.md"]
+  }
+]

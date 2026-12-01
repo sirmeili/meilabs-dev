@@ -1,0 +1,46 @@
+---
+import Base from '../layouts/Base.astro';
+import AgentLoop from '../components/AgentLoop.astro';
+import SpecDrawer from '../components/SpecDrawer.astro';
+import BayGrid from '../components/BayGrid.astro';
+import RecentEntries from '../components/RecentEntries.astro';
+import { loadBays } from '../nav/bays.ts';
+import { bays } from '../sections/index.ts';
+import { RIGHT_NOW, SITE_PURPOSE } from '../site.ts';
+
+const loadedBays = await loadBays(bays);
+---
+<Base>
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <div class="hero-kicker mono">
+          <span class="hero-kicker-rule" aria-hidden="true"></span>
+          <span>LAB NOTEBOOK // INDEX 00</span>
+        </div>
+        <h1 class="hero-title">mei<span class="accent">labs</span></h1>
+        <p class="hero-lead">
+          {SITE_PURPOSE.join(' ')} Right now that’s <strong>{RIGHT_NOW}</strong>.
+        </p>
+      </div>
+
+      <AgentLoop />
+    </div>
+  </section>
+
+  <section aria-labelledby="runs-heading">
+    <div class="container">
+      <div class="section-divider">
+        <h2 id="runs-heading" class="section-label mono">WHAT RUNS HERE</h2>
+        <div class="section-line" aria-hidden="true"></div>
+        <span class="section-hint mono" aria-hidden="true">SELECT BAY TO INSPECT SPEC</span>
+      </div>
+
+      <BayGrid bays={loadedBays} />
+    </div>
+  </section>
+
+  <RecentEntries />
+
+  <SpecDrawer slot="after-page" specs={loadedBays.map((b) => b.spec)} />
+</Base>

@@ -1,0 +1,19 @@
+---
+// Opens a failed item's own page: its stamp, why it stopped, and what it taught me.
+import Stamp from './Stamp.astro';
+import '../styles/ledger.css';
+
+interface Props {
+  /** The stamp's word: "Dead end", "Abandoned", "Refuted". */
+  label: string;
+  why?: string;
+  taught?: string;
+}
+
+const { label, why, taught } = Astro.props;
+---
+<div class="fail-banner">
+  <Stamp label={label} />
+  {why && <p class="why">{why}</p>}
+  {taught && <div class="taught"><b>What it taught me:</b> {taught}</div>}
+</div>

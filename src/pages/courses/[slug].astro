@@ -1,0 +1,74 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import EntryRow from '../../components/EntryRow.astro';
+import FailureBanner from '../../components/FailureBanner.astro';
+import Stamp from '../../components/Stamp.astro';
+import { COURSES_HREF, getCourses, type CourseRecord } from '../../courses/collection.ts';
+import { courseFailureStamp, courseLabel, courseSummary, isAboutCourse } from '../../courses/model.ts';
+import { getPublishedEntries } from '../../entries/collection.ts';
+import { formatDay, refKey } from '../../entries/model.ts';
+import { refTitles } from '../../entries/refs.ts';
+import { trackHref } from '../../learning/model.ts';
+import { sectionCrumbs } from '../../nav/breadcrumbs.ts';
+import { statusTone } from '../../nav/drawer.ts';
+import { sectionByKey } from '../../sections/index.ts';
+import '../../styles/ledger.css';
+import '../../styles/courses.css';
+
+export async function getStaticPaths() {
+  return (await getCourses()).map((course) => ({ params: { slug: course.id }, props: { course } }));
+}
+
+interface Props {
+  course: CourseRecord;
+}
+
+const { course } = Astro.props;
+const { title, kind, provider, url, status, started, finished, tracks, why, taught } = course.data;
+const stamp = courseFailureStamp(status);
+const summary = courseSummary(course.data);
+const entries = (await getPublishedEntries()).filter((e) => isAboutCourse(e.data.about, course.id));
+const { Content } = await render(course);
+const titles = await refTitles();
+const crumbs = sectionCrumbs(sectionByKey('learning'), { title: 'Courses', href: COURSES_HREF }, { title });
+---
+<Base title={title} description={summary} crumbs={crumbs}>
+  <div class="container">
+    <article class="page">
+      <div class="page-kicker mono"><span class="rule"></span><span>{courseLabel(kind).toUpperCase()} // COURSE</span></div>
+      <h1 class="page-title">{title}</h1>
+      <p class="page-lead">{summary}</p>
+      {stamp && <FailureBanner label={stamp} why={why} taught={taught} />}
+
+      <div class="spec course-details mono">
+        <div class="spec-row"><span class="spec-key">Kind</span><span class="spec-val">{courseLabel(kind)}</span></div>
+        <div class="spec-row"><span class="spec-key">Provider</span><span class="spec-val"><a class="link" href={url}>{provider}</a></span></div>
+        <div class="spec-row"><span class="spec-key">Status</span><span class="spec-val">
+          {stamp ? <Stamp label={courseLabel(status)} /> : <span class:list={['tag', statusTone(courseLabel(status))]}>{courseLabel(status)}</span>}
+        </span></div>
+        {started && <div class="spec-row"><span class="spec-key">Started</span><span class="spec-val">{formatDay(started)}</span></div>}
+        {finished && <div class="spec-row"><span class="spec-key">{stamp ? 'Stopped' : 'Finished'}</span><span class="spec-val">{formatDay(finished)}</span></div>}
+        <div class="spec-row"><span class="spec-key">Tracks</span><span class="spec-val">{tracks.length ? tracks.map((t, i) => <>{i > 0 && ', '}<a class="link" href={trackHref(t)}>{titles.get(refKey('track', t)) ?? t}</a></>) : '—'}</span></div>
+      </div>
+
+      <section class="block" aria-labelledby="verdict-heading">
+        <div class="section-divider">
+          <h2 id="verdict-heading" class="section-label mono">VERDICT</h2>
+          <div class="section-line" aria-hidden="true"></div>
+        </div>
+        <div class="course-verdict"><Content /></div>
+      </section>
+
+      <section class="block course-entries" aria-labelledby="course-entries-heading">
+        <div class="section-divider">
+          <h2 id="course-entries-heading" class="section-label mono">ENTRIES ON THIS COURSE</h2>
+          <div class="section-line" aria-hidden="true"></div>
+        </div>
+        {entries.length > 0
+          ? <ul class="rows">{entries.map((entry) => <EntryRow entry={entry} />)}</ul>
+          : <p class="empty empty-state mono">No Entries on this Course yet.</p>}
+      </section>
+    </article>
+  </div>
+</Base>

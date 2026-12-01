@@ -1,0 +1,3 @@
+# A private stub whose repo the read-only token can't read (no repo.json in the fixture GitHub).
+repo: sirmeili/locked
+private: true

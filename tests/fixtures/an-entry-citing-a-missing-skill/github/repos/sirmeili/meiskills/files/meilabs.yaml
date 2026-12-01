@@ -1,0 +1,7 @@
+skills:
+  with-roots:
+    came-from:
+      - track: agentic-engineering
+  rootless:
+    came-from:
+      - project: widget

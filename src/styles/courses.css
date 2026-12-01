@@ -1,0 +1,4 @@
+/* Course pages: the verdict card. The details table (.spec), rows and their
+   .sub line, stamps and the failure banner come from ledger.css. */
+.spec .spec-val a { color: inherit; }
+.course-verdict { font-size: 1.05rem; line-height: 1.7; max-width: 64ch; display: grid; gap: 14px; background: var(--bg-card); border: 1px solid var(--border-hairline); padding: 18px 20px; }

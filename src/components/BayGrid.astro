@@ -1,0 +1,32 @@
+---
+// The bays: one card per Section, 3 across on desktop, one column on phones.
+// Each card's button opens the spec drawer (render <SpecDrawer> with the same
+// bays' specs in the page's "after-page" slot).
+import type { LoadedBay } from '../nav/bays.ts';
+
+interface Props {
+  bays: LoadedBay[];
+}
+
+const { bays } = Astro.props;
+---
+<ul class="ledger-grid">
+  {bays.map(({ section, number, footer }) => (
+    <li class="ledger-card" data-bay={section.key}>
+      <div>
+        <div class="card-top-meta">
+          <span class="card-num mono">{number}</span>
+          <span class="card-tag mono">{section.bay.tag}</span>
+        </div>
+        <h3 class="card-title"><button type="button" class="card-open" aria-haspopup="dialog" data-drawer-open={section.key}>{section.title}</button></h3>
+        <p class="card-desc">
+          {section.bay.desc}{section.bay.pill && <> <span class="subdomain-pill mono">{section.bay.pill}</span>.</>}
+        </p>
+      </div>
+      <div class="card-footer mono" aria-hidden="true">
+        <span>{footer}</span>
+        <span class="card-cta">Inspect spec &rarr;</span>
+      </div>
+    </li>
+  ))}
+</ul>

@@ -1,0 +1,5 @@
+name: Live reload
+question: Does live reload help when the agent edits the files?
+summary: Reloads the preview whenever the agent writes.
+verdict: open
+started: 2026-11-20

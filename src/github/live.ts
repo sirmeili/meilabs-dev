@@ -1,0 +1,153 @@
+// Live GitHub source: the REST API.
+//
+// Tokens: `token` (GITHUB_TOKEN in Actions, `gh auth token` locally) is tried
+// first; when GitHub answers 401/403/404, the call is retried with
+// `privateToken`, the fine-grained read-only token for the Owner's private
+// repos. Not tested by code: checked by running the real build.
+import {
+  DEFAULT_COMMIT_LIMIT,
+  RepoUnreadableError,
+  type Commit,
+  type GitHubSource,
+  type Issue,
+  type IssueComment,
+  type Visibility,
+} from './types.ts';
+
+const API = 'https://api.github.com';
+/** What GitHub answers for a repo our tokens can't see (or that doesn't exist). */
+const UNREADABLE = [401, 403, 404];
+
+export interface LiveGitHubOptions {
+  token?: string;
+  privateToken?: string;
+}
+
+interface ApiUser { login: string }
+interface ApiIssue {
+  number: number;
+  title: string;
+  body: string | null;
+  state: 'open' | 'closed';
+  state_reason: Issue['stateReason'];
+  labels: ({ name?: string } | string)[];
+  user: ApiUser | null;
+  html_url: string;
+  created_at: string;
+  closed_at: string | null;
+  comments: number;
+  pull_request?: unknown;
+}
+interface ApiComment { user: ApiUser | null; body: string | null; created_at: string }
+interface ApiCommit { sha: string; html_url: string; commit: { message: string; author: { date: string } | null } }
+
+export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOptions): GitHubSource {
+  const tokens = [token, privateToken].filter((t): t is string => Boolean(t));
+  if (tokens.length === 0) tokens.push(''); // unauthenticated: public repos only, low rate limit
+
+  async function request(url: string, accept = 'application/vnd.github+json'): Promise<Response> {
+    let last: Response | undefined;
+    for (const t of tokens) {
+      const headers: Record<string, string> = { Accept: accept, 'X-GitHub-Api-Version': '2022-11-28' };
+      if (t) headers.Authorization = `Bearer ${t}`;
+      last = await fetch(url, { headers });
+      if (!UNREADABLE.includes(last.status)) return last;
+    }
+    return last!;
+  }
+
+  async function failed(res: Response, what: string): Promise<never> {
+    throw new Error(`GitHub ${what} failed: ${res.status} ${await res.text()}`);
+  }
+
+  /** Every page of a list endpoint in `repo`. Throws RepoUnreadableError when GitHub won't show the repo. */
+  async function paged<T>(repo: string, url: string, what: string): Promise<T[]> {
+    const out: T[] = [];
+    let next: string | null = url;
+    while (next) {
+      const res = await request(next);
+      if (UNREADABLE.includes(res.status)) throw new RepoUnreadableError(repo, `GitHub answered ${res.status}`);
+      if (!res.ok) await failed(res, what);
+      out.push(...((await res.json()) as T[]));
+      next = /<([^>]+)>;\s*rel="next"/.exec(res.headers.get('link') ?? '')?.[1] ?? null;
+    }
+    return out;
+  }
+
+  async function getVisibility(repo: string): Promise<Visibility> {
+    const res = await request(`${API}/repos/${repo}`);
+    if (UNREADABLE.includes(res.status)) throw new RepoUnreadableError(repo, `GitHub answered ${res.status}`);
+    if (!res.ok) await failed(res, `reading ${repo}`);
+    const body = (await res.json()) as { private: boolean };
+    return body.private ? 'private' : 'public';
+  }
+
+  return {
+    getVisibility,
+
+    async readFile(repo, filePath) {
+      const encoded = filePath.split('/').map(encodeURIComponent).join('/');
+      const res = await request(`${API}/repos/${repo}/contents/${encoded}`, 'application/vnd.github.raw+json');
+      if (res.status === 404) {
+        await getVisibility(repo); // throws if it's the repo, not the file, we can't see
+        return null;
+      }
+      if (!res.ok) await failed(res, `reading ${repo}/${filePath}`);
+      return res.text();
+    },
+
+    async listFolders(repo, folder) {
+      const encoded = folder.split('/').map(encodeURIComponent).join('/');
+      const res = await request(`${API}/repos/${repo}/contents/${encoded}`);
+      if (res.status === 404) {
+        await getVisibility(repo); // throws if it's the repo, not the folder, we can't see
+        return [];
+      }
+      if (!res.ok) await failed(res, `listing ${repo}/${folder}`);
+      const body = (await res.json()) as { name: string; type: string }[] | { type: string };
+      if (!Array.isArray(body)) return []; // a file, not a folder
+      return body.filter((e) => e.type === 'dir').map((e) => e.name).sort();
+    },
+
+    async listCommits(repo, forPath, opts = {}) {
+      const limit = opts.limit ?? DEFAULT_COMMIT_LIMIT;
+      const only = forPath ? `path=${encodeURIComponent(forPath)}&` : '';
+      const res = await request(`${API}/repos/${repo}/commits?${only}per_page=${limit}`);
+      if (UNREADABLE.includes(res.status)) throw new RepoUnreadableError(repo, `GitHub answered ${res.status}`);
+      if (!res.ok) await failed(res, `listing commits in ${repo}`);
+      const commits = (await res.json()) as ApiCommit[];
+      return commits.slice(0, limit).map(
+        (c): Commit => ({ sha: c.sha, message: c.commit.message, date: c.commit.author?.date ?? '', url: c.html_url }),
+      );
+    },
+
+    async listIssues(repo, opts = {}) {
+      const label = opts.label ? `&labels=${encodeURIComponent(opts.label)}` : '';
+      const raw = await paged<ApiIssue>(repo, `${API}/repos/${repo}/issues?state=all&per_page=100${label}`, `listing issues in ${repo}`);
+      const issues = await Promise.all(
+        raw
+          .filter((i) => !i.pull_request)
+          .map(async (i): Promise<Issue> => {
+            const comments = i.comments
+              ? (await paged<ApiComment>(repo, `${API}/repos/${repo}/issues/${i.number}/comments?per_page=100`, `listing comments on ${repo}#${i.number}`))
+                  .map((c): IssueComment => ({ author: c.user?.login ?? '', body: c.body ?? '', createdAt: c.created_at }))
+              : [];
+            return {
+              number: i.number,
+              title: i.title,
+              body: i.body ?? '',
+              state: i.state,
+              stateReason: i.state_reason ?? null,
+              labels: i.labels.map((l) => (typeof l === 'string' ? l : l.name ?? '')).filter(Boolean),
+              author: i.user?.login ?? '',
+              url: i.html_url,
+              createdAt: i.created_at,
+              closedAt: i.closed_at,
+              comments,
+            };
+          }),
+      );
+      return issues.sort((a, b) => a.number - b.number);
+    },
+  };
+}

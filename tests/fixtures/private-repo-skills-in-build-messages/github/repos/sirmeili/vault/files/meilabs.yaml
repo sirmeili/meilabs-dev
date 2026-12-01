@@ -1,0 +1,10 @@
+name: Vault
+question: Do build messages keep a private repo's skill folders to themselves?
+summary: A private Prototype with Repo skills that break the rules.
+verdict: open
+skills:
+  hushed-rootless: {}
+  hushed-leaky-came-from:
+    came-from: [{project: "https://github.com/sirmeili/vault/issues/1"}]
+  hushed-twin:
+    came-from: [{project: vault}]

@@ -1,0 +1,3 @@
+[
+  { "sha": "feedfacefeedface", "message": "Time the loop", "date": "2026-11-08T09:00:00Z", "paths": ["bench/loop.ts"] }
+]

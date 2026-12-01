@@ -1,0 +1,26 @@
+---
+// One bay's drawer content: index, title, summary, items with status (or an
+// empty state) and the "Open <Section> page →" button.
+import { statusTone, type DrawerSpec } from '../nav/drawer.ts';
+
+interface Props {
+  spec: DrawerSpec;
+}
+
+const { spec } = Astro.props;
+---
+<span class="drawer-index">{spec.index}</span>
+<h2 id="drawerTitle" class="drawer-title">{spec.title}</h2>
+<p class="drawer-summary">{spec.summary}</p>
+{spec.items.length > 0 && (
+  <ul class="drawer-list mono">
+    {spec.items.map((item) => (
+      <li>
+        <a href={item.href}>{item.title}</a>
+        {item.status && <span class:list={['tag', statusTone(item.status)]}>{item.status}</span>}
+      </li>
+    ))}
+  </ul>
+)}
+{spec.items.length === 0 && <p class="drawer-empty mono">Nothing here yet.</p>}
+<a class="drawer-go mono" href={spec.go.href}>{spec.go.label}</a>

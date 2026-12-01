@@ -1,0 +1,37 @@
+---
+// Whatever's next: every shown Suggestion, grouped into Next up, Done and
+// "Considered, not now" (Declined).
+import Base from '../../layouts/Base.astro';
+import SuggestionCard from '../../components/SuggestionCard.astro';
+import { sectionCrumbs } from '../../nav/breadcrumbs.ts';
+import { sectionByKey } from '../../sections/index.ts';
+import { getSuggestions } from '../../suggestions/collection.ts';
+import '../../styles/suggestions.css';
+
+const section = sectionByKey('suggestions');
+const { suggestions, tracks } = await getSuggestions();
+const groups = [
+  { id: 'next-up', heading: 'Next up', items: suggestions.filter((s) => s.state === 'next-up') },
+  { id: 'done', heading: 'Done', items: suggestions.filter((s) => s.state === 'done') },
+  { id: 'not-now', heading: 'Considered, not now', items: suggestions.filter((s) => s.state === 'declined') },
+];
+---
+<Base title={section.title} crumbs={sectionCrumbs(section)}>
+  <div class="container page">
+    <div class="page-kicker mono"><span class="rule" aria-hidden="true"></span><span>{section.bay.tag}</span></div>
+    <h1 class="page-title">{section.title}</h1>
+    <p class="page-lead">{section.summary}</p>
+
+    {groups.map((group) => (
+      <section class="block suggestion-group" id={group.id} aria-labelledby={`${group.id}-heading`}>
+        <div class="section-divider">
+          <h2 id={`${group.id}-heading`} class="section-label mono">{group.heading}</h2>
+          <div class="section-line" aria-hidden="true"></div>
+        </div>
+        {group.items.length === 0
+          ? <div class="card empty-state mono">Nothing here yet.</div>
+          : <ul class="suggestion-list">{group.items.map((s) => <SuggestionCard suggestion={s} tracks={tracks} />)}</ul>}
+      </section>
+    ))}
+  </div>
+</Base>

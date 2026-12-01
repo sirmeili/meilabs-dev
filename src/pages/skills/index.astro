@@ -1,0 +1,52 @@
+---
+// The Skills index: every Skill, where meiskills lives, and how to add it.
+import Base from '../../layouts/Base.astro';
+import { sectionCrumbs } from '../../nav/breadcrumbs.ts';
+import { sectionByKey } from '../../sections/index.ts';
+import { getSkills } from '../../skills/collection.ts';
+import { MEISKILLS_REPO, homeBadge, marketplaceAddCommand, skillHref } from '../../skills/model.ts';
+import '../../styles/ledger.css';
+import '../../styles/skills.css';
+
+const section = sectionByKey('skills');
+const skills = await getSkills();
+---
+<Base title={section.title} crumbs={sectionCrumbs(section)}>
+  <div class="container page">
+    <div class="page-kicker mono"><span class="rule" aria-hidden="true"></span><span>{section.bay.tag}</span></div>
+    <h1 class="page-title">{section.title}</h1>
+    <p class="page-lead">{section.summary}</p>
+
+    <section class="block card commands">
+      <p>
+        The Installable Skills live in
+        <a class="link" href={`https://github.com/${MEISKILLS_REPO}`}>{MEISKILLS_REPO}</a>,
+        a Claude Code plugin marketplace. Add it once, then install a Skill’s plugin from its page.
+      </p>
+      <div class="command marketplace-add mono">
+        <span class="k">Add the marketplace</span>
+        <code>{marketplaceAddCommand()}</code>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="skills-heading">
+      <div class="section-divider">
+        <h2 id="skills-heading" class="section-label mono">EVERY SKILL</h2>
+        <div class="section-line" aria-hidden="true"></div>
+      </div>
+      {skills.length === 0 ? (
+        <div class="card empty-state mono">Nothing here yet.</div>
+      ) : (
+        <ul class="skill-list">
+          {skills.map((s) => (
+            <li>
+              <a class="skill-name" href={skillHref(s.id)}>{s.data.name}</a>
+              <span class="skill-home mono">{homeBadge(s.data.home)}{s.data.home.kind === 'installable' && ` · ${s.data.home.plugin}`}</span>
+              {s.data.description && <p class="skill-desc">{s.data.description}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  </div>
+</Base>

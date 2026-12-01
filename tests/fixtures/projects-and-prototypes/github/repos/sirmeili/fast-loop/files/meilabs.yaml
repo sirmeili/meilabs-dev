@@ -1,0 +1,7 @@
+name: Fast loop
+question: Can a ten-second feedback loop replace the test suite while sketching?
+summary: A watcher that reruns one check on every save.
+verdict: confirmed
+answer: Yes, for sketching. The full suite still runs before merge.
+taught: Short loops change what I try.
+started: 2026-08-20
