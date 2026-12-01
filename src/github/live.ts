@@ -123,10 +123,14 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
 
     async listIssues(repo, opts = {}) {
       const label = opts.label ? `&labels=${encodeURIComponent(opts.label)}` : '';
-      const raw = await paged<ApiIssue>(repo, `${API}/repos/${repo}/issues?state=all&per_page=100${label}`, `listing issues in ${repo}`);
+      const state = opts.state ?? 'all';
+      const raw = await paged<ApiIssue>(repo, `${API}/repos/${repo}/issues?state=${state}&per_page=100${label}`, `listing issues in ${repo}`);
+      const labelName = (l: ApiIssue['labels'][number]) => (typeof l === 'string' ? l : l.name ?? '');
       const issues = await Promise.all(
         raw
           .filter((i) => !i.pull_request)
+          // GitHub can't filter on part of a label, so the prefix is applied here.
+          .filter((i) => !opts.labelPrefix || i.labels.some((l) => labelName(l).startsWith(opts.labelPrefix!)))
           .map(async (i): Promise<Issue> => {
             const comments = i.comments
               ? (await paged<ApiComment>(repo, `${API}/repos/${repo}/issues/${i.number}/comments?per_page=100`, `listing comments on ${repo}#${i.number}`))
@@ -138,7 +142,7 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
               body: i.body ?? '',
               state: i.state,
               stateReason: i.state_reason ?? null,
-              labels: i.labels.map((l) => (typeof l === 'string' ? l : l.name ?? '')).filter(Boolean),
+              labels: i.labels.map(labelName).filter(Boolean),
               author: i.user?.login ?? '',
               url: i.html_url,
               createdAt: i.created_at,

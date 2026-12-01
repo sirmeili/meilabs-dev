@@ -77,4 +77,15 @@ describe('fixture GitHub source', () => {
 
     expect(issues.map((i) => i.number)).toEqual([12]);
   });
+
+  it('lists only issues with a label that starts with a prefix', async () => {
+    const issues = await github.listIssues('sirmeili/widget', { labelPrefix: 'wayfinder:' });
+
+    expect(issues.map((i) => i.number)).toEqual([1, 2]);
+  });
+
+  it('lists only closed issues, or only open ones', async () => {
+    expect((await github.listIssues('sirmeili/widget', { state: 'closed' })).map((i) => i.number)).toEqual([1, 3, 4]);
+    expect((await github.listIssues('sirmeili/widget', { state: 'open' })).map((i) => i.number)).toEqual([2]);
+  });
 });

@@ -91,6 +91,8 @@ export function createFixtureGitHubSource(dir: string): GitHubSource {
       return issues
         .filter((i) => !i.isPullRequest)
         .filter((i) => !opts.label || (i.labels ?? []).includes(opts.label))
+        .filter((i) => !opts.labelPrefix || (i.labels ?? []).some((l) => l.startsWith(opts.labelPrefix!)))
+        .filter((i) => !opts.state || opts.state === 'all' || i.state === opts.state)
         .sort((a, b) => a.number - b.number)
         .map((i) => ({
           number: i.number,

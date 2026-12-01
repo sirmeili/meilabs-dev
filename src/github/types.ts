@@ -36,9 +36,18 @@ export interface Commit {
   url: string;
 }
 
+export interface ListIssuesOptions {
+  /** Only issues with this exact label. */
+  label?: string;
+  /** Only issues with at least one label that starts with this, e.g. "wayfinder:". */
+  labelPrefix?: string;
+  /** Only open or only closed issues; both by default. */
+  state?: 'open' | 'closed' | 'all';
+}
+
 export interface GitHubSource {
-  /** Issues in a repo (never pull requests), lowest number first, optionally only those with a label. Throws RepoUnreadableError for an unreadable repo. */
-  listIssues(repo: string, opts?: { label?: string }): Promise<Issue[]>;
+  /** Issues in a repo (never pull requests), lowest number first, filtered by `opts`. Throws RepoUnreadableError for an unreadable repo. */
+  listIssues(repo: string, opts?: ListIssuesOptions): Promise<Issue[]>;
   /** Throws RepoUnreadableError when the repo can't be read with the tokens we have. */
   getVisibility(repo: string): Promise<Visibility>;
   /** The file's text, or null when the repo has no such file. Throws RepoUnreadableError for an unreadable repo. */
