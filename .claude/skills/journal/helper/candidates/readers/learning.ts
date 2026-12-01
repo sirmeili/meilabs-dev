@@ -10,8 +10,11 @@
 //
 // Each comes with notes.track, and notes.area ("<track>/<slug>", as an `area:`
 // ref) when the record or Lesson names its Area, for /journal's `about:`
-// suggestions. A commit that only touches records and Lessons is left to this
-// reader: this repo's git reader doesn't return it as well.
+// suggestions. When this reader returns a Source for every record and Lesson
+// a commit touches, and the commit touches nothing else, this repo's git
+// reader leaves the commit to it. A commit that only edits a record or a
+// Lesson (no new record, no change of mind, no new Lesson) is returned by
+// this repo's git reader as a plain commit.
 import path from 'node:path';
 import { readFrontmatter } from '../../../../../../src/learning/files.ts';
 import { markdownTitle, parseRecordFilename, parseRecordStatus, parseTutorHtml } from '../../../../../../src/learning/model.ts';
@@ -76,6 +79,24 @@ function recordIds(repoDir: string, rev: string, track: string): string[] {
     .flatMap((file) => recordAt(file)?.id ?? []);
 }
 
+/** Whether a change is one this reader returns a Source for: a record or Lesson added, or a record newly superseded. */
+function isSource(repoDir: string, c: Change, text: string): boolean {
+  if (c.status === 'A') return true;
+  if (!recordAt(c.file)) return false;
+  return supersededNumber(text) !== undefined && supersededNumber(fileAt(repoDir, `${c.sha}^`, c.file)) === undefined;
+}
+
+/** "<sha>:<file>" for each record and Lesson on main that this reader returns a Source for. */
+export function learningSourceFiles(repoDir: string): Set<string> {
+  const main = mainBranch(repoDir);
+  if (!main) return new Set();
+  return new Set(
+    changes(repoDir, main)
+      .filter((c) => isSource(repoDir, c, fileAt(repoDir, c.sha, c.file) ?? ''))
+      .map((c) => `${c.sha}:${c.file}`),
+  );
+}
+
 const reader: SourceReader = {
   name: 'Learning records and Lessons',
 
@@ -102,13 +123,13 @@ const reader: SourceReader = {
 
     for (const c of changes(contentRoot, main)) {
       const text = fileAt(contentRoot, c.sha, c.file) ?? '';
+      if (!isSource(contentRoot, c, text)) continue;
       const rec = recordAt(c.file);
       if (!rec) {
-        if (c.status === 'A') candidates.push(lessonAdded(c, text));
+        candidates.push(lessonAdded(c, text));
         continue;
       }
       const supersededBy = supersededNumber(text);
-      if (c.status === 'M' && (supersededBy === undefined || supersededNumber(fileAt(contentRoot, `${c.sha}^`, c.file)) !== undefined)) continue;
       const { data, body } = record(text);
       const candidate: Candidate = {
         source: { record: rec.id },

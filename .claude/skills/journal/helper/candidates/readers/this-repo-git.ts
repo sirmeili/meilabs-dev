@@ -9,19 +9,23 @@
 //   and each branch is listed as skipped.
 //
 // A revert and the commit it reverts are both flagged `revert`. Commits that
-// only touch Entries, or only Learning records and Lessons, are left out.
+// only touch Entries are left out, and so are commits that only touch Learning
+// records and Lessons when the Learning reader returns a Source for each.
 import { git, gitOk, logCommits, mainBranch, type LoggedCommit } from '../git.ts';
 import { type Candidate, SITE_REPO_PRIVATE, type Skipped, type SourceReader } from '../types.ts';
 import { flagReverts } from '../reverts.ts';
-import { isLearningSourcePath } from './learning.ts';
+import { isLearningSourcePath, learningSourceFiles } from './learning.ts';
 
 /**
- * Commits left out: one that only touches Entries is /journal's own output, not
- * work to write up; one that only touches Learning records and Lessons is
- * returned by the Learning reader, as those records and Lessons.
+ * Whether a commit is left out: one that only touches Entries is /journal's
+ * own output, not work to write up; one that only touches Learning records and
+ * Lessons, each of which the Learning reader returns as a Source, is returned
+ * there as those records and Lessons. `learningSources` holds "<sha>:<file>"
+ * for each of those.
  */
-const leftOut = (paths: string[]) =>
-  paths.length > 0 && (paths.every((p) => p.startsWith('entries/')) || paths.every(isLearningSourcePath));
+const leftOut = ({ sha, paths }: LoggedCommit, learningSources: Set<string>) =>
+  paths.length > 0 &&
+  (paths.every((p) => p.startsWith('entries/')) || paths.every((p) => isLearningSourcePath(p) && learningSources.has(`${sha}:${p}`)));
 
 /** Branch names (local, and origin's without "origin/") other than main, HEAD and /journal's own. */
 function branches(repoDir: string): { name: string; ref: string }[] {
@@ -77,7 +81,11 @@ const reader: SourceReader = {
 
     flagReverts([...commits.values()].map(({ logged, candidate }) => ({ logged, signals: candidate.signals })));
 
-    const candidates = [...commits.values()].map((c) => c.candidate).filter((c) => !leftOut(c.paths)).reverse();
+    const learningSources = learningSourceFiles(contentRoot);
+    const candidates = [...commits.values()]
+      .filter(({ logged }) => !leftOut(logged, learningSources))
+      .map((c) => c.candidate)
+      .reverse();
     return { candidates, skipped };
   },
 };

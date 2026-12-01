@@ -105,12 +105,15 @@ describe('Learning records as Sources', () => {
     });
 
     const out = s.candidates('2026-11-20', '--since', '2026-11-01');
+    const records = out.filter((c) => 'record' in c.source);
 
-    expect(out.map((c) => [c.source, c.date, c.summary, c.signals])).toEqual([
+    expect(records.map((c) => [c.source, c.date, c.summary, c.signals])).toEqual([
       [{ record: 'agentic-engineering/0001-green-means-done' }, '2026-11-12', 'Green means done', ['superseded']],
       [{ record: 'agentic-engineering/0002-a-test-counts-once-it-failed' }, '2026-11-12', 'A test counts once it has failed', []],
     ]);
-    expect(out[0].notes).toEqual({
+    // The typo fix isn't a change of mind: it comes back as a plain commit, and the superseding commit doesn't.
+    expect(out.filter((c) => 'commit' in c.source).map((c) => [c.summary, c.signals])).toEqual([['Fix a typo in a record', []]]);
+    expect(records[0].notes).toEqual({
       track: 'agentic-engineering',
       area: 'agentic-engineering/testing-ai-written-code',
       supersededBy: 'agentic-engineering/0002-a-test-counts-once-it-failed',
@@ -167,6 +170,41 @@ sources:
         [{ record: 'agentic-engineering/0001-evals-are-tests' }, 'Evals are tests'],
       ]),
     );
+  });
+});
+
+describe('commits that only edit records and Lessons', () => {
+  it('returns a commit that edits a record or a Lesson without making a Source of it', async () => {
+    const s = await site();
+    await s.commit('2026-10-10', 'Record a belief and teach it', {
+      [`${RECORDS}/0001-green-means-done.md`]: record('Green means done'),
+      [`${LESSONS}/0001-red-then-green.html`]: lesson('Red, then green', 'testing-ai-written-code'),
+    });
+    const recordEdit = await s.commit('2026-11-05', 'Sharpen the reasons in a record', {
+      [`${RECORDS}/0001-green-means-done.md`]: record('Green means done', 'area: testing-ai-written-code\nstatus: active'),
+    });
+    const lessonEdit = await s.commit('2026-11-06', 'Rework the red-green lesson', {
+      [`${LESSONS}/0001-red-then-green.html`]: lesson('Red, then green, then refactor', 'testing-ai-written-code'),
+    });
+
+    expect(s.candidates('2026-11-20', '--since', '2026-11-01').map((c) => [c.source, c.summary])).toEqual([
+      [{ commit: `${SITE}@${recordEdit}` }, 'Sharpen the reasons in a record'],
+      [{ commit: `${SITE}@${lessonEdit}` }, 'Rework the red-green lesson'],
+    ]);
+  });
+
+  it('returns a commit that adds a record and edits another, as well as the new record', async () => {
+    const s = await site();
+    await s.commit('2026-10-10', 'Record a belief', { [`${RECORDS}/0001-green-means-done.md`]: record('Green means done') });
+    const sha = await s.commit('2026-11-05', 'Add a record and touch up an old one', {
+      [`${RECORDS}/0001-green-means-done.md`]: record('Green means done!'),
+      [`${RECORDS}/0002-evals-are-tests.md`]: record('Evals are tests'),
+    });
+
+    const found = s.candidates('2026-11-20', '--since', '2026-11-01').map((c) => c.source);
+
+    expect(found).toHaveLength(2);
+    expect(found).toEqual(expect.arrayContaining([{ commit: `${SITE}@${sha}` }, { record: 'agentic-engineering/0002-evals-are-tests' }]));
   });
 });
 
