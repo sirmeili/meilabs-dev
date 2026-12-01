@@ -1,5 +1,6 @@
 // Repo skills: Skills whose home is the one repo they serve, opted in under
-// `skills:` in that repo's meilabs.yaml (fixture case `repo-skills`).
+// `skills:` in that repo's meilabs.yaml (fixture case `repo-skills`). Its one Entry,
+// shaped like /journal's output once approved, cites `skill: journal`.
 import { describe, expect, it } from 'vitest';
 import { buildFixture, expectBuildWarning } from '../support/fixture-build.ts';
 
@@ -77,6 +78,19 @@ describe("This repo's own Repo skills", () => {
     expect(doc.querySelector('.skill-home-fact a')?.getAttribute('href')).toBe(
       'https://github.com/sirmeili/meilabs-dev/tree/HEAD/.claude/skills/journal',
     );
+  });
+
+  it('show their SKILL.md', async () => {
+    const doc = await page('/skills/journal/');
+
+    expect(text(doc.querySelector('details.skill-md'))).toContain('Write an Entry.');
+  });
+
+  it('list an Entry that cites them as a `skill:` Source, written the way /journal writes it', async () => {
+    const doc = await page('/skills/journal/');
+    const cited = [...doc.querySelectorAll('.cited-by .row a.ttl')].map((a) => a.getAttribute('href'));
+
+    expect(cited).toEqual(['/entries/journal-writes-its-first-entry/']);
   });
 
   it("don't make meilabs a Project", async () => {
