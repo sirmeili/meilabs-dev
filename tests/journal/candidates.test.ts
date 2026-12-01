@@ -81,6 +81,12 @@ async function site() {
       return git(root, ['rev-parse', 'HEAD']);
     },
 
+    /** Runs git in the site repo, dated at noon UTC on `date` for anything that commits. */
+    git(date: string, ...args: string[]) {
+      const at = `${date}T12:00:00Z`;
+      return git(root, args, { GIT_AUTHOR_DATE: at, GIT_COMMITTER_DATE: at });
+    },
+
     /** Writes entries/<name>.md (not committed) with this frontmatter. */
     async entry(name: string, frontmatter: string) {
       await writeFiles(root, { [`entries/${name}.md`]: `---\n${frontmatter.trim()}\n---\nBody.\n` });
@@ -182,6 +188,50 @@ sources:
     await s.commit('2026-11-11', 'Add drafts', { 'entries/2026-11-10-real-work.md': '---\ntitle: Real work\n---\n' });
 
     expect(commitsIn(s.candidates('2026-11-20', '--since', '2026-11-01'))).toEqual(['Real work']);
+  });
+});
+
+describe('signals that suggest a dead end', () => {
+  it('flags a revert, and the commit it reverts', async () => {
+    const s = await site();
+    const tried = await s.commit('2026-11-05', 'Add a flaky cache');
+    s.git('2026-11-06', 'revert', '--no-edit', tried);
+    await s.commit('2026-11-07', 'Ordinary work');
+
+    const out = s.candidates('2026-11-20', '--since', '2026-11-01');
+
+    expect(out.sources.map((c) => [c.summary, c.signals])).toEqual([
+      ['Add a flaky cache', ['revert']],
+      ['Revert "Add a flaky cache"', ['revert']],
+      ['Ordinary work', []],
+    ]);
+  });
+
+  it('flags the commits of a branch main moved on without, and leaves out a branch still in progress', async () => {
+    const s = await site();
+    await s.commit('2026-11-01', 'Base');
+    s.git('2026-11-01', 'switch', '-q', '-c', 'spike/risky');
+    await s.commit('2026-11-05', 'Try the risky idea');
+    s.git('2026-11-05', 'switch', '-q', 'main');
+    s.git('2026-11-06', 'switch', '-q', '-c', 'feature/merged');
+    await s.commit('2026-11-06', 'Merged work');
+    s.git('2026-11-07', 'switch', '-q', 'main');
+    s.git('2026-11-07', 'merge', '-q', '--no-ff', '-m', 'Merge feature/merged', 'feature/merged');
+    await s.commit('2026-11-08', 'Main moves on');
+    s.git('2026-11-08', 'switch', '-q', '-c', 'feature/half-done');
+    await s.commit('2026-11-09', 'Half done');
+    s.git('2026-11-09', 'switch', '-q', 'main');
+
+    const out = s.candidates('2026-11-20', '--since', '2026-11-01');
+
+    expect(out.sources.map((c) => [c.summary, c.signals])).toEqual([
+      ['Base', []],
+      ['Try the risky idea', ['abandoned-branch']],
+      ['Merged work', []],
+      ['Main moves on', []],
+    ]);
+    expect(out.sources[1].notes).toEqual({ branch: 'spike/risky' });
+    expect(out.skipped).toEqual([{ what: 'branch feature/half-done', reason: 'not merged into main yet' }]);
   });
 });
 
