@@ -188,7 +188,7 @@ export function discoverSkills({ contentRoot, github }: SkillsContext): Promise<
   if (!discovery) {
     discovery = (async () => {
       const errors: SkillDiscovery['errors'] = [];
-      const skills = await findInstallableSkills(github).catch((e: unknown) => {
+      const skills: Skill[] = await findInstallableSkills(github).catch((e: unknown) => {
         if (!(e instanceof MarketplaceUnreadableError)) throw e;
         errors.push({ rule: 'meiskills-unreadable', message: e.message });
         return [];
