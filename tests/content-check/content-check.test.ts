@@ -37,6 +37,7 @@ describe('the content check', () => {
   it('builds no pages', async () => {
     const check = await runContentCheck('a-skill-without-came-from');
 
+    expect(check.output).toMatch(/Content check passed/);
     expect(check.pagesWritten).toEqual([]);
   });
 });

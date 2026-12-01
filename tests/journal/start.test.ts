@@ -78,8 +78,10 @@ describe('starting a /journal run', () => {
   it('refuses a working tree with untracked files', async () => {
     const { clone } = await repo();
     await writeFile(path.join(clone, 'stray.md'), 'stray\n');
+    const run = start(clone);
 
-    expect(start(clone).status).not.toBe(0);
+    expect(run.status).not.toBe(0);
+    expect(run.stderr).toMatch(/not clean[\s\S]*stray\.md/);
   });
 
   it('refuses a branch that is behind main on origin', async () => {
