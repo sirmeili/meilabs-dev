@@ -55,6 +55,11 @@ collection's schema rejects is reported as `content-collection`. `/journal` runs
 before opening a PR. It reads the same settings as the build, so
 `MEILABS_CONTENT_ROOT` and the fixture settings work with it too.
 
+Like the build, it reads Entries, Courses and Learning from the working tree, but this
+repo's `meilabs.yaml` and `.claude/skills/` through GitHub, from the default branch. So
+a Skill or `meilabs.yaml` change on a branch (and an Entry citing that new Skill) only
+passes the check once it's merged to `main`.
+
 ## Test
 
 ```sh
