@@ -41,6 +41,20 @@ Other settings (see `src/config.ts`): `MEILABS_CONTENT_ROOT`, `MEILABS_GITHUB_SO
 The build fails loudly on broken content and private-repo leaks: errors are printed as
 `[meilabs] error <rule>: <message>` and stop the build; warnings are printed and don't.
 
+### Checking content without building
+
+```sh
+npm run check:content
+```
+
+The content check loads every content collection and runs the build rules, the same
+code the build runs, but renders no pages. It uses the live GitHub source with your
+`gh` login's token (or `GITHUB_TOKEN`, if set), and needs no other secrets. It prints
+each finding in the build's `[meilabs]` form and exits non-zero on any error; a file a
+collection's schema rejects is reported as `content-collection`. `/journal` runs it
+before opening a PR. It reads the same settings as the build, so
+`MEILABS_CONTENT_ROOT` and the fixture settings work with it too.
+
 ## Test
 
 ```sh
