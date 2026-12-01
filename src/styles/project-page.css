@@ -32,6 +32,14 @@
 .bench-stat { display: flex; flex-direction: column; }
 .bench-stat .stat-value { font-size: 1.5rem; color: var(--text-primary); }
 .bench-stat .stat-label { font-size: 11px; color: var(--text-muted); }
+.decision-records { margin-top: 20px; }
+.decision-records-title { margin: 0 0 8px; font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.decision-record-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.decision-record, .decision-record a { display: flex; gap: 10px; align-items: baseline; min-width: 0; }
+.decision-record .record-number { font-size: 11.5px; color: var(--accent); flex: none; }
+.decision-record .record-title { color: var(--text-primary); overflow-wrap: anywhere; }
+.decision-record a { text-decoration: none; }
+.decision-record a:hover .record-title { text-decoration: underline; }
 
 /* Rendered with it (#64) */
 .rendered-with-list { display: flex; flex-wrap: wrap; gap: 8px 18px; list-style: none; padding: 0; margin: 0; }
@@ -52,6 +60,20 @@
   .surface-note { grid-column: 1 / -1; }
   .surface-card:not(:has(.surface-shot)) .surface-note { grid-column: auto; }
 }
+
+/* Build log (#69) */
+.log-rows { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--border-hairline); }
+.log-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border-hairline); }
+.log-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
+.log-code { font-size: 12px; color: var(--accent); }
+.log-name { color: var(--text-primary); overflow-wrap: anywhere; }
+.log-state { flex: none; font-size: 11px; color: var(--text-muted); }
+.log-row.built .log-state { color: var(--ok); }
+.log-row.in-progress .log-state { color: var(--warn); }
+.log-more { margin-top: 10px; }
+.log-more summary { cursor: pointer; font-size: 12px; color: var(--text-secondary); padding: 4px 0; }
+.log-more summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.log-more .log-rows { margin-top: 6px; }
 
 /* Status badge (#67) */
 .hero-badge { display: inline-block; font-size: 11px; letter-spacing: 0.04em; padding: 3px 9px; margin: 0 0 10px; border: 1px solid var(--accent); color: var(--accent); background: var(--bg-card); }

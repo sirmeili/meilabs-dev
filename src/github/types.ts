@@ -54,6 +54,16 @@ export interface Release {
   url: string;
 }
 
+/** An issue listed under another, as GitHub's sub-issues. */
+export interface SubIssue {
+  number: number;
+  title: string;
+  state: 'open' | 'closed';
+  url: string;
+  /** Its own sub-issues: how many there are, and how many are closed. */
+  subIssues: { total: number; completed: number };
+}
+
 /** A commit with the files it added, changed or removed, relative to the repo root, sorted. */
 export interface TouchedCommit extends Commit {
   paths: string[];
@@ -90,6 +100,8 @@ export interface GitHubSource {
   readFile(repo: string, path: string, opts?: { ref?: string }): Promise<string | null>;
   /** Names of the folders directly inside a folder, sorted; [] when the repo has no such folder. Throws RepoUnreadableError for an unreadable repo. */
   listFolders(repo: string, path: string): Promise<string[]>;
+  /** Names of the files directly inside a folder (not its folders), sorted; [] when the repo has no such folder. Throws RepoUnreadableError for an unreadable repo. */
+  listFiles(repo: string, path: string): Promise<string[]>;
   /** Recent commits touching a path (a file or a folder; "" for the whole repo), newest first. Throws RepoUnreadableError for an unreadable repo. */
   listCommits(repo: string, path: string, opts?: { limit?: number }): Promise<Commit[]>;
   /**
@@ -103,6 +115,12 @@ export interface GitHubSource {
   listLanguages(repo: string): Promise<string[]>;
   /** When the default branch's first commit was made; null while the repo has no commits. Throws RepoUnreadableError for an unreadable repo. */
   firstCommitDate(repo: string): Promise<string | null>;
+  /**
+   * An issue's sub-issues, in the order the issue lists them. Throws
+   * RepoUnreadableError for an unreadable repo, and an Error naming the issue
+   * when a readable repo has no such issue.
+   */
+  listSubIssues(repo: string, number: number): Promise<SubIssue[]>;
 }
 
 /** The repo doesn't exist, or the tokens we have can't read it. */

@@ -1,5 +1,6 @@
 // Facts a Project page works out from the Project's repo (#67): its
-// languages, its latest release and how many it has, and when it started.
+// languages, its latest release and how many it has, when it started, and
+// its Build log (#69, ./build-log.ts).
 // Written values (the meilabs file, or the Stub over it) win over derived
 // ones, field by field.
 //
@@ -9,6 +10,7 @@
 import { readBuildConfig } from '../config.ts';
 import { createGitHubSource } from '../github/index.ts';
 import type { GitHubSource } from '../github/types.ts';
+import { milestoneInProgress, projectBuildLog, type BuildLog } from './build-log.ts';
 import type { Project } from './model.ts';
 
 export interface ProjectRelease {
@@ -26,16 +28,19 @@ export interface ProjectFacts {
   release?: ProjectRelease;
   /** The written `started`, else the day of the repo's first commit. */
   started?: Date;
+  /** Absent when there's nothing to log. */
+  buildLog?: BuildLog;
 }
 
 export async function projectFacts(project: Project): Promise<ProjectFacts> {
   const github = createGitHubSource(readBuildConfig().github);
-  const [languages, release, started] = await Promise.all([
+  const [languages, release, started, buildLog] = await Promise.all([
     project.languages ?? github.listLanguages(project.repo),
     project.release ? { tag: project.release } : latestRelease(project, github),
     project.started ?? github.firstCommitDate(project.repo).then((d) => (d ? new Date(d) : undefined)),
+    projectBuildLog(project, github),
   ]);
-  return { languages, release, started };
+  return { languages, release, started, buildLog };
 }
 
 async function latestRelease(project: Project, github: GitHubSource): Promise<ProjectRelease | undefined> {
@@ -47,10 +52,12 @@ async function latestRelease(project: Project, github: GitHubSource): Promise<Pr
 
 /**
  * The hero's status badge: the latest release ("v0.3.0 released"), else the
- * Project's status ("Active"). The Build log (#69) puts the Milestone in
- * progress between the two.
+ * Build log's first Milestone in progress ("M10 in progress"), else the
+ * Project's status ("Active").
  */
 export function heroBadge(project: Project, facts: ProjectFacts): string {
   if (facts.release) return `${facts.release.tag} released`;
+  const milestone = milestoneInProgress(facts.buildLog);
+  if (milestone) return `${milestone.code} in progress`;
   return project.status[0].toUpperCase() + project.status.slice(1);
 }

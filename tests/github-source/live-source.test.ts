@@ -94,3 +94,106 @@ describe('live GitHub source: first commit', () => {
     await expect(github.firstCommitDate('sirmeili/no-such-repo')).rejects.toBeInstanceOf(RepoUnreadableError);
   });
 });
+
+describe('live GitHub source: files in a folder', () => {
+  it('lists the names of the files in a folder, sorted', async () => {
+    replayGitHub({ '/repos/npryce/adr-tools/contents/doc/adr': recorded('adr-tools-contents-doc-adr') });
+
+    expect(await github.listFiles('npryce/adr-tools', 'doc/adr')).toEqual([
+      '0001-record-architecture-decisions.md',
+      '0002-implement-as-shell-scripts.md',
+      '0003-single-command-with-subcommands.md',
+      '0004-markdown-format.md',
+      '0005-help-comments.md',
+      '0006-packaging-and-distribution-in-other-version-control-repositories.md',
+      '0007-invoke-adr-config-executable-to-get-configuration.md',
+      '0008-use-iso-8601-format-for-dates.md',
+      '0009-help-scripts.md',
+    ]);
+  });
+
+  it('leaves out the folders inside it', async () => {
+    replayGitHub({
+      '/repos/sirmeili/mixed/contents/docs': answer(200, [
+        { name: 'adr', path: 'docs/adr', type: 'dir' },
+        { name: 'README.md', path: 'docs/README.md', type: 'file' },
+      ]),
+    });
+
+    expect(await github.listFiles('sirmeili/mixed', 'docs')).toEqual(['README.md']);
+  });
+
+  it('lists none when the repo has no such folder', async () => {
+    replayGitHub({
+      '/repos/npryce/adr-tools/contents/docs/adr': recorded('not-found'),
+      '/repos/npryce/adr-tools': answer(200, { full_name: 'npryce/adr-tools', private: false }),
+    });
+
+    expect(await github.listFiles('npryce/adr-tools', 'docs/adr')).toEqual([]);
+  });
+
+  it('throws RepoUnreadableError for a repo it can’t read', async () => {
+    replayGitHub({
+      '/repos/sirmeili/no-such-repo/contents/docs/adr': recorded('not-found'),
+      '/repos/sirmeili/no-such-repo': recorded('not-found'),
+    });
+
+    await expect(github.listFiles('sirmeili/no-such-repo', 'docs/adr')).rejects.toBeInstanceOf(RepoUnreadableError);
+  });
+});
+
+describe('live GitHub source: sub-issues', () => {
+  it('lists an issue’s sub-issues in order, with title, state and how far along their own sub-issues are', async () => {
+    replayGitHub({ '/repos/sirmeili/meilabs-dev/issues/62/sub_issues?per_page=100': recorded('meilabs-dev-62-sub-issues') });
+
+    const subIssues = await github.listSubIssues('sirmeili/meilabs-dev', 62);
+
+    expect(subIssues.map((i) => i.number)).toEqual([63, 64, 65, 66, 67, 68, 69]);
+    expect(subIssues.at(-1)).toEqual({
+      number: 69,
+      title: 'Project page: Build log',
+      state: 'open',
+      url: 'https://github.com/sirmeili/meilabs-dev/issues/69',
+      subIssues: { total: 0, completed: 0 },
+    });
+  });
+
+  it('reads how many of a sub-issue’s own sub-issues are closed', async () => {
+    replayGitHub({
+      '/repos/sirmeili/rollcall/issues/1/sub_issues?per_page=100': answer(200, [
+        {
+          number: 8,
+          title: 'Dark mode',
+          state: 'open',
+          html_url: 'https://github.com/sirmeili/rollcall/issues/8',
+          sub_issues_summary: { total: 2, completed: 1, percent_completed: 50 },
+        },
+      ]),
+    });
+
+    expect(await github.listSubIssues('sirmeili/rollcall', 1)).toEqual([
+      { number: 8, title: 'Dark mode', state: 'open', url: 'https://github.com/sirmeili/rollcall/issues/8', subIssues: { total: 2, completed: 1 } },
+    ]);
+  });
+
+  it('throws RepoUnreadableError for a repo it can’t read', async () => {
+    replayGitHub({
+      '/repos/sirmeili/no-such-repo/issues/1/sub_issues?per_page=100': recorded('not-found'),
+      '/repos/sirmeili/no-such-repo': recorded('not-found'),
+    });
+
+    await expect(github.listSubIssues('sirmeili/no-such-repo', 1)).rejects.toBeInstanceOf(RepoUnreadableError);
+  });
+
+  it('fails, naming the issue, when a readable repo has no such issue', async () => {
+    replayGitHub({
+      '/repos/sirmeili/rollcall/issues/99/sub_issues?per_page=100': recorded('not-found'),
+      '/repos/sirmeili/rollcall': answer(200, { private: false }),
+    });
+
+    const read = github.listSubIssues('sirmeili/rollcall', 99);
+
+    await expect(read).rejects.not.toBeInstanceOf(RepoUnreadableError);
+    await expect(read).rejects.toThrow('sirmeili/rollcall#99');
+  });
+});

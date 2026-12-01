@@ -1,0 +1,8 @@
+name: Scribbled
+summary: A Project whose Decision records are written in its meilabs file.
+status: active
+decisions:
+  - number: 1
+    title: Paper first
+  - number: 2
+    title: Scan weekly

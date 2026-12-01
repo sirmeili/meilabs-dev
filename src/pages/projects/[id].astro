@@ -10,6 +10,7 @@
 import Base from '../../layouts/Base.astro';
 import FailureBanner from '../../components/FailureBanner.astro';
 import BenchNotes from '../../components/project-page/BenchNotes.astro';
+import BuildLog from '../../components/project-page/BuildLog.astro';
 import Details from '../../components/project-page/Details.astro';
 import Entries from '../../components/project-page/Entries.astro';
 import Hero from '../../components/project-page/Hero.astro';
@@ -62,7 +63,7 @@ const facts = page ? await projectFacts(project) : undefined;
         <SpecSheet page={page} facts={facts!} />
         <HowItWorks page={page} />
         <Surfaces project={project} page={page} />
-        {/* #69: the Build log */}
+        <BuildLog log={facts!.buildLog} />
         <BenchNotes project={project} page={page} />
         <RenderedWith page={page} catalog={catalog} />
         <Entries entries={entries} />

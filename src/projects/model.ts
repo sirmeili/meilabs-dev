@@ -6,7 +6,7 @@
 // merges the stub over it (stub fields win), then checks the result against
 // the schemas below.
 import { z } from 'astro/zod';
-import { pageBlock, type ProjectPage } from './page.ts';
+import { PART_STATES, pageBlock, type PartState, type ProjectPage } from './page.ts';
 
 export const PROJECT_STATUSES = ['idea', 'active', 'paused', 'shipped', 'abandoned'] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
@@ -28,6 +28,15 @@ const url = z.url({ protocol: /^https?$/ });
 const links = z.strictObject({ repo: url.optional(), live: url.optional() }).default({});
 
 /** Why a failed item stopped, and what it taught me, for its stamp, box and banner. */
+/** A Milestone's code: M, digits, an optional letter, as Roadmap titles start ("M10", "M4b"). */
+export const MILESTONE_CODE = /^M\d+[A-Za-z]?$/;
+const milestoneCode = z.string().regex(MILESTONE_CODE, 'a Milestone code is M, digits and an optional letter, like M10 or M4b');
+
+/** A written Build log row: a Milestone (code, with or without a name) or another item (name only). */
+const logRow = z
+  .strictObject({ code: milestoneCode.optional(), name: text.optional(), status: z.enum(PART_STATES) })
+  .refine((r) => r.code || r.name, 'a Build log row needs a code, a name or both');
+
 const failure = {
   why: text.optional(),
   taught: text.optional(),
@@ -50,9 +59,19 @@ export const projectFields = z.object({
   ...failure,
   /** Bench notes' numbers, as value and label pairs: written in the meilabs file, or the Stub, never guessed. */
   stats: z.array(z.strictObject({ value: z.union([text, z.number()]).transform(String), label: text })).default([]),
+  /**
+   * Decision records, written in the meilabs file by a repo without an ADR
+   * folder. Written wins: when given, the folder isn't read (./decisions.ts).
+   */
+  decisions: z.array(z.strictObject({ number: z.number().int().positive(), title: text })).optional(),
   /** Overrides of what the build works out from the repo (./facts.ts): its languages and latest release's tag. */
   languages: z.array(text).optional(),
   release: text.optional(),
+  /** The Build log (./build-log.ts): the Roadmap issue's number, Milestone names by code, Milestones from before the Roadmap, or a written log that replaces all of it. */
+  roadmap: z.number().int().positive().optional(),
+  milestones: z.record(milestoneCode, text).default({}),
+  history: z.array(z.strictObject({ code: milestoneCode, name: text, status: z.enum(PART_STATES) })).default([]),
+  'build-log': z.array(logRow).optional(),
   /** How the Project page is presented (./page.ts). Written in the Stub. */
   page: pageBlock.optional(),
 });
@@ -69,10 +88,25 @@ export const prototypeFields = z.object({
   ...failure,
 });
 
+/** A written Build log row, as `history:` and `build-log:` give it. */
+export interface WrittenLogRow {
+  code?: string;
+  name?: string;
+  status: PartState;
+}
+
 /** One of Bench notes' numbers: "142", "issues closed". */
 export interface Stat {
   value: string;
   label: string;
+}
+
+/** A hard-to-reverse choice written down with its reason: "0003", "No deletes, only reversals". */
+export interface DecisionRecord {
+  number: number;
+  title: string;
+  /** Its file in the repo ("docs/adr/0003-no-deletes.md"), when it's read from the ADR folder. */
+  path?: string;
 }
 
 interface ItemBase {
@@ -98,10 +132,24 @@ export interface Project extends ItemBase {
   taught?: string;
   /** Bench notes' stats, as written. */
   stats: Stat[];
+  /**
+   * Its Decision records: the meilabs file's `decisions:`, else read from the
+   * repo's ADR folder when the Project has a page (./decisions.ts). [] when
+   * there are none.
+   */
+  decisions: DecisionRecord[];
   /** Written languages, over the ones GitHub reports. */
   languages?: string[];
   /** A written latest release tag, over the repo's. */
   release?: string;
+  /** The Roadmap issue's number in the repo. */
+  roadmap?: number;
+  /** Milestone names, by code. */
+  milestones: Record<string, string>;
+  /** Milestones from before the Roadmap, first in the Build log. */
+  history: WrittenLogRow[];
+  /** A written Build log, in place of the one worked out from the Roadmap and history. */
+  buildLog?: WrittenLogRow[];
   /** The Stub's `page:` block. Without it, the Project page is the plain one. */
   page?: ProjectPage;
 }
@@ -164,8 +212,13 @@ export function toProject(id: string, repo: string, isPrivate: boolean, f: z.inf
     why: f.why,
     taught: f.taught,
     stats: f.stats,
+    decisions: f.decisions ?? [],
     languages: f.languages,
     release: f.release,
+    roadmap: f.roadmap,
+    milestones: f.milestones,
+    history: f.history,
+    buildLog: f['build-log'],
     page: f.page,
   };
 }
