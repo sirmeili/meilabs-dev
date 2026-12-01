@@ -1,7 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fixtureOutDir } from '../../scripts/build-fixture.ts';
 import { buildFixture, expectBuildError } from '../support/fixture-build.ts';
 
 const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
@@ -69,14 +68,14 @@ describe('reference pages and RESOURCES.md on a Track page', () => {
 
 describe('a Track’s tutor folders', () => {
   const source = (file: string) => path.join('tests/fixtures/site/content/learning/agentic-engineering', file);
-  const published = (file: string) => path.join(fixtureOutDir('site'), TRACK, file);
 
   it.each(['lessons/0001-red-then-green.html', 'lessons/0003-small-tickets.html', 'reference/test-smells.html', 'assets/lesson.css'])(
     'publish %s as it is, at the same path under the Track',
     async (file) => {
-      expect((await buildFixture('site')).passed).toBe(true);
+      const build = await buildFixture('site');
+      expect(build.passed).toBe(true);
 
-      expect(await readFile(published(file), 'utf8')).toBe(await readFile(source(file), 'utf8'));
+      expect(await readFile(path.join(build.outDir, TRACK, file), 'utf8')).toBe(await readFile(source(file), 'utf8'));
     },
   );
 });

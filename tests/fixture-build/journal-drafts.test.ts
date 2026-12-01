@@ -11,7 +11,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fixtureOutDir } from '../../scripts/build-fixture.ts';
 import { buildFixture } from '../support/fixture-build.ts';
 
 const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
@@ -24,7 +23,7 @@ describe('a /journal draft', () => {
     const build = await buildFixture('a-journal-draft');
     expect(build.passed, build.output).toBe(true);
 
-    const outDir = fixtureOutDir('a-journal-draft');
+    const outDir = build.outDir;
     const htmlFiles = (await readdir(outDir, { recursive: true })).filter((f) => f.endsWith('.html'));
     expect(htmlFiles).toEqual(
       expect.arrayContaining([
