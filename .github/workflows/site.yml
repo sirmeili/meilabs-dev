@@ -52,8 +52,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # One deploy at a time. Runs that arrive while one is deploying wait their
-    # turn (`queue: max` keeps every waiting run, not just the newest); none is
-    # cancelled mid-deploy.
+    # turn (`queue: max` keeps up to 100 waiting runs, not just the newest);
+    # none is cancelled mid-deploy. `queue` is documented under `concurrency`
+    # in GitHub's workflow syntax reference, and can't be combined with
+    # `cancel-in-progress: true`.
     concurrency:
       group: deploy-meilabs
       cancel-in-progress: false
