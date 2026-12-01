@@ -2,7 +2,7 @@
 
 Creates or updates one Course in `courses/<slug>.md`: `/journal course` creates one, `/journal course <slug>` updates that one. Ask one question at a time.
 
-A Course has no draft state: merging the PR approves it. Unlike an Entry, its verdict stays editable after merge.
+A Course has no draft state: merging the batch's PR approves it. Unlike an Entry, its verdict stays editable after merge.
 
 ## The file
 
@@ -24,7 +24,7 @@ taught: <what it taught>   # abandoned only
 
 - Leave out `started`, `finished`, `why` and `taught` when they don't apply.
 - `tracks:` holds slugs of folders in `learning/`; `[]` when none fits.
-- The verdict is the Owner's own words, under the same limits as an Entry's body ("The Owner's own words" in `SKILL.md`): fix typos and punctuation, join answers into paragraphs, and put every other change in the PR body as a suggested edit.
+- The verdict is the Owner's own words, under the same limits as an Entry's body ("The Owner's own words" in `SKILL.md`): fix typos and punctuation, join answers into paragraphs, and put every other change in the run's body part as a suggested edit.
 - `why:` and `taught:` drive the failure banner on an abandoned Course. Quote them as in an Entry.
 
 ## Create (`course`)
@@ -48,12 +48,12 @@ taught: <what it taught>   # abandoned only
 
 Ask whether they want an Entry about it: a `milestone` for `finished`, a `dead-end` for `abandoned`.
 
-- **No:** write no Entry. The Course change still goes in the PR.
+- **No:** write no Entry. The Course change is still committed on the batch.
 - **Yes:** follow `note.md` from step 1 ("What happened"), with `kind` the one offered and `sources:` holding `- course: <slug>`. Its `date` is the day the Course ended (`finished:`). Propose `about: [{course: <slug>}]` too.
 
-## The PR
+## The body part
 
-With a Course change and no Entry, still commit and open the PR (`SKILL.md`, step 5): the Course file is what it's for. Run `npm run check:content` first, as for drafts.
+With a Course change and no Entry, still commit the run on the batch (`SKILL.md`, step 5): the Course file is what it's for. Run `npm run check:content` first, as for drafts.
 
 Before any draft sections, add:
 
