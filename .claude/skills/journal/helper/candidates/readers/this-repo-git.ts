@@ -8,12 +8,19 @@
 // - other unmerged branches are still in progress: their commits are left out
 //   and each branch is listed as skipped.
 //
-// A revert and the commit it reverts are both flagged `revert`.
+// A revert and the commit it reverts are both flagged `revert`. Commits that
+// only touch Entries, or only Learning records and Lessons, are left out.
 import { git, gitOk, logCommits, type LoggedCommit } from '../git.ts';
 import type { Candidate, Skipped, SourceReader } from '../types.ts';
+import { isLearningSourcePath } from './learning.ts';
 
-/** /journal's own output: a commit that only touches Entries isn't work to write up. */
-const onlyEntries = (paths: string[]) => paths.length > 0 && paths.every((p) => p.startsWith('entries/'));
+/**
+ * Commits left out: one that only touches Entries is /journal's own output, not
+ * work to write up; one that only touches Learning records and Lessons is
+ * returned by the Learning reader, as those records and Lessons.
+ */
+const leftOut = (paths: string[]) =>
+  paths.length > 0 && (paths.every((p) => p.startsWith('entries/')) || paths.every(isLearningSourcePath));
 
 /** The sha a revert commit names in its message ("This reverts commit <sha>."), if it is one. */
 const revertedSha = (c: LoggedCommit) => /This reverts commit ([0-9a-f]{7,40})/.exec(c.body)?.[1];
@@ -81,7 +88,7 @@ const reader: SourceReader = {
       if (target && !target.candidate.signals.includes('revert')) target.candidate.signals.push('revert');
     }
 
-    const candidates = [...commits.values()].map((c) => c.candidate).filter((c) => !onlyEntries(c.paths)).reverse();
+    const candidates = [...commits.values()].map((c) => c.candidate).filter((c) => !leftOut(c.paths)).reverse();
     return { candidates, skipped };
   },
 };
