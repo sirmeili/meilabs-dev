@@ -135,6 +135,7 @@ Propose each of these and wait for the Owner's yes or their own version:
 - **Title**: from the Owner's own phrasing, short.
 - **`kind`**, with a one-line reason: `milestone` (something shipped or reached), `dead-end` (an approach stopped), `decision` (a choice made between options), `note` (anything else). Going quiet isn't a dead end.
 - **`about:`** refs suggested from what they said and its Sources; "none" is a valid answer.
+- **A `skill:` Source** when the work used or built a Skill (one of meiskills' or a Repo skill, `/journal` included), so the Entry shows on that Skill's page. The id is the Skill's folder name, as in its `/skills/<id>/` page; the content check fails on one the site doesn't have.
 - **A `url` Source's medium**: say what the host suggests (a video host gives `video`, a podcast host `podcast`, anything else a plain link; the host lists are in `src/entries/model.ts`) and ask if it's really a video, podcast, article, book or talk. Write `medium:` only when their answer differs from the host's guess.
 
 ### Corrections
