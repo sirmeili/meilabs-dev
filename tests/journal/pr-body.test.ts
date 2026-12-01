@@ -2,7 +2,7 @@
 // opens one PR for a batch of runs, each run one commit whose message carries
 // its part of the PR body between <!-- journal:pr-body --> markers. The helper
 // rebuilds the body from the batch's commits, oldest run first, under a list
-// of the batch's Entries with whether each stays a draft or publishes on merge.
+// of the batch's Entries with whether each is shown on the site when merged or stays hidden.
 import { spawnSync } from 'node:child_process';
 import { mkdtemp } from 'node:fs/promises';
 import os from 'node:os';
@@ -72,8 +72,8 @@ it('builds the body from every run in the batch, oldest first, listing each Entr
     [
       '## Entries in this batch',
       '',
-      '- `entries/2026-11-28-first.md`: publishes on merge (`draft: false`)',
-      '- `entries/2026-11-28-second.md`: stays a draft',
+      '- `entries/2026-11-28-first.md`: shown on the site when merged (`draft: false`)',
+      '- `entries/2026-11-28-second.md`: hidden (stays a draft)',
       '',
       '## First (`entries/2026-11-28-first.md`)',
       '',

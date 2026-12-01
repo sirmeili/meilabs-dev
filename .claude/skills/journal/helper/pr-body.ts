@@ -11,7 +11,7 @@
 //   <!-- /journal:pr-body -->
 //
 // The body is "## Entries in this batch" (each Entry the batch adds or
-// changes, and whether it stays a draft or publishes on merge, as it is now),
+// changes, and whether it's shown on the site when merged or stays hidden, as it is now),
 // then every run's part, oldest first. Commits with no part (a publish in
 // `/journal pr`, a fix) add nothing. Main is origin's main when there's an
 // origin, the local main otherwise.
@@ -40,12 +40,12 @@ function parts(message: string): string[] {
   return found;
 }
 
-/** "stays a draft" or "publishes on merge", from the Entry's frontmatter at HEAD. */
+/** "hidden (stays a draft)" or "shown on the site when merged", from the Entry's frontmatter at HEAD. */
 function state(file: string): string {
   const text = git('show', `HEAD:${file}`);
   const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? '';
   const data = parseYaml(front) as { draft?: unknown } | null;
-  return data?.draft === true ? 'stays a draft' : 'publishes on merge (`draft: false`)';
+  return data?.draft === true ? 'hidden (stays a draft)' : 'shown on the site when merged (`draft: false`)';
 }
 
 const entries = git('diff', '--name-only', '--diff-filter=d', `${main}...HEAD`, '--', 'entries/')

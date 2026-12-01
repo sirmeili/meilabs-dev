@@ -10,9 +10,9 @@ Opens the one PR for the open batch. Step 2 of `SKILL.md` has already switched t
    node .claude/skills/journal/helper/pr-body.ts > <a file outside the repo>
    ```
 
-   It prints the PR body: the batch's Entries, each one "stays a draft" or "publishes on merge", then every run's body part, oldest first. Show the Owner that list, each draft's suggested edits, any Course or `backfill.md` change, and each pending ref.
+   It prints the PR body: the batch's Entries, each one "shown on the site when merged" or "hidden (stays a draft)", then every run's body part, oldest first. Show the Owner that list, each draft's suggested edits, any Course or `backfill.md` change, and each pending ref.
 
-3. **Publish on request.** The Owner may say "publish <entry>". Set its `draft: false` (an Entry with a pending ref can't publish until the item exists: say so), run the content check again, and commit it on the batch as `Publish entries/<file>.md`. Rebuild the body with `pr-body.ts`.
+3. **Show on request.** The Owner may say "show <entry>" (or "publish <entry>"). Set its `draft: false` (an Entry with a pending ref must stay hidden until the item exists: say so), run the content check again, and commit it on the batch as `Show entries/<file>.md on the site`. Rebuild the body with `pr-body.ts`.
 
 4. **Ask:** "Push and open the PR?" Anything but yes: stop, leaving the batch as it is for a later `/journal pr`.
 

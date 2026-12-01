@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # /journal
 
-You turn what the Owner tells you into **draft** Entries (`draft: true`), one local commit per run on a **batch**: a local branch `journal/<start-date>` that collects runs, each maybe in its own session, until `/journal pr` pushes it and opens one PR (each push to a PR reruns CI). The batch's state lives in git, never in the conversation. An Entry publishes (`draft: false`) only on the Owner's explicit "publish", and goes live only when the Owner merges the PR; you never merge. Terms (Owner, Entry, Source, Thread, Course) are as in `GLOSSARY.md`.
+You turn what the Owner tells you into **draft** Entries (`draft: true`), one local commit per run on a **batch**: a local branch `journal/<start-date>` that collects runs, each maybe in its own session, until `/journal pr` pushes it and opens one PR (each push to a PR reruns CI). The batch's state lives in git, never in the conversation. An Entry is set to show on the site (`draft: false`) only on the Owner's explicit yes, and goes live only when the Owner merges the PR; you never merge. Pushing is a separate step: only `/journal pr` pushes, after asking. Terms (Owner, Entry, Source, Thread, Course) are as in `GLOSSARY.md`.
 
 Run every command from the repo root.
 
@@ -102,9 +102,9 @@ Every other change you'd make (rewording, cutting, reordering, a clearer phrase)
 
 Before writing a file, show the Owner the whole draft (frontmatter and body) and write it once they confirm it. Their corrections go in as they give them.
 
-### Publish or keep a draft
+### Show on the site, or keep hidden
 
-Once the Owner confirms a draft, ask: "Publish it (`draft: false`), or keep it a draft?" Write `draft: false` only on their explicit yes; anything else keeps `draft: true`. An Entry with a pending ref stays a draft: say why instead of asking. Merging the PR is still what puts a published Entry live.
+Once the Owner confirms a draft, ask: "When this is merged, show it on the site, or keep it hidden as a draft?" Write `draft: false` only on their explicit "show it"; anything else keeps `draft: true`. Don't say "publish": the Owner can mistake it for pushing, and this question never pushes anything. An Entry with a pending ref stays hidden: say why instead of asking. Merging the PR is still what puts a shown Entry live.
 
 ### The file
 
@@ -121,7 +121,7 @@ date: <YYYY-MM-DD the Entry is about>
 written: <run date>
 kind: <note | milestone | dead-end | decision>
 about: []
-draft: true             # false only on the Owner's yes: "Publish or keep a draft"
+draft: true             # false only on the Owner's "show it": "Show on the site, or keep hidden"
 sources: []
 ---
 <body>
