@@ -303,6 +303,35 @@ describe('Course status changes', () => {
       },
     ]);
   });
+
+  it('counts a change covered only by an Entry citing the Course dated on or after it', async () => {
+    const s = await site();
+    await s.commit('2026-11-01', 'Add the evals course', { 'courses/evals.md': course('planned') });
+    await s.commit('2026-11-03', 'Start the evals course', { 'courses/evals.md': course('in-progress') });
+    await s.commit('2026-11-10', 'Finish the evals course', { 'courses/evals.md': course('finished') });
+    await s.entry('2026-11-03-started', `
+title: Started the evals course
+date: 2026-11-03
+kind: note
+about: []
+sources:
+  - course: evals
+`);
+
+    expect(coursesIn(s.candidates('2026-11-20', '--since', '2026-11-01')).map((c) => c.notes)).toEqual([
+      { from: 'in-progress', to: 'finished' },
+    ]);
+
+    await s.entry('2026-11-10-finished', `
+title: Finished the evals course
+date: 2026-11-10
+kind: milestone
+about: []
+sources:
+  - course: evals
+`);
+    expect(coursesIn(s.candidates('2026-11-20', '--since', '2026-11-01'))).toEqual([]);
+  });
 });
 
 describe('what it never reads', () => {
