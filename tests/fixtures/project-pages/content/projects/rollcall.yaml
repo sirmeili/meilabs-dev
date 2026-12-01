@@ -15,6 +15,15 @@ page:
       url: https://rollcall.meilabs.dev
     - label: 3D mockup
       url: https://meilabs.dev/mockups/rollcall/
+  sketch:
+    image: sketch.svg
+    screenshots:
+      - image: kiosk.png
+        alt: The kiosk's check-in screen
+        box: { x: 40, y: 52, w: 560, h: 364 }
+      - image: kiosk.png
+        alt: The scanner's status screen
+        box: { x: 640, y: 104, w: 320, h: 312 }
   surfaces:
     - name: Check-in kiosk
       kind: Web app

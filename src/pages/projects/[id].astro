@@ -18,6 +18,7 @@ import HowItWorks from '../../components/project-page/HowItWorks.astro';
 import PageSource from '../../components/project-page/PageSource.astro';
 import RenderedWith from '../../components/project-page/RenderedWith.astro';
 import RecentCommits from '../../components/project-page/RecentCommits.astro';
+import Sketch from '../../components/project-page/Sketch.astro';
 import SpecSheet from '../../components/project-page/SpecSheet.astro';
 import Surfaces from '../../components/project-page/Surfaces.astro';
 import { getPublishedEntries } from '../../entries/collection.ts';
@@ -55,9 +56,9 @@ const facts = page ? await projectFacts(project) : undefined;
       <article class="page project-page">
         <Hero project={project} page={page}>
           <p slot="badge" class="hero-badge mono">{heroBadge(project, facts!)}</p>
+          <Sketch slot="figure" project={project} page={page} />
         </Hero>
         {stamp && <FailureBanner label={stamp} why={project.why} taught={project.taught} />}
-        {/* #66: the Sketch figure */}
         <Details project={project} origin={origin} withoutStarted />
         <SpecSheet page={page} facts={facts!} />
         <HowItWorks page={page} />

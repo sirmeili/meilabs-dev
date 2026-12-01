@@ -10,7 +10,7 @@
 //   3. fetch the meilabs file missing-meilabs-file, repo-unreadable
 //   4. merge, check fields    page-on-prototype, invalid-page-block (the Stub's
 //                             `page:` block, ./page.ts), invalid-meilabs-file
-//   5. the image folder       missing-image (./images.ts)
+//   5. the image folder       missing-image, sketch-fixed-colour (./images.ts)
 //   6. Decision records       read from the repo's ADR folder for a Project
 //                             with a page and no written `decisions:`
 //                             (./decisions.ts): repo-unreadable
@@ -21,7 +21,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
-import { missingImages } from './images.ts';
+import { fixedColourSketch, missingImages } from './images.ts';
 import { RepoUnreadableError, type GitHubSource, type Visibility } from '../github/index.ts';
 import type { Finding } from '../build-rules/index.ts';
 import { missingFeatured, readDecisionRecords } from './decisions.ts';
@@ -292,7 +292,7 @@ export async function loadCatalog({ contentRoot, github }: LoadContext): Promise
         }
       }
       if (item?.kind === 'project') {
-        errors.push(...(await missingImages(contentRoot, item)));
+        errors.push(...(await missingImages(contentRoot, item)), ...(await fixedColourSketch(contentRoot, item)));
         catalog.projects.push(item);
       }
       else if (item?.kind === 'prototype') catalog.prototypes.push(item);

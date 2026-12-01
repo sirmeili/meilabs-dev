@@ -1,7 +1,8 @@
 ---
 // The Project page's hero, from the Stub's `page:` block: kicker, name,
 // tagline, part chips, then a button to the repo (public repos only) and one
-// per extra link. The `badge` slot holds the status badge.
+// per extra link. The `badge` slot holds the status badge; the `figure` slot,
+// at its end, the Sketch.
 import { emphasisRuns, type ProjectPage } from '../../projects/page.ts';
 import type { Project } from '../../projects/model.ts';
 
@@ -39,4 +40,5 @@ const stateClass = (state: string) => state.toLowerCase().replace(/\s+/g, '-');
       {buttons.map((b) => <a class="hero-button" href={b.url}>{b.label}</a>)}
     </div>
   )}
+  <slot name="figure" />
 </header>

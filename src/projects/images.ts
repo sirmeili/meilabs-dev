@@ -23,6 +23,43 @@ export function readProjectImage(contentRoot: string, projectId: string, file: s
   return readFile(imagePath(contentRoot, projectId, file));
 }
 
+// --- Sketch colours (#66) ---
+// The properties that colour an SVG, as attributes (fill="…") or CSS (fill: …).
+const COLOUR_PROPS = 'fill|stroke|stop-color|flood-color|lighting-color|color';
+const COLOUR_ATTR = new RegExp(`(?<![\\w-])(?:${COLOUR_PROPS})\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'gi');
+const COLOUR_CSS = new RegExp(`(?<![\\w-])(?:${COLOUR_PROPS})\\s*:\\s*([^;"'}<>]+)`, 'gi');
+/** Values that follow the theme, or colour nothing. */
+const THEMED = [/^(?:currentcolor|none|inherit|transparent|context-fill|context-stroke)$/i, /^var\(--[\w-]+\)$/, /^url\(#[\w-]+\)$/];
+
+/** The fixed colour values an SVG colours with: anything not currentColor, a site colour variable or none. */
+export function fixedColours(svg: string): string[] {
+  const values = [
+    ...[...svg.matchAll(COLOUR_ATTR)].map((m) => m[1] ?? m[2]),
+    ...[...svg.matchAll(COLOUR_CSS)].map((m) => m[1]),
+  ].map((v) => v.replace(/!important/i, '').trim());
+  return [...new Set(values.filter((v) => !THEMED.some((ok) => ok.test(v))))];
+}
+
+/**
+ * The fixed-colour rule: a Sketch may colour only with currentColor or the
+ * site's colour variables, so it follows the theme. A missing Sketch is left
+ * to the missing-image rule.
+ */
+export async function fixedColourSketch(contentRoot: string, project: Project): Promise<Finding[]> {
+  const file = project.page?.sketch?.image;
+  if (!file) return [];
+  const svg = await readProjectImage(contentRoot, project.id, file).catch(() => undefined);
+  if (!svg) return [];
+  const fixed = fixedColours(svg.toString('utf8'));
+  if (fixed.length === 0) return [];
+  return [
+    {
+      rule: 'sketch-fixed-colour',
+      message: `${STUB_FOLDERS.project}/${project.id}.yaml: page.sketch.image: ${imageFolder(project.id)}${file} colours with fixed values (${fixed.join(', ')}); use currentColor or the site's colour variables, such as var(--text-primary), so it follows the theme`,
+    },
+  ];
+}
+
 /**
  * The missing-image rule: every image a Project's `page:` block names must be
  * in its image folder. Names the Stub, the field and the file.
