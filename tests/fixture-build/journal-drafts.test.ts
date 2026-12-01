@@ -2,8 +2,10 @@
 // `written:` always set to the run date, `about: []` written out when empty,
 // `sources:` possibly empty, and `draft: true` until the Owner approves.
 //
-// `a-journal-draft` holds one such draft (with a `url` Source) next to a
-// published Entry. `a-journal-draft-approved` is the same draft after the Owner
+// `a-journal-draft` holds one such draft next to a published Entry. The draft
+// cites every Source type (commit, issue, record, course, skill and url), and
+// the fixture holds the Track, Course and Skill those refs name, so each has a
+// page the draft could have shown up on. `a-journal-draft-approved` is the same draft after the Owner
 // set `draft: false`, plus a `note` with no Sources or about refs and a
 // correction Entry linking to the Entry it corrects.
 import { readdir, readFile } from 'node:fs/promises';
@@ -18,13 +20,21 @@ const DRAFT_TITLE = 'Tried the eval harness on the bench';
 const DRAFT_SLUG = 'eval-harness-on-the-bench';
 
 describe('a /journal draft', () => {
-  it('builds, and appears on no page of the site', async () => {
+  it('builds with every Source type, and appears on no page of the site', async () => {
     const build = await buildFixture('a-journal-draft');
     expect(build.passed, build.output).toBe(true);
 
     const outDir = fixtureOutDir('a-journal-draft');
     const htmlFiles = (await readdir(outDir, { recursive: true })).filter((f) => f.endsWith('.html'));
-    expect(htmlFiles).toContain(path.join('entries', 'index.html'));
+    expect(htmlFiles).toEqual(
+      expect.arrayContaining([
+        path.join('entries', 'index.html'),
+        path.join('courses', 'evals-in-practice', 'index.html'),
+        path.join('skills', 'red-check', 'index.html'),
+        path.join('learning', 'agentic-engineering', 'index.html'),
+        path.join('learning', 'agentic-engineering', 'evals', 'index.html'),
+      ]),
+    );
     for (const file of htmlFiles) {
       const html = await readFile(path.join(outDir, file), 'utf8');
       expect(html, file).not.toContain(DRAFT_TITLE);
