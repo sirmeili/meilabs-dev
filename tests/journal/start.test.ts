@@ -99,6 +99,30 @@ describe('starting a /journal run', () => {
     expect(git(clone, 'log', '-1', '--format=%s')).toBe('A run on journal/2026-11-28');
   });
 
+  it('with several open batches, joins the one with the newest commit and names the others', async () => {
+    const { clone } = await repo();
+    await batch(clone, 'journal/2026-11-29');
+    await batch(clone, 'journal/2026-11-27');
+    // Newest by last commit, not by name: make journal/2026-11-27's commit the newer one.
+    git(clone, 'switch', '-q', 'journal/2026-11-27');
+    runGit(clone, ['commit', '-q', '--amend', '--no-edit'], { GIT_COMMITTER_DATE: '2031-01-01T00:00:00Z' });
+    git(clone, 'switch', '-q', 'main');
+    const run = start(clone);
+
+    expect(run.status).toBe(0);
+    expect(run.stdout.split('\n')).toEqual(['joined journal/2026-11-27', 'Other open batches: journal/2026-11-29']);
+    expect(git(clone, 'branch', '--show-current')).toBe('journal/2026-11-27');
+  });
+
+  it('with --new, starts a new batch even when one is open', async () => {
+    const { clone } = await repo();
+    await batch(clone, 'journal/2026-11-28');
+    const run = start(clone, { extra: ['--new'] });
+
+    expect(run).toMatchObject({ status: 0, stdout: 'new journal/2026-11-30' });
+    expect(git(clone, 'rev-parse', 'HEAD')).toBe(git(clone, 'rev-parse', 'origin/main'));
+  });
+
   it('never joins a batch with an open PR, since pushing to it would rerun CI; starts a new one', async () => {
     const { clone, github } = await repo();
     await batch(clone, 'journal/2026-11-28');

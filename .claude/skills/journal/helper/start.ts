@@ -90,6 +90,7 @@ if (batches.length > 0) {
   const sw = git('switch', '--quiet', branch);
   if (!sw.ok) fail(`couldn't switch to ${branch}: ${sw.err}`);
   console.log(`joined ${branch}`);
+  if (batches.length > 1) console.log(`Other open batches: ${batches.slice(1).join(', ')}`);
   process.exit(0);
 }
 
