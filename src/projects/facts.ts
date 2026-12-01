@@ -47,6 +47,23 @@ async function latestRelease(project: Project, github: GitHubSource): Promise<Pr
 }
 
 /**
+ * Whether a Project without a `page:` block has anything for a Project
+ * page's sections: languages, a release, a start date worked out from its
+ * first commit, a Build log, Decision records or stats. Without any, its page
+ * is the plain one (a written `started` alone shows in the details table).
+ */
+export function hasPageFacts(project: Project, facts: ProjectFacts): boolean {
+  return (
+    facts.languages.length > 0 ||
+    !!facts.release ||
+    (!!facts.started && !project.started) ||
+    !!facts.buildLog ||
+    project.decisions.length > 0 ||
+    project.stats.length > 0
+  );
+}
+
+/**
  * The hero's status badge: the latest release ("v0.3.0 released"), else the
  * Roadmap's first Milestone in progress ("M10 in progress"), else the
  * Project's status ("Active").

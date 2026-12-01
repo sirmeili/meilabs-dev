@@ -135,6 +135,9 @@ export const pageBlock = z.strictObject({
 
 export type ProjectPage = z.infer<typeof pageBlock>;
 
+/** The page: block of a Project whose Stub writes none: every section's written part empty. */
+export const NOTHING_WRITTEN: ProjectPage = pageBlock.parse({});
+
 /** A line with `*emphasis*`, as runs of plain and emphasised text. */
 export function emphasisRuns(line: string): { text: string; em: boolean }[] {
   return line

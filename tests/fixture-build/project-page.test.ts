@@ -511,6 +511,52 @@ describe('a Project page built from a page: block', () => {
   });
 });
 
+describe('a Project page with no page: block, whose repo has facts to show', () => {
+  const sheet = (doc: Document) => rows(doc.querySelector('.project-spec-sheet'));
+
+  it('shows the languages and the start date worked out from the repo in its spec sheet', async () => {
+    expect(sheet(await page('/projects/unwritten/'))).toEqual([
+      ['Languages', 'Go'],
+      ['Started', '02 JUN 2026'],
+    ]);
+  });
+
+  it('shows the Build log from its Roadmap', async () => {
+    const doc = await page('/projects/unwritten/');
+
+    const row = doc.querySelector('.project-build-log .log-shown li');
+
+    expect([text(row?.querySelector('.log-code')), text(row?.querySelector('.log-name')), text(row?.querySelector('.log-state'))]).toEqual([
+      'M1',
+      'First light',
+      'In progress',
+    ]);
+  });
+
+  it('shows Bench notes with the written stats, the Decision record count and the records from the ADR folder', async () => {
+    const doc = await page('/projects/unwritten/');
+
+    expect(stats(doc)).toEqual([
+      ['40', 'issues closed'],
+      ['1', 'decision record'],
+    ]);
+    expect(decisionRecords(doc)).toEqual([['0001', 'Start small']]);
+  });
+
+  it('shows the status badge worked out from the repo', async () => {
+    expect(text((await page('/projects/unwritten/')).querySelector('.hero-badge'))).toBe('M1 in progress');
+  });
+
+  it('keeps its name, summary, details, and says it’s built from the meilabs file', async () => {
+    const doc = await page('/projects/unwritten/');
+
+    expect(text(doc.querySelector('h1'))).toBe('Unwritten');
+    expect(text(doc.querySelector('.page-lead'))).toBe('A Project with no page block whose repo follows the conventions.');
+    expect(doc.querySelector('.hero-tagline')).toBeNull();
+    expect(text(doc.querySelector('.project-page-source'))).toBe('This page is built from sirmeili/unwritten’s meilabs.yaml.');
+  });
+});
+
 describe('a Project page with no page: block', () => {
   it('is today’s page: no hero, no note at its foot', async () => {
     const doc = await page('/projects/plain/');
