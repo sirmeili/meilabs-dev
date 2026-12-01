@@ -18,7 +18,9 @@ Entries for the work no Entry covers yet. The Owner may pass `--since <YYYY-MM-D
    - its Sources, each as its summary and ref, with any signals;
    - "private" when any Source has `private: true`.
 
-   Propose `dead-end` outright when a Source has the `revert` or `abandoned-branch` signal. Never propose it because work went quiet. Say how many more Threads there were beyond the ones shown: they stay uncovered for a later run.
+   Propose `dead-end` outright when a Source has the `revert` or `abandoned-branch` signal. Never propose it because work went quiet.
+
+   A Source with the `course-status-change` signal is a Course whose `status` the Owner changed by hand (`notes.from` → `notes.to`). It is its own Thread. When it moved to `finished` or `abandoned`, make the ending offer of `course.md` for it here: a `milestone` or a `dead-end` Entry citing the Course, written only if the Owner says yes. Any other move needs no Entry; show it, and leave it uncovered. Say how many more Threads there were beyond the ones shown: they stay uncovered for a later run.
 
 4. **Let the Owner choose** before any interviewing: for each Thread, keep, skip or merge it with another. Skipped Threads stay uncovered; note each one, with its Sources, for the PR body.
 
