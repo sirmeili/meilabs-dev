@@ -6,6 +6,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "build:fixture": "node scripts/build-fixture.ts site",
+    "check:content": "node scripts/check-content.ts",
     "preview": "astro build && wrangler dev",
     "deploy": "astro build && wrangler deploy",
     "test": "vitest run",
