@@ -31,7 +31,7 @@ Note the branch you're on (`git branch --show-current`): the run switches back t
 node .claude/skills/journal/helper/start.ts --mode <mode> [--new]
 ```
 
-It refuses a working tree with changes or untracked files. On a refusal, show the Owner its message and stop: no questions, no files. On success it has switched to the run's batch and printed it on its first line:
+It refuses a working tree with changes, or with untracked files the open batch doesn't already hold byte for byte. Loose copies it does hold (a draft committed and pushed from another session) it removes, and says so on a later line: pass that on to the Owner. On a refusal, show the Owner its message and stop: no questions, no files. On success it has switched to the run's batch and printed it on its first line:
 
 - `joined <branch>`: the open batch (a `journal/` branch, here or on origin, ahead of `main` with no PR), caught up with origin's copy and rebased onto `main` if it was behind. Tell the Owner this run joins it, with any further lines it printed (other open batches). Its earlier drafts are in `entries/`.
 - `new <branch>`: a new batch from `main`, named for the run date.
