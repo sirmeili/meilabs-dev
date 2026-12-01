@@ -1,0 +1,46 @@
+# /journal catch-up
+
+Entries for the work no Entry covers yet. The Owner may pass `--since <YYYY-MM-DD>` to look from a fixed day. Ask one question at a time, and use "Writing an Entry" in `SKILL.md` for each file and every proposal.
+
+1. **Find the Sources.**
+
+   ```
+   node .claude/skills/journal/helper/candidates.ts [--since <date>]
+   ```
+
+   It prints JSON: `window` (the days looked at and how the start was chosen), `sources` (every uncovered Source in the window: its ref, date, repo, paths, summary, `private`, `signals`, sometimes `notes`) and `skipped` (what it couldn't look at, and why). Tell the Owner the window and anything skipped. With no Sources, say so and go on to "Check the drafts" in `SKILL.md` with no drafts.
+
+2. **Group the Sources into Threads.** A Thread is one story: Sources that touch the same paths or part of the site, a branch's commits (`notes.branch`), a revert with the commit it reverts, a wayfinder issue with the commits that carried it out. A Source belongs to one Thread. A Thread ends on its newest Source's date.
+
+3. **Propose at most about 5 Threads**, milestones and dead ends first, then the rest by how much happened. For each, show:
+   - a one-line name and the `kind` you'd propose, with its reason;
+   - its date range and repos;
+   - its Sources, each as its summary and ref, with any signals;
+   - "private" when any Source has `private: true`.
+
+   Propose `dead-end` outright when a Source has the `revert` or `abandoned-branch` signal. Never propose it because work went quiet. Say how many more Threads there were beyond the ones shown: they stay uncovered for a later run.
+
+4. **Let the Owner choose** before any interviewing: for each Thread, keep, skip or merge it with another. Skipped Threads stay uncovered; note each one, with its Sources, for the PR body.
+
+5. **Interview each kept Thread**, in the order shown, with the steps of `note.md` from step 1 ("What happened"), opening with the Thread's evidence. Differences from `note`:
+   - `sources:` lists every Source of the Thread, written as the helper printed the ref. The Owner may drop some; dropped ones stay uncovered.
+   - `date` is the day the Thread ended, not the run date. `written:` is still the run date.
+   - In a Thread with a private Source, leave repo names, paths and code out of the body unless the Owner says them.
+
+   After each Thread, carry on with the next kept one; the Owner can stop at any point.
+
+6. **PR body.** In each draft's section, add a line `Thread: <its one-line name>` above `Kind:`. After the drafts, add:
+
+   ```
+   ## Skipped Threads
+
+   - <one-line name>: <its Sources' refs>
+
+   ## Not looked at
+
+   - <what>: <reason>      (from the helper's `skipped`)
+   ```
+
+   Leave out a section that would be empty.
+
+Then go on to "Check the drafts" in `SKILL.md`.

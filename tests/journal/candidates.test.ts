@@ -23,6 +23,7 @@ interface Candidate {
   summary: string;
   private: boolean;
   signals: string[];
+  notes?: Record<string, string>;
 }
 
 interface Output {

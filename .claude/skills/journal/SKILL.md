@@ -1,6 +1,6 @@
 ---
 name: journal
-description: Turn the Owner's work into draft Entries for meilabs.dev and open one PR of drafts. Modes - note.
+description: Turn the Owner's work into draft Entries for meilabs.dev and open one PR of drafts. Modes - note, catch-up.
 disable-model-invocation: true
 ---
 
@@ -14,9 +14,10 @@ Run every command from the repo root.
 
 The mode is the first argument:
 
-| Mode   | What it does                                           | Steps        |
-| ------ | ------------------------------------------------------ | ------------ |
-| `note` | Turns something the Owner says now into one Entry.     | `note.md`    |
+| Mode                          | What it does                                                                                          | Steps         |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------- | ------------- |
+| `note`                        | Turns something the Owner says now into one Entry.                                                    | `note.md`     |
+| `catch-up [--since <date>]`   | Finds the work no Entry covers yet, proposes Threads, and interviews the Owner about the ones they keep. | `catch-up.md` |
 
 With no mode, ask the Owner which one they mean, showing this table, and carry on with their answer. Any other mode isn't built yet: say so and stop.
 
