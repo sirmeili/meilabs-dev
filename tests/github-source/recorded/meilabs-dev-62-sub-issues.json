@@ -1,0 +1,113 @@
+{
+  "request": "GET /repos/sirmeili/meilabs-dev/issues/62/sub_issues?per_page=100",
+  "note": "Recorded 2026-12-01: spec #62 and its seven tickets, all open then, none with sub-issues of their own. Trimmed to the fields the source reads, plus a few for shape.",
+  "status": 200,
+  "headers": {},
+  "body": [
+    {
+      "url": "https://api.github.com/repos/sirmeili/meilabs-dev/issues/63",
+      "repository_url": "https://api.github.com/repos/sirmeili/meilabs-dev",
+      "html_url": "https://github.com/sirmeili/meilabs-dev/issues/63",
+      "id": 6725384220,
+      "number": 63,
+      "title": "Project page tracer: the hero from the Stub's page: block",
+      "state": "open",
+      "state_reason": null,
+      "sub_issues_summary": {
+        "total": 0,
+        "completed": 0,
+        "percent_completed": 0
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/sirmeili/meilabs-dev/issues/64",
+      "repository_url": "https://api.github.com/repos/sirmeili/meilabs-dev",
+      "html_url": "https://github.com/sirmeili/meilabs-dev/issues/64",
+      "id": 6725385044,
+      "number": 64,
+      "title": "Project page: written sections (spec sheet, How it works, Bench notes text, Rendered with it)",
+      "state": "open",
+      "state_reason": null,
+      "sub_issues_summary": {
+        "total": 0,
+        "completed": 0,
+        "percent_completed": 0
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/sirmeili/meilabs-dev/issues/65",
+      "repository_url": "https://api.github.com/repos/sirmeili/meilabs-dev",
+      "html_url": "https://github.com/sirmeili/meilabs-dev/issues/65",
+      "id": 6725386059,
+      "number": 65,
+      "title": "Project page: Surfaces and the image folder",
+      "state": "open",
+      "state_reason": null,
+      "sub_issues_summary": {
+        "total": 0,
+        "completed": 0,
+        "percent_completed": 0
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/sirmeili/meilabs-dev/issues/66",
+      "repository_url": "https://api.github.com/repos/sirmeili/meilabs-dev",
+      "html_url": "https://github.com/sirmeili/meilabs-dev/issues/66",
+      "id": 6725387104,
+      "number": 66,
+      "title": "Project page: the Sketch figure",
+      "state": "open",
+      "state_reason": null,
+      "sub_issues_summary": {
+        "total": 0,
+        "completed": 0,
+        "percent_completed": 0
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/sirmeili/meilabs-dev/issues/67",
+      "repository_url": "https://api.github.com/repos/sirmeili/meilabs-dev",
+      "html_url": "https://github.com/sirmeili/meilabs-dev/issues/67",
+      "id": 6725388123,
+      "number": 67,
+      "title": "Project page: derived facts and the hero badge",
+      "state": "open",
+      "state_reason": null,
+      "sub_issues_summary": {
+        "total": 0,
+        "completed": 0,
+        "percent_completed": 0
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/sirmeili/meilabs-dev/issues/68",
+      "repository_url": "https://api.github.com/repos/sirmeili/meilabs-dev",
+      "html_url": "https://github.com/sirmeili/meilabs-dev/issues/68",
+      "id": 6725388999,
+      "number": 68,
+      "title": "Project page: Decision records",
+      "state": "open",
+      "state_reason": null,
+      "sub_issues_summary": {
+        "total": 0,
+        "completed": 0,
+        "percent_completed": 0
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/sirmeili/meilabs-dev/issues/69",
+      "repository_url": "https://api.github.com/repos/sirmeili/meilabs-dev",
+      "html_url": "https://github.com/sirmeili/meilabs-dev/issues/69",
+      "id": 6725389828,
+      "number": 69,
+      "title": "Project page: Build log",
+      "state": "open",
+      "state_reason": null,
+      "sub_issues_summary": {
+        "total": 0,
+        "completed": 0,
+        "percent_completed": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+---
+// The Project page's Build log (#69): Milestones and Roadmap items with how
+// far along each is, worked out in src/projects/build-log.ts. Later Planned
+// items and Built items fold away. Absent when there's nothing to log.
+import type { BuildLog, BuildLogRow } from '../../projects/build-log.ts';
+
+interface Props {
+  log?: BuildLog;
+}
+
+const { log } = Astro.props;
+const stateClass = (row: BuildLogRow) => row.state.toLowerCase().replace(/\s+/g, '-');
+const folds = log
+  ? [
+      { key: 'planned', label: 'More planned', rows: log.morePlanned },
+      { key: 'built', label: 'More built', rows: log.moreBuilt },
+    ].filter((f) => f.rows.length > 0)
+  : [];
+---
+{log && (
+  <section class="block project-build-log" aria-labelledby="build-log-title">
+    <h2 class="section-title mono" id="build-log-title">Build log</h2>
+    <ol class="log-rows log-shown">
+      {log.shown.map((row) => (
+        <li class:list={['log-row', stateClass(row)]}>
+          <span class="log-label">
+            {row.code && (!row.name && row.url ? <a class="log-code mono" href={row.url}>{row.code}</a> : <span class="log-code mono">{row.code}</span>)}
+            {row.name && (row.url ? <a class="log-name" href={row.url}>{row.name}</a> : <span class="log-name">{row.name}</span>)}
+          </span>
+          <span class="log-state mono">{row.state}</span>
+        </li>
+      ))}
+    </ol>
+    {folds.map((fold) => (
+      <details class:list={['log-more', `log-more-${fold.key}`]}>
+        <summary class="mono">{fold.label} ({fold.rows.length})</summary>
+        <ol class="log-rows">
+          {fold.rows.map((row) => (
+            <li class:list={['log-row', stateClass(row)]}>
+              <span class="log-label">
+                {row.url ? <a class="log-name" href={row.url}>{row.name}</a> : <span class="log-name">{row.name}</span>}
+              </span>
+              <span class="log-state mono">{row.state}</span>
+            </li>
+          ))}
+        </ol>
+      </details>
+    ))}
+  </section>
+)}

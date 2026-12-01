@@ -1,0 +1,19 @@
+[
+  { "number": 1, "title": "Roadmap", "state": "open", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z", "subIssues": [2, 3, 4, 7, 5, 8, 6, 9, 10, 11, 12, 13, 14, 15] },
+  { "number": 2, "title": "M1 Accounts", "state": "closed", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z", "closedAt": "2026-09-05T09:00:00Z" },
+  { "number": 3, "title": "M1 Login page", "state": "closed", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z", "closedAt": "2026-09-06T09:00:00Z" },
+  { "number": 4, "title": "M2 Kiosk layout", "state": "closed", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z", "closedAt": "2026-09-10T09:00:00Z" },
+  { "number": 5, "title": "M2 Offline mode", "state": "open", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z" },
+  { "number": 6, "title": "M3 Phone app", "state": "open", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z" },
+  { "number": 7, "title": "Fix a typo in the footer", "state": "closed", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z", "closedAt": "2026-09-02T09:00:00Z" },
+  { "number": 8, "title": "Dark mode", "state": "open", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z", "subIssues": [20, 21] },
+  { "number": 9, "title": "Export to CSV", "state": "open", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z" },
+  { "number": 10, "title": "Guest passes", "state": "open", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z" },
+  { "number": 11, "title": "Club logo", "state": "open", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z" },
+  { "number": 12, "title": "Monthly reports", "state": "open", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z" },
+  { "number": 13, "title": "Badge colours", "state": "open", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z" },
+  { "number": 14, "title": "M1 Password reset", "state": "closed", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z", "closedAt": "2026-09-07T09:00:00Z" },
+  { "number": 15, "title": "Tidy the docs", "state": "closed", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z", "closedAt": "2026-09-08T09:00:00Z" },
+  { "number": 20, "title": "Dark colours", "state": "closed", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z", "closedAt": "2026-09-09T09:00:00Z" },
+  { "number": 21, "title": "Dark toggle", "state": "open", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z" }
+]

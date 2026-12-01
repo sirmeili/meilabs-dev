@@ -8,7 +8,10 @@
 //                                       (on the default branch)
 //   repos/<owner>/<name>/issues.json    [{number, title, body?, state, stateReason?, labels?,
 //                                         author, url?, createdAt, closedAt?, isPullRequest?,
-//                                         comments?: [{author, body, createdAt}]}]
+//                                         comments?: [{author, body, createdAt}],
+//                                         subIssues?: [number, ...]}]
+//                                       subIssues links an issue's sub-issues, in order,
+//                                       to other issues in the same file
 //   repos/<owner>/<name>/pulls.json     [{number, title, state, headRef, url?, files?: [path, ...]}]
 //   repos/<owner>/<name>/branches/<branch>/<path>
 //                                       a file as it is on a branch (readFile with a ref)
@@ -26,6 +29,7 @@ import {
   type Issue,
   type PullRequest,
   type Release,
+  type SubIssue,
   type Visibility,
 } from './types.ts';
 
@@ -36,6 +40,8 @@ interface FixtureCommit extends Omit<Commit, 'url'> {
 
 type FixtureIssue = Partial<Issue> & Pick<Issue, 'number' | 'title' | 'state' | 'author' | 'createdAt'> & {
   isPullRequest?: boolean;
+  /** Numbers of its sub-issues, in order, in the same file. */
+  subIssues?: number[];
 };
 
 type FixtureRelease = Omit<Release, 'url'> & { url?: string; draft?: boolean };
@@ -165,6 +171,30 @@ export function createFixtureGitHubSource(dir: string): GitHubSource {
       await visibility(repo);
       const commits = await readJson<FixtureCommit[]>(path.join(repoDir(repo), 'commits.json'), []);
       return commits.map((c) => c.date).sort()[0] ?? null;
+    },
+
+    async listSubIssues(repo, number) {
+      await visibility(repo);
+      const issues = await readJson<FixtureIssue[]>(path.join(repoDir(repo), 'issues.json'), []);
+      const byNumber = new Map(issues.map((i) => [i.number, i]));
+      const parent = byNumber.get(number);
+      if (!parent) throw new Error(`the fixture has no issue ${repo}#${number}`);
+      const linked = (i: FixtureIssue) =>
+        (i.subIssues ?? []).map((n) => {
+          const sub = byNumber.get(n);
+          if (!sub) throw new Error(`the fixture's ${repo}#${i.number} links a missing sub-issue #${n}`);
+          return sub;
+        });
+      return linked(parent).map((i): SubIssue => {
+        const own = linked(i);
+        return {
+          number: i.number,
+          title: i.title,
+          state: i.state,
+          url: i.url ?? `https://github.com/${repo}/issues/${i.number}`,
+          subIssues: { total: own.length, completed: own.filter((s) => s.state === 'closed').length },
+        };
+      });
     },
 
     async listIssues(repo, opts = {}) {
