@@ -32,6 +32,14 @@
 .bench-stat { display: flex; flex-direction: column; }
 .bench-stat .stat-value { font-size: 1.5rem; color: var(--text-primary); }
 .bench-stat .stat-label { font-size: 11px; color: var(--text-muted); }
+.decision-records { margin-top: 20px; }
+.decision-records-title { margin: 0 0 8px; font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.decision-record-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.decision-record, .decision-record a { display: flex; gap: 10px; align-items: baseline; min-width: 0; }
+.decision-record .record-number { font-size: 11.5px; color: var(--accent); flex: none; }
+.decision-record .record-title { color: var(--text-primary); overflow-wrap: anywhere; }
+.decision-record a { text-decoration: none; }
+.decision-record a:hover .record-title { text-decoration: underline; }
 
 /* Rendered with it (#64) */
 .rendered-with-list { display: flex; flex-wrap: wrap; gap: 8px 18px; list-style: none; padding: 0; margin: 0; }
