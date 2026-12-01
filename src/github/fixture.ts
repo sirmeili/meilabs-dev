@@ -58,6 +58,12 @@ export function createFixtureGitHubSource(dir: string): GitHubSource {
     return meta.visibility ?? 'public';
   }
 
+  /** A readable repo's pulls.json ([] when there's none). */
+  async function pulls(repo: string): Promise<FixturePullRequest[]> {
+    await visibility(repo);
+    return readJson<FixturePullRequest[]>(path.join(repoDir(repo), 'pulls.json'), []);
+  }
+
   return {
     getVisibility: visibility,
 
@@ -68,9 +74,7 @@ export function createFixtureGitHubSource(dir: string): GitHubSource {
     },
 
     async listPullRequests(repo, opts = {}) {
-      await visibility(repo);
-      const pulls = await readJson<FixturePullRequest[]>(path.join(repoDir(repo), 'pulls.json'), []);
-      return pulls
+      return (await pulls(repo))
         .filter((p) => !opts.state || opts.state === 'all' || p.state === opts.state)
         .sort((a, b) => a.number - b.number)
         .map((p) => ({
@@ -83,9 +87,7 @@ export function createFixtureGitHubSource(dir: string): GitHubSource {
     },
 
     async listPullRequestFiles(repo, number) {
-      await visibility(repo);
-      const pulls = await readJson<FixturePullRequest[]>(path.join(repoDir(repo), 'pulls.json'), []);
-      return [...(pulls.find((p) => p.number === number)?.files ?? [])].sort();
+      return [...((await pulls(repo)).find((p) => p.number === number)?.files ?? [])].sort();
     },
 
     async listFolders(repo, folder) {
