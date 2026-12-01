@@ -40,6 +40,9 @@ const reader: SourceReader = {
 
   async read({ contentRoot, siteRepo }) {
     const main = gitOk(contentRoot, 'rev-parse', '--verify', '--quiet', 'refs/remotes/origin/main') ? 'origin/main' : 'main';
+    if (!gitOk(contentRoot, 'rev-parse', '--verify', '--quiet', main)) {
+      return { candidates: [], skipped: [{ what: 'this repo’s git history', reason: `no ${main} branch` }] };
+    }
     const toCandidate = (c: LoggedCommit, extra: Partial<Candidate> = {}): Candidate => ({
       source: { commit: `${siteRepo}@${c.sha}` },
       date: c.date,

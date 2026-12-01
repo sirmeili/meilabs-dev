@@ -6,7 +6,7 @@
 // working tree is the content root, with Entries written into entries/) and a
 // fixture GitHub source next to it, then runs the helper and reads its JSON.
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -191,6 +191,46 @@ sources:
   });
 });
 
+describe('closed wayfinder issues', () => {
+  it('returns closed issues with a wayfinder:* label, and not open ones or other issues', async () => {
+    const s = await site();
+    const issue = (number: number, title: string, state: string, labels: string[], closedAt?: string) => ({
+      number, title, state, labels, author: 'sirmeili', createdAt: '2026-11-01T09:00:00Z', ...(closedAt ? { closedAt } : {}),
+    });
+    await writeFiles(path.join(s.github, 'repos', ...SITE.split('/')), {
+      'issues.json': JSON.stringify([
+        issue(21, 'Grilling: which threads the backfill goes deeper on', 'closed', ['wayfinder:grilling'], '2026-11-12T18:00:00Z'),
+        issue(22, 'Research: still open', 'open', ['wayfinder:research']),
+        issue(23, 'A closed bug', 'closed', ['bug'], '2026-11-12T18:00:00Z'),
+        issue(24, 'Grilled before the window', 'closed', ['wayfinder:grilling'], '2026-10-01T18:00:00Z'),
+        issue(25, 'Already written up', 'closed', ['wayfinder:prototype'], '2026-11-13T18:00:00Z'),
+      ]),
+    });
+    await s.entry('2026-11-02-start', `
+title: Start
+date: 2026-11-02
+kind: note
+about: []
+sources:
+  - issue: ${SITE}#25
+`);
+
+    const out = s.candidates('2026-11-20');
+
+    expect(out.sources).toEqual([
+      {
+        source: { issue: `${SITE}#21` },
+        date: '2026-11-12',
+        repo: SITE,
+        paths: [],
+        summary: 'Grilling: which threads the backfill goes deeper on',
+        private: false,
+        signals: [],
+      },
+    ]);
+  });
+});
+
 describe('signals that suggest a dead end', () => {
   it('flags a revert, and the commit it reverts', async () => {
     const s = await site();
@@ -232,6 +272,27 @@ describe('signals that suggest a dead end', () => {
     ]);
     expect(out.sources[1].notes).toEqual({ branch: 'spike/risky' });
     expect(out.skipped).toEqual([{ what: 'branch feature/half-done', reason: 'not merged into main yet' }]);
+  });
+});
+
+describe('what it never reads', () => {
+  it('never reads Claude Code session transcripts, even one dated in the window', async () => {
+    const s = await site();
+    await s.commit('2026-11-10', 'Real work');
+    const transcripts = path.join(s.home, '.claude', 'projects', s.root.replaceAll(path.sep, '-'));
+    await writeFiles(transcripts, {
+      'session-1.jsonl': `${JSON.stringify({
+        timestamp: '2026-11-11T10:00:00Z',
+        message: `TRANSCRIPT-ONLY: shipped ${SITE}#99 and commit ${SITE}@abcdef1234567`,
+      })}\n`,
+    });
+    await chmod(transcripts, 0o000);
+
+    const out = s.candidates('2026-11-20', '--since', '2026-11-01');
+    await chmod(transcripts, 0o700);
+
+    expect(out.sources.map((c) => c.summary)).toEqual(['Real work']);
+    expect(JSON.stringify(out)).not.toMatch(/TRANSCRIPT-ONLY|#99|abcdef1/);
   });
 });
 
