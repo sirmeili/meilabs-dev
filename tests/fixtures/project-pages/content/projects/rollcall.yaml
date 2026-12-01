@@ -15,3 +15,22 @@ page:
       url: https://rollcall.meilabs.dev
     - label: 3D mockup
       url: https://meilabs.dev/mockups/rollcall/
+  surfaces:
+    - name: Check-in kiosk
+      kind: Web app
+      body: A tablet by the door shows who's in. Members tap their badge to check in.
+      screenshot:
+        image: kiosk.png
+        alt: The kiosk's check-in screen with three members in
+      note: Works offline; syncs when the club's wifi is back.
+      spec:
+        - key: runs on
+          value: any tablet browser
+        - key: talks to
+          value: the server
+      link:
+        label: Try the kiosk
+        url: https://rollcall.meilabs.dev/kiosk
+    - name: Badge scanner
+      kind: Hardware
+      body: A small reader on the wall.

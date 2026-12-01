@@ -36,5 +36,22 @@
 /* Rendered with it (#64) */
 .rendered-with-list { display: flex; flex-wrap: wrap; gap: 8px 18px; list-style: none; padding: 0; margin: 0; }
 
+/* Surfaces (#65) */
+.surface-cards { display: grid; gap: 18px; }
+.surface-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; background: var(--bg-card); border: 1px solid var(--border-hairline); padding: 16px; }
+.surface-shot { display: block; width: 100%; height: auto; border: 1px solid var(--border-hairline); background: var(--bg-pill); }
+.surface-kind { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.surface-name { font-size: 1.15rem; margin: 0 0 6px; color: var(--text-primary); }
+.surface-body { font-size: 14px; line-height: 1.55; color: var(--text-secondary); margin: 0 0 12px; max-width: 60ch; }
+.surface-spec { margin-bottom: 12px; }
+.surface-link { font-size: 12px; }
+.surface-note { font-size: 1.2rem; line-height: 1.3; color: var(--text-muted); transform: rotate(-1deg); }
+@media (min-width: 760px) {
+  .surface-card { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .surface-card:not(:has(.surface-shot)) { grid-template-columns: minmax(0, 1fr) minmax(0, 14rem); }
+  .surface-note { grid-column: 1 / -1; }
+  .surface-card:not(:has(.surface-shot)) .surface-note { grid-column: auto; }
+}
+
 /* Foot of the page */
 .project-page-source { margin-top: 34px; font-size: 11.5px; color: var(--text-muted); }

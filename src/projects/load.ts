@@ -10,16 +10,18 @@
 //   3. fetch the meilabs file missing-meilabs-file, repo-unreadable
 //   4. merge, check fields    page-on-prototype, invalid-page-block (the Stub's
 //                             `page:` block, ./page.ts), invalid-meilabs-file
-//   5. Decision records       read from the repo's ADR folder for a Project
+//   5. the image folder       missing-image (./images.ts)
+//   6. Decision records       read from the repo's ADR folder for a Project
 //                             with a page and no written `decisions:`
 //                             (./decisions.ts): repo-unreadable
 // Then over the whole catalog:
-//   6. cross refs             broken-ref (grew-from-prototype, page.rendered-with),
+//   7. cross refs             broken-ref (grew-from-prototype, page.rendered-with),
 //                             missing-decision-record (page.bench.featured)
-//   7. itemChecks             per-item checks, incl. the leak guard (private-repo-leak)
+//   8. itemChecks             per-item checks, incl. the leak guard (private-repo-leak)
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
+import { missingImages } from './images.ts';
 import { RepoUnreadableError, type GitHubSource, type Visibility } from '../github/index.ts';
 import type { Finding } from '../build-rules/index.ts';
 import { missingFeatured, readDecisionRecords } from './decisions.ts';
@@ -289,7 +291,10 @@ export async function loadCatalog({ contentRoot, github }: LoadContext): Promise
           continue;
         }
       }
-      if (item?.kind === 'project') catalog.projects.push(item);
+      if (item?.kind === 'project') {
+        errors.push(...(await missingImages(contentRoot, item)));
+        catalog.projects.push(item);
+      }
       else if (item?.kind === 'prototype') catalog.prototypes.push(item);
     }
   }
