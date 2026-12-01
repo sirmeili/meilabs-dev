@@ -16,6 +16,9 @@
 // --date defaults to today (local time): the run date.
 import { spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
+import { readBuildConfig, SITE_REPO } from '../../../../src/config.ts';
+import { useGhLoginToken } from '../../../../src/github/gh-login.ts';
+import { createGitHubSource } from '../../../../src/github/index.ts';
 
 function git(...args: string[]): { ok: boolean; out: string; err: string } {
   const run = spawnSync('git', args, { encoding: 'utf8' });
@@ -59,16 +62,29 @@ function countAhead(from: string, to: string): number {
   return Number(count.out);
 }
 
-/** Local journal/ branches with commits ahead of main, newest commit first. */
-function openBatches(): string[] {
-  const branches = git('for-each-ref', '--sort=-committerdate', '--format=%(refname:short)', 'refs/heads/journal/').out;
-  return branches
-    .split('\n')
-    .filter(Boolean)
-    .filter((b) => countAhead(b, main) > 0);
+/**
+ * The branches this site's PRs, open or closed, came from. A batch with an
+ * open PR is never joined (pushing to it would rerun CI), and one whose PR was
+ * closed is done, merged or not.
+ */
+async function prBranches(): Promise<Set<string>> {
+  const env = { ...process.env };
+  useGhLoginToken(env);
+  const github = createGitHubSource(readBuildConfig(env).github);
+  try {
+    const pulls = await github.listPullRequests(`${SITE_REPO.owner}/${SITE_REPO.repo}`, { state: 'all' });
+    return new Set(pulls.map((p) => p.headRef));
+  } catch (e) {
+    fail(`couldn't list this site's pull requests, so there's no telling which batch is open: ${(e as Error).message}`);
+  }
 }
 
-const batches = values.new ? [] : openBatches();
+const localBatches = git('for-each-ref', '--sort=-committerdate', '--format=%(refname:short)', 'refs/heads/journal/')
+  .out.split('\n')
+  .filter(Boolean);
+const withPr = await prBranches();
+// Open batches: journal/ branches ahead of main with no PR, newest commit first.
+const batches = values.new ? [] : localBatches.filter((b) => !withPr.has(b) && countAhead(b, main) > 0);
 if (batches.length > 0) {
   const branch = batches[0];
   const sw = git('switch', '--quiet', branch);
@@ -81,6 +97,7 @@ const behind = countAhead(main, 'HEAD');
 if (behind > 0) fail(`This branch is ${behind} commit(s) behind ${main}. Update it first.`);
 
 const taken = (name: string) =>
+  withPr.has(name) ||
   git('rev-parse', '--verify', '--quiet', `refs/heads/${name}`).ok ||
   (hasOrigin && git('rev-parse', '--verify', '--quiet', `refs/remotes/origin/${name}`).ok);
 const base = `journal/${date}`;

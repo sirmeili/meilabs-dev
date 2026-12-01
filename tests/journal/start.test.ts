@@ -99,6 +99,37 @@ describe('starting a /journal run', () => {
     expect(git(clone, 'log', '-1', '--format=%s')).toBe('A run on journal/2026-11-28');
   });
 
+  it('never joins a batch with an open PR, since pushing to it would rerun CI; starts a new one', async () => {
+    const { clone, github } = await repo();
+    await batch(clone, 'journal/2026-11-28');
+    await writeFiles(path.join(github, 'repos', 'sirmeili', 'meilabs-dev'), {
+      'pulls.json': JSON.stringify([{ number: 7, title: '/journal', state: 'open', headRef: 'journal/2026-11-28' }]),
+    });
+    const run = start(clone);
+
+    expect(run).toMatchObject({ status: 0, stdout: 'new journal/2026-11-30' });
+    expect(git(clone, 'branch', '--show-current')).toBe('journal/2026-11-30');
+  });
+
+  it('never joins a batch whose PR is closed, merged or not', async () => {
+    const { clone, github } = await repo();
+    await batch(clone, 'journal/2026-11-28');
+    await writeFiles(path.join(github, 'repos', 'sirmeili', 'meilabs-dev'), {
+      'pulls.json': JSON.stringify([{ number: 7, title: '/journal', state: 'closed', headRef: 'journal/2026-11-28' }]),
+    });
+
+    expect(start(clone).stdout).toBe('new journal/2026-11-30');
+  });
+
+  it('takes no name a PR came from, even once its branch is gone, so the new batch stays joinable', async () => {
+    const { clone, github } = await repo();
+    await writeFiles(path.join(github, 'repos', 'sirmeili', 'meilabs-dev'), {
+      'pulls.json': JSON.stringify([{ number: 7, title: '/journal', state: 'closed', headRef: 'journal/2026-11-30' }]),
+    });
+
+    expect(start(clone).stdout).toBe('new journal/2026-11-30-2');
+  });
+
   it('refuses a working tree with uncommitted changes, and stays on its branch', async () => {
     const { clone } = await repo();
     await writeFile(path.join(clone, 'README.md'), 'changed\n');
