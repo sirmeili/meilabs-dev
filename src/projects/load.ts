@@ -260,10 +260,9 @@ const renderedWithKnownItems: ItemCheck = (item, catalog) => {
 /** Every Decision record a Project page features must exist. */
 const featuredDecisionRecordsExist: ItemCheck = (item) => {
   if (item.kind !== 'project') return [];
-  const featured = item.page?.bench.featured ?? [];
-  return missingFeatured(item).map((n) => ({
+  return missingFeatured(item).map(({ index, number }) => ({
     rule: 'missing-decision-record',
-    message: `${STUB_FOLDERS.project}/${item.id}.yaml: page.bench.featured[${featured.indexOf(n)}] names Decision record ${n}, which ${item.repo} doesn't have`,
+    message: `${STUB_FOLDERS.project}/${item.id}.yaml: page.bench.featured[${index}] names Decision record ${number}, which ${item.repo} doesn't have`,
   }));
 };
 

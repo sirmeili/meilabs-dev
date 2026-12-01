@@ -56,6 +56,12 @@ describe('Project page build rules (#62)', () => {
     expect(error.message).toContain('7');
   });
 
+  it('names each place a missing Decision record is featured', async () => {
+    const error = await expectBuildError('a-project-featuring-a-missing-decision-record', 'missing-decision-record', 'page.bench.featured[2]');
+
+    expect(error.message).toContain('7');
+  });
+
   it('fails the build when "Rendered with it" names an item that isn’t in the catalog', async () => {
     const error = await expectBuildError('a-project-rendered-with-a-missing-item', 'broken-ref');
 

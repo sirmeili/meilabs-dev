@@ -211,8 +211,11 @@ describe('a Project page’s Decision records', () => {
       ['0002', 'Scan weekly'],
       ['0001', 'Paper first'],
     ]);
-    expect(stats(doc)).toEqual([['2', 'decision records']]);
     expect(doc.querySelector('.decision-records a')).toBeNull();
+  });
+
+  it('counts them in the bench stats only when they’re read from an ADR folder, not from a written decisions: list', async () => {
+    expect(stats(await page('/projects/scribbled/'))).toEqual([]);
   });
 
   it('is absent with neither an ADR folder nor a decisions: list', async () => {

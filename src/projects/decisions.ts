@@ -4,7 +4,7 @@
 // A repo without that folder can write them in its meilabs file's
 // `decisions:` (./model.ts), which wins.
 import type { GitHubSource } from '../github/index.ts';
-import { repoUrl, type DecisionRecord, type Project } from './model.ts';
+import { repoUrl, type DecisionRecord, type Project, type Stat } from './model.ts';
 
 /** Where a repo keeps its Decision records. */
 export const ADR_FOLDER = 'docs/adr';
@@ -34,10 +34,21 @@ function firstHeading(markdown: string): string | undefined {
 /** "0003-no-deletes.md" → "no deletes", for a record with no heading. */
 const titleFromName = (name: string) => name.slice('0000-'.length, -'.md'.length).replace(/-/g, ' ');
 
-/** The featured numbers that have no record. */
-export function missingFeatured(project: Project): number[] {
+/** The featured numbers that have no record, each with its place in the Stub's list. */
+export function missingFeatured(project: Project): { index: number; number: number }[] {
   const featured = project.page?.bench.featured ?? [];
-  return featured.filter((n) => !project.decisions.some((r) => r.number === n));
+  return featured.flatMap((number, index) => (project.decisions.some((r) => r.number === number) ? [] : [{ index, number }]));
+}
+
+/**
+ * Bench notes' stats: the written ones, then how many Decision records the
+ * Project has, when they're read from its ADR folder. A written `decisions:`
+ * list may be a selection, so it isn't counted.
+ */
+export function benchStats(project: Project): Stat[] {
+  const count = project.decisionsWritten ? 0 : project.decisions.length;
+  if (count === 0) return project.stats;
+  return [...project.stats, { value: String(count), label: count === 1 ? 'decision record' : 'decision records' }];
 }
 
 /** The records Bench notes list: the featured ones in the Stub's order, else the newest four. */
