@@ -55,6 +55,9 @@ export const projectFields = z.object({
    * folder. Written wins: when given, the folder isn't read (./decisions.ts).
    */
   decisions: z.array(z.strictObject({ number: z.number().int().positive(), title: text })).optional(),
+  /** Overrides of what the build works out from the repo (./facts.ts): its languages and latest release's tag. */
+  languages: z.array(text).optional(),
+  release: text.optional(),
   /** How the Project page is presented (./page.ts). Written in the Stub. */
   page: pageBlock.optional(),
 });
@@ -114,6 +117,10 @@ export interface Project extends ItemBase {
    * there are none.
    */
   decisions: DecisionRecord[];
+  /** Written languages, over the ones GitHub reports. */
+  languages?: string[];
+  /** A written latest release tag, over the repo's. */
+  release?: string;
   /** The Stub's `page:` block. Without it, the Project page is the plain one. */
   page?: ProjectPage;
 }
@@ -177,6 +184,8 @@ export function toProject(id: string, repo: string, isPrivate: boolean, f: z.inf
     taught: f.taught,
     stats: f.stats,
     decisions: f.decisions ?? [],
+    languages: f.languages,
+    release: f.release,
     page: f.page,
   };
 }

@@ -45,6 +45,15 @@ export interface Commit {
   url: string;
 }
 
+/** A published release. */
+export interface Release {
+  /** Its tag, e.g. "v0.3.0". */
+  tag: string;
+  /** When it was published. */
+  date: string;
+  url: string;
+}
+
 /** A commit with the files it added, changed or removed, relative to the repo root, sorted. */
 export interface TouchedCommit extends Commit {
   paths: string[];
@@ -90,6 +99,12 @@ export interface GitHubSource {
    * first, each dated by when it was committed, with the paths it touched. Throws RepoUnreadableError for an unreadable repo.
    */
   listCommitsBetween(repo: string, days: CommitDays): Promise<TouchedCommit[]>;
+  /** A repo's published releases (never drafts), newest first. Throws RepoUnreadableError for an unreadable repo. */
+  listReleases(repo: string): Promise<Release[]>;
+  /** The languages GitHub finds in a repo's code, most code first. Throws RepoUnreadableError for an unreadable repo. */
+  listLanguages(repo: string): Promise<string[]>;
+  /** When the default branch's first commit was made; null while the repo has no commits. Throws RepoUnreadableError for an unreadable repo. */
+  firstCommitDate(repo: string): Promise<string | null>;
 }
 
 /** The repo doesn't exist, or the tokens we have can't read it. */

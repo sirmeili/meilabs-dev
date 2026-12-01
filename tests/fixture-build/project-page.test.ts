@@ -70,8 +70,27 @@ describe('a Project page’s spec sheet', () => {
     ]);
   });
 
-  it('is absent when the Stub writes no rows', async () => {
-    expect((await page('/projects/rollcall/')).querySelector('.project-spec-sheet')).toBeNull();
+  it('shows the Stub’s rows first, then the facts worked out from the repo', async () => {
+    const doc = await page('/projects/hushed/');
+
+    expect(rows(doc.querySelector('.project-spec-sheet'))).toEqual([
+      ['Runs on', 'a home server'],
+      ['Release', 'v1.0.0 · 1 release'],
+      ['Started', '04 JUL 2026'],
+    ]);
+  });
+
+  it('is absent when the Stub writes no rows and the repo gives no facts', async () => {
+    expect((await page('/projects/sprout/')).querySelector('.project-spec-sheet')).toBeNull();
+  });
+
+  it('shows Started once, in the spec sheet and not the details table', async () => {
+    const doc = await page('/projects/rollcall/');
+    const started = [...doc.querySelectorAll('.spec-row')].filter((row) => text(row.querySelector('.spec-key')) === 'Started');
+
+    expect(started).toHaveLength(1);
+    expect(started[0].closest('.project-spec-sheet')).not.toBeNull();
+    expect(text(started[0].querySelector('.spec-val'))).toBe('01 SEP 2026');
   });
 });
 
@@ -272,6 +291,70 @@ describe('a Project page’s Surfaces', () => {
 
     expect(doc.querySelector('.project-hero')).not.toBeNull();
     expect(doc.querySelector('.project-surfaces')).toBeNull();
+  });
+});
+
+describe('a Project page’s status badge (#67)', () => {
+  const badge = async (id: string) => text((await page(`/projects/${id}/`)).querySelector('.project-hero .hero-badge'));
+
+  it('shows the latest release when the repo has releases', async () => {
+    expect(await badge('rollcall')).toBe('v0.3.0 released');
+  });
+
+  it('shows a written release over the repo’s', async () => {
+    expect(await badge('tally')).toBe('v2.0.0 released');
+  });
+
+  it('shows the Project’s status when there are no releases', async () => {
+    expect(await badge('sprout')).toBe('Idea');
+  });
+});
+
+describe('a Project page’s spec sheet: facts worked out from the repo (#67)', () => {
+  /** The spec sheet's rows, as [key, value]. */
+  const specRows = (doc: Document) =>
+    [...doc.querySelectorAll('.project-spec-sheet .spec-row')].map((row) => [text(row.querySelector('.spec-key')), text(row.querySelector('.spec-val'))]);
+  const row = (doc: Document, key: string) =>
+    [...doc.querySelectorAll('.project-spec-sheet .spec-row')].find((r) => text(r.querySelector('.spec-key')) === key);
+
+  it('shows the repo’s languages, its latest release with the count, and the written start date', async () => {
+    expect(specRows(await page('/projects/rollcall/'))).toEqual([
+      ['Languages', 'TypeScript, Python, C++'],
+      ['Release', 'v0.3.0 · 2 releases'],
+      ['Started', '01 SEP 2026'],
+    ]);
+  });
+
+  it('links the latest release on a public repo', async () => {
+    const link = row(await page('/projects/rollcall/'), 'Release')?.querySelector('a');
+
+    expect(link?.getAttribute('href')).toBe('https://github.com/sirmeili/rollcall/releases/tag/v0.3.0');
+  });
+
+  it('dates Started from the first commit when no start date is written', async () => {
+    expect(text(row(await page('/projects/hushed/'), 'Started')?.querySelector('.spec-val'))).toBe('04 JUL 2026');
+  });
+
+  it('shows a private Project’s release without a link', async () => {
+    const release = row(await page('/projects/hushed/'), 'Release');
+
+    expect(text(release?.querySelector('.spec-val'))).toBe('v1.0.0 · 1 release');
+    expect(release?.querySelector('a')).toBeNull();
+  });
+
+  it('shows written languages, release and start date over the repo’s', async () => {
+    expect(specRows(await page('/projects/tally/'))).toEqual([
+      ['Languages', 'Rust, WebAssembly'],
+      ['Release', 'v2.0.0'],
+      ['Started', '01 MAR 2025'],
+    ]);
+  });
+
+  it('shows no release row, and no other empty row, when the repo has nothing to show', async () => {
+    const doc = await page('/projects/sprout/');
+
+    expect(specRows(doc)).toEqual([]);
+    expect(doc.querySelector('.project-spec-sheet')).toBeNull();
   });
 });
 

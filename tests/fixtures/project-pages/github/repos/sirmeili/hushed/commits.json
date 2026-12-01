@@ -1,0 +1,4 @@
+[
+  { "sha": "h0c0001", "message": "Begin", "date": "2026-07-04T08:00:00Z", "paths": ["README.md"] },
+  { "sha": "h0c0002", "message": "More", "date": "2026-10-01T08:00:00Z", "paths": ["main.go"] }
+]

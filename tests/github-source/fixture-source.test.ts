@@ -141,4 +141,31 @@ describe('fixture GitHub source', () => {
     );
     expect(await github.readFile('sirmeili/widget', 'entries/2026-11-30-hello.md')).toBeNull();
   });
+
+  it('lists a repo’s releases newest first, leaving out drafts', async () => {
+    expect(await github.listReleases('sirmeili/widget')).toEqual([
+      { tag: 'v0.2.0', date: '2026-11-15T12:00:00Z', url: 'https://github.com/sirmeili/widget/releases/tag/v0.2.0' },
+      { tag: 'v0.1.0', date: '2026-11-05T12:00:00Z', url: 'https://example.com/widget/0.1.0' },
+    ]);
+  });
+
+  it('lists a repo’s languages, most code first', async () => {
+    expect(await github.listLanguages('sirmeili/widget')).toEqual(['TypeScript', 'CSS', 'Shell']);
+  });
+
+  it('lists no releases and no languages for a repo without those files', async () => {
+    expect(await github.listReleases('sirmeili/secret-lab')).toEqual([]);
+    expect(await github.listLanguages('sirmeili/secret-lab')).toEqual([]);
+  });
+
+  it('dates a repo’s first commit from its oldest commit, or null when it has none', async () => {
+    expect(await github.firstCommitDate('sirmeili/widget')).toBe('2026-11-01T10:00:00Z');
+    expect(await github.firstCommitDate('sirmeili/secret-lab')).toBeNull();
+  });
+
+  it('refuses releases, languages and first commit on a repo it can’t read', async () => {
+    await expect(github.listReleases('sirmeili/unreadable')).rejects.toBeInstanceOf(RepoUnreadableError);
+    await expect(github.listLanguages('sirmeili/unreadable')).rejects.toBeInstanceOf(RepoUnreadableError);
+    await expect(github.firstCommitDate('sirmeili/unreadable')).rejects.toBeInstanceOf(RepoUnreadableError);
+  });
 });

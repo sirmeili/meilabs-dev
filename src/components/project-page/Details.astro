@@ -1,6 +1,7 @@
 ---
 // The Project page's details table: status, started, repo, live address,
-// Track/Area, what it grew from, tags.
+// Track/Area, what it grew from, tags. On a page built from a `page:` block,
+// Started is in the spec sheet instead (./SpecSheet.astro), so it's left out here.
 import ItemTrackArea from '../ItemTrackArea.astro';
 import StatusTag from '../StatusTag.astro';
 import { formatDay } from '../../entries/model.ts';
@@ -10,13 +11,15 @@ interface Props {
   project: Project;
   /** The Prototype it grew from, if any. */
   origin?: Prototype;
+  /** Leave out Started: the spec sheet shows it. */
+  withoutStarted?: boolean;
 }
 
-const { project, origin } = Astro.props;
+const { project, origin, withoutStarted = false } = Astro.props;
 ---
 <div class="spec mono">
   <div class="spec-row"><span class="spec-key">Status</span><span class="spec-val"><StatusTag item={project} /></span></div>
-  {project.started && <div class="spec-row"><span class="spec-key">Started</span><span class="spec-val">{formatDay(project.started)}</span></div>}
+  {project.started && !withoutStarted && <div class="spec-row"><span class="spec-key">Started</span><span class="spec-val">{formatDay(project.started)}</span></div>}
   {project.private
     ? <div class="spec-row"><span class="spec-key">Repo</span><span class="spec-val private-repo">private repo</span></div>
     : project.links.repo && <div class="spec-row"><span class="spec-key">Repo</span><span class="spec-val"><a class="link" href={project.links.repo}>{project.repo}</a></span></div>}

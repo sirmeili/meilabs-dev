@@ -1,0 +1,4 @@
+[
+  { "sha": "r0c0001", "message": "Start RollCall", "date": "2026-08-15T09:00:00Z", "paths": ["README.md"] },
+  { "sha": "r0c0002", "message": "Scan badges", "date": "2026-11-20T11:00:00Z", "paths": ["server/scan.py"] }
+]
