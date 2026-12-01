@@ -1,0 +1,5 @@
+# A public Project naming its featured Decision records (#68).
+repo: sirmeili/ledger
+page:
+  bench:
+    featured: [3, 1]

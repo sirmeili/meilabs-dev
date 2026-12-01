@@ -34,7 +34,17 @@ const written = {
   /** How it works: numbered steps, each with a title, body and footer label. */
   steps: z.array(z.strictObject({ title: text, body: text, footer: text })).default([]),
   /** Bench notes' text: a short quote and a paragraph on how the agents built it. Its stats are facts, in the meilabs file (./model.ts). */
-  bench: z.strictObject({ quote: text.optional(), paragraph: text.optional() }).default({}),
+  bench: z
+    .strictObject({
+      quote: text.optional(),
+      paragraph: text.optional(),
+      /**
+       * The Decision records to list, by number, in this order (#68). Without
+       * it, the four newest. A number with no record fails the build (./load.ts).
+       */
+      featured: z.array(z.number().int().positive()).optional(),
+    })
+    .default({}),
   /**
    * "Rendered with it": things that use the Project. Each is a catalog item,
    * `project: <id>` or `prototype: <id>`, linking to its page (an unknown id

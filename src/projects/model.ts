@@ -50,6 +50,11 @@ export const projectFields = z.object({
   ...failure,
   /** Bench notes' numbers, as value and label pairs: written in the meilabs file, or the Stub, never guessed. */
   stats: z.array(z.strictObject({ value: z.union([text, z.number()]).transform(String), label: text })).default([]),
+  /**
+   * Decision records, written in the meilabs file by a repo without an ADR
+   * folder. Written wins: when given, the folder isn't read (./decisions.ts).
+   */
+  decisions: z.array(z.strictObject({ number: z.number().int().positive(), title: text })).optional(),
   /** How the Project page is presented (./page.ts). Written in the Stub. */
   page: pageBlock.optional(),
 });
@@ -70,6 +75,14 @@ export const prototypeFields = z.object({
 export interface Stat {
   value: string;
   label: string;
+}
+
+/** A hard-to-reverse choice written down with its reason: "0003", "No deletes, only reversals". */
+export interface DecisionRecord {
+  number: number;
+  title: string;
+  /** Its file in the repo ("docs/adr/0003-no-deletes.md"), when it's read from the ADR folder. */
+  path?: string;
 }
 
 interface ItemBase {
@@ -95,6 +108,12 @@ export interface Project extends ItemBase {
   taught?: string;
   /** Bench notes' stats, as written. */
   stats: Stat[];
+  /**
+   * Its Decision records: the meilabs file's `decisions:`, else read from the
+   * repo's ADR folder when the Project has a page (./decisions.ts). [] when
+   * there are none.
+   */
+  decisions: DecisionRecord[];
   /** The Stub's `page:` block. Without it, the Project page is the plain one. */
   page?: ProjectPage;
 }
@@ -157,6 +176,7 @@ export function toProject(id: string, repo: string, isPrivate: boolean, f: z.inf
     why: f.why,
     taught: f.taught,
     stats: f.stats,
+    decisions: f.decisions ?? [],
     page: f.page,
   };
 }

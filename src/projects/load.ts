@@ -10,14 +10,19 @@
 //   3. fetch the meilabs file missing-meilabs-file, repo-unreadable
 //   4. merge, check fields    page-on-prototype, invalid-page-block (the Stub's
 //                             `page:` block, ./page.ts), invalid-meilabs-file
+//   5. Decision records       read from the repo's ADR folder for a Project
+//                             with a page and no written `decisions:`
+//                             (./decisions.ts): repo-unreadable
 // Then over the whole catalog:
-//   5. cross refs             broken-ref (grew-from-prototype, page.rendered-with)
-//   6. itemChecks             per-item checks, incl. the leak guard (private-repo-leak)
+//   6. cross refs             broken-ref (grew-from-prototype, page.rendered-with),
+//                             missing-decision-record (page.bench.featured)
+//   7. itemChecks             per-item checks, incl. the leak guard (private-repo-leak)
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { RepoUnreadableError, type GitHubSource, type Visibility } from '../github/index.ts';
 import type { Finding } from '../build-rules/index.ts';
+import { missingFeatured, readDecisionRecords } from './decisions.ts';
 import {
   ITEM_KINDS,
   MEILABS_FILE,
@@ -217,6 +222,16 @@ const renderedWithKnownItems: ItemCheck = (item, catalog) => {
   });
 };
 
+/** Every Decision record a Project page features must exist. */
+const featuredDecisionRecordsExist: ItemCheck = (item) => {
+  if (item.kind !== 'project') return [];
+  const featured = item.page?.bench.featured ?? [];
+  return missingFeatured(item).map((n) => ({
+    rule: 'missing-decision-record',
+    message: `${STUB_FOLDERS.project}/${item.id}.yaml: page.bench.featured[${featured.indexOf(n)}] names Decision record ${n}, which ${item.repo} doesn't have`,
+  }));
+};
+
 /** Every string an item shows, with the field it's in ("summary", "links.live"). The `repo` name itself isn't shown as a link. */
 function shownText(value: unknown, at = ''): [string, string][] {
   if (typeof value === 'string') return [[at, value]];
@@ -253,7 +268,7 @@ const privateRepoNotLinked: ItemCheck = (item) => {
 };
 
 /** Every check run over each loaded item. Add new ones here. */
-export const itemChecks: ItemCheck[] = [grewFromKnownPrototype, renderedWithKnownItems, privateRepoNotLinked];
+export const itemChecks: ItemCheck[] = [grewFromKnownPrototype, renderedWithKnownItems, featuredDecisionRecordsExist, privateRepoNotLinked];
 
 export async function loadCatalog({ contentRoot, github }: LoadContext): Promise<LoadResult> {
   const errors: Finding[] = [];
@@ -265,6 +280,15 @@ export async function loadCatalog({ contentRoot, github }: LoadContext): Promise
       const fetched = await fetchMeilabsFile(stub, github, errors);
       if (!fetched) continue;
       const item = toItem(stub, access, fetched, errors);
+      if (item?.kind === 'project' && item.page && !('decisions' in fetched) && !('decisions' in stub.fields)) {
+        try {
+          item.decisions = await readDecisionRecords(github, stub.repo);
+        } catch (e) {
+          if (!(e instanceof RepoUnreadableError)) throw e;
+          errors.push(unreadable(stub, e, access.private));
+          continue;
+        }
+      }
       if (item?.kind === 'project') catalog.projects.push(item);
       else if (item?.kind === 'prototype') catalog.prototypes.push(item);
     }
