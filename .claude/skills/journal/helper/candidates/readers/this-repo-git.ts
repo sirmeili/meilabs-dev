@@ -12,6 +12,7 @@
 // only touch Entries, or only Learning records and Lessons, are left out.
 import { git, gitOk, logCommits, mainBranch, type LoggedCommit } from '../git.ts';
 import { type Candidate, SITE_REPO_PRIVATE, type Skipped, type SourceReader } from '../types.ts';
+import { flagReverts } from '../reverts.ts';
 import { isLearningSourcePath } from './learning.ts';
 
 /**
@@ -21,9 +22,6 @@ import { isLearningSourcePath } from './learning.ts';
  */
 const leftOut = (paths: string[]) =>
   paths.length > 0 && (paths.every((p) => p.startsWith('entries/')) || paths.every(isLearningSourcePath));
-
-/** The sha a revert commit names in its message ("This reverts commit <sha>."), if it is one. */
-const revertedSha = (c: LoggedCommit) => /This reverts commit ([0-9a-f]{7,40})/.exec(c.body)?.[1];
 
 /** Branch names (local, and origin's without "origin/") other than main, HEAD and /journal's own. */
 function branches(repoDir: string): { name: string; ref: string }[] {
@@ -77,13 +75,7 @@ const reader: SourceReader = {
       }
     }
 
-    for (const { logged, candidate } of commits.values()) {
-      const reverted = revertedSha(logged);
-      if (!reverted) continue;
-      candidate.signals.push('revert');
-      const target = [...commits.values()].find(({ logged: l }) => l.sha.startsWith(reverted));
-      if (target && !target.candidate.signals.includes('revert')) target.candidate.signals.push('revert');
-    }
+    flagReverts([...commits.values()].map(({ logged, candidate }) => ({ logged, signals: candidate.signals })));
 
     const candidates = [...commits.values()].map((c) => c.candidate).filter((c) => !leftOut(c.paths)).reverse();
     return { candidates, skipped };

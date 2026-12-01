@@ -14,7 +14,9 @@
 // meilabs file is the only file read, metadata and not code. A private clone
 // gives commit metadata and paths only (spec #38, "Boundaries"), so a private
 // repo's signals come from its stub alone. notes.project or notes.prototype
-// names the stub.
+// names the stub. A revert and the commit it reverts are both flagged
+// `revert`, as in this repo. Only the default branch is read, so abandoned
+// branches in these repos aren't looked for.
 import { realpathSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -23,6 +25,7 @@ import { RepoUnreadableError, type GitHubSource } from '../../../../../../src/gi
 import { readAllStubs, type Stub } from '../../../../../../src/projects/load.ts';
 import { MEILABS_FILE, mergeStub } from '../../../../../../src/projects/model.ts';
 import { fileAt, git, gitOk, logCommits, type LoggedCommit } from '../git.ts';
+import { flagReverts } from '../reverts.ts';
 import type { Candidate, Signal, Skipped, SourceReader } from '../types.ts';
 
 /** "owner/name" (lowercase) from a GitHub remote URL: https, ssh or scp-like, with or without .git. */
@@ -127,8 +130,9 @@ const reader: SourceReader = {
 
       const fields = isPrivate ? stub.fields : mergeStub(await meilabsFile(stub, clone, github), stub.fields);
       const signals = signalsOf(fields, stub);
-      for (const c of commits) {
-        candidates.push({
+      const found = commits.map((c) => ({
+        logged: c,
+        candidate: {
           source: { commit: `${stub.repo}@${c.sha}` },
           date: c.date,
           repo: stub.repo,
@@ -137,8 +141,10 @@ const reader: SourceReader = {
           private: isPrivate,
           signals: [...signals],
           notes: stub.kind === 'project' ? { project: stub.id } : { prototype: stub.id },
-        });
-      }
+        } satisfies Candidate,
+      }));
+      flagReverts(found.map(({ logged, candidate }) => ({ logged, signals: candidate.signals })));
+      candidates.push(...found.map((f) => f.candidate));
     }
     return { candidates, skipped };
   },

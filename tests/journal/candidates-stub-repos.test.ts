@@ -178,4 +178,41 @@ describe('the repos Project and Prototype stubs name', () => {
 
     expect(s.candidates().sources.map((c) => [c.summary, c.signals])).toEqual([['Disprove it quietly', []]]);
   });
+
+  it('flags a revert in a clone, and the commit it reverts', async () => {
+    const s = await setup();
+    await s.stub('projects/lab.yaml', 'repo: sirmeili/lab');
+    const commit = await s.clone('lab', 'https://github.com/sirmeili/lab.git');
+    const tried = await commit('2026-11-05', 'Add a flaky cache');
+    const cloneDir = path.join(path.dirname(s.root), 'clones', 'lab');
+    git(cloneDir, ['revert', '--no-edit', tried], { GIT_AUTHOR_DATE: '2026-11-06T12:00:00Z', GIT_COMMITTER_DATE: '2026-11-06T12:00:00Z' });
+    await commit('2026-11-07', 'Ordinary work');
+
+    expect(s.candidates().sources.map((c) => [c.summary, c.signals])).toEqual([
+      ['Add a flaky cache', ['revert']],
+      ['Revert "Add a flaky cache"', ['revert']],
+      ['Ordinary work', []],
+    ]);
+  });
+
+  it('flags a revert read through the GitHub source, by its body or only its subject, and the commit it reverts', async () => {
+    const s = await setup();
+    await s.stub('prototypes/widget.yaml', 'repo: sirmeili/widget');
+    await s.onGitHub('sirmeili/widget', {
+      'repo.json': '{"visibility": "public"}',
+      'commits.json': JSON.stringify([
+        { sha: 'a'.repeat(40), message: 'Try a new parser', date: '2026-11-05T10:00:00Z', paths: ['parse.ts'] },
+        { sha: 'b'.repeat(40), message: `Back out the parser\n\nThis reverts commit ${'a'.repeat(40)}.`, date: '2026-11-06T10:00:00Z', paths: ['parse.ts'] },
+        { sha: 'c'.repeat(40), message: 'Revert "Speed up the build" (#12)', date: '2026-11-07T10:00:00Z', paths: ['build.ts'] },
+        { sha: 'd'.repeat(40), message: 'Ordinary work', date: '2026-11-08T10:00:00Z', paths: ['x.ts'] },
+      ]),
+    });
+
+    expect(s.candidates().sources.map((c) => [c.summary, c.signals])).toEqual([
+      ['Try a new parser', ['revert']],
+      ['Back out the parser', ['revert']],
+      ['Revert "Speed up the build" (#12)', ['revert']],
+      ['Ordinary work', []],
+    ]);
+  });
 });

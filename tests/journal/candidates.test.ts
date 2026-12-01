@@ -224,6 +224,17 @@ describe('signals that suggest a dead end', () => {
     ]);
   });
 
+  it('flags a revert whose subject alone says so, as a squash-merged revert PR writes it', async () => {
+    const s = await site();
+    await s.commit('2026-11-05', 'Revert "Speed up the build" (#12)');
+    await s.commit('2026-11-07', 'Ordinary work');
+
+    expect(s.candidates('2026-11-20', '--since', '2026-11-01').sources.map((c) => [c.summary, c.signals])).toEqual([
+      ['Revert "Speed up the build" (#12)', ['revert']],
+      ['Ordinary work', []],
+    ]);
+  });
+
   it('flags the commits of a branch main moved on without, and leaves out a branch still in progress', async () => {
     const s = await site();
     await s.commit('2026-11-01', 'Base');
