@@ -139,3 +139,29 @@ describe('Learning records as Sources', () => {
     });
   });
 });
+
+describe('Lessons as Sources', () => {
+  it('returns a new Lesson as the commit that added it, with its Track and Area', async () => {
+    const s = await site();
+    const sha = await s.commit('2026-11-14', 'Add a lesson on red-green', {
+      [`${LESSONS}/0001-red-then-green.html`]: lesson('Red, then green', 'testing-ai-written-code'),
+    });
+
+    expect(s.candidates('2026-11-20', '--since', '2026-11-01')).toEqual([
+      {
+        source: { commit: `${SITE}@${sha}` },
+        date: '2026-11-14',
+        repo: SITE,
+        paths: [`${LESSONS}/0001-red-then-green.html`],
+        summary: 'Red, then green',
+        private: false,
+        signals: [],
+        notes: {
+          track: 'agentic-engineering',
+          area: 'agentic-engineering/testing-ai-written-code',
+          lesson: `${LESSONS}/0001-red-then-green.html`,
+        },
+      },
+    ]);
+  });
+});

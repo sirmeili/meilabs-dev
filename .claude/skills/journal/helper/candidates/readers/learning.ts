@@ -97,10 +97,20 @@ const reader: SourceReader = {
       notes: { track, ...(typeof area === 'string' && area.trim() ? { area: `${track}/${area.trim()}` } : {}) },
     });
 
+    const lessonAdded = (c: Change, text: string): Candidate => {
+      const { title, area } = parseTutorHtml(text);
+      const track = c.file.split('/')[1];
+      const found = base(c, track, area, title ?? path.basename(c.file));
+      return { source: { commit: `${siteRepo}@${c.sha}` }, ...found, signals: [], notes: { ...found.notes, lesson: c.file } };
+    };
+
     for (const c of changes(contentRoot, main)) {
       const text = show(contentRoot, c.sha, c.file) ?? '';
       const rec = recordAt(c.file);
-      if (!rec) continue;
+      if (!rec) {
+        if (c.status === 'A') candidates.push(lessonAdded(c, text));
+        continue;
+      }
       const supersededBy = supersededNumber(text);
       if (c.status === 'M' && (supersededBy === undefined || supersededNumber(show(contentRoot, `${c.sha}^`, c.file)) !== undefined)) continue;
       const { data, body } = record(text);
