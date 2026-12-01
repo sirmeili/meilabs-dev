@@ -4,7 +4,7 @@ import Base from '../../layouts/Base.astro';
 import { sectionCrumbs } from '../../nav/breadcrumbs.ts';
 import { sectionByKey } from '../../sections/index.ts';
 import { getSkills } from '../../skills/collection.ts';
-import { MEISKILLS_REPO, homeBadge, marketplaceAddCommand } from '../../skills/model.ts';
+import { MEISKILLS_REPO, homeBadge, marketplaceAddCommand, skillHref } from '../../skills/model.ts';
 import '../../styles/ledger.css';
 import '../../styles/skills.css';
 
@@ -40,7 +40,7 @@ const skills = await getSkills();
         <ul class="skill-list">
           {skills.map((s) => (
             <li>
-              <a class="skill-name" href={`/skills/${s.id}/`}>{s.data.name}</a>
+              <a class="skill-name" href={skillHref(s.id)}>{s.data.name}</a>
               <span class="skill-home mono">{homeBadge(s.data.home)}{s.data.home.kind === 'installable' && ` · ${s.data.home.plugin}`}</span>
               {s.data.description && <p class="skill-desc">{s.data.description}</p>}
             </li>

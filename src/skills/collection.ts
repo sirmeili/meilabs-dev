@@ -2,7 +2,7 @@
 // cite them. Pages use these, never getCollection('skills') directly.
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { getPublishedEntries, type EntryRecord } from '../entries/collection.ts';
-import { parseSource } from '../entries/model.ts';
+import { entriesCitingMatching } from '../entries/model.ts';
 
 export type SkillRecord = CollectionEntry<'skills'>;
 
@@ -14,10 +14,5 @@ export async function getSkills(): Promise<SkillRecord[]> {
 
 /** Published Entries citing a Skill as a Source (`skill: <id>`), newest first. */
 export async function entriesCiting(skillId: string): Promise<EntryRecord[]> {
-  return (await getPublishedEntries()).filter((e) =>
-    e.data.sources.some((raw) => {
-      const source = parseSource(raw);
-      return source?.kind === 'skill' && source.id === skillId;
-    }),
-  );
+  return entriesCitingMatching(await getPublishedEntries(), (source) => source.kind === 'skill' && source.id === skillId);
 }

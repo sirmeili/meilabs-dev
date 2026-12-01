@@ -1,6 +1,9 @@
 // Entries as plain data, and the views derived from them. No I/O here: the
 // pages get Entries from ./collection.ts and pass them in.
-import { recordHref } from '../learning/model.ts';
+import { courseHref } from '../courses/model.ts';
+import { areaHref, recordHref, trackHref } from '../learning/model.ts';
+import { itemHref } from '../projects/model.ts';
+import { skillHref } from '../skills/model.ts';
 
 export const ENTRY_KINDS = ['note', 'milestone', 'dead-end', 'decision'] as const;
 export type EntryKind = (typeof ENTRY_KINDS)[number];
@@ -58,50 +61,94 @@ export function prevNext<T>(newestFirst: readonly T[], index: number): { prev?: 
   return { prev: newestFirst[index + 1], next: index > 0 ? newestFirst[index - 1] : undefined };
 }
 
-/** What an Entry can be about. */
-export const ABOUT_TYPES = ['project', 'prototype', 'track', 'area', 'course'] as const;
-export type AboutType = (typeof ABOUT_TYPES)[number];
+/**
+ * The ref types: the items an `about:` ref or a Source can name, by type.
+ * Each says how a ref's value parses into the item's id (null when it's
+ * malformed), where the item's page is, and how a Source to it is labelled.
+ * Whether an item exists (build rules, src/build-rules/entries.ts) and what
+ * it's called (src/entries/refs.ts) need I/O, so they live in tables keyed by
+ * the same types.
+ */
+export interface RefTypeInfo {
+  parse(value: string): string | null;
+  href(id: string): string;
+  label: string;
+}
 
-export interface AboutRef {
-  type: AboutType;
+const nonEmpty = (value: string) => value || null;
+const RECORD_ID = /^([a-z0-9]+(?:-[a-z0-9]+)*)\/((\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*)$/;
+
+export const REF_TYPES = {
+  project: { parse: nonEmpty, href: (id) => itemHref({ kind: 'project', id }), label: 'Project' },
+  prototype: { parse: nonEmpty, href: (id) => itemHref({ kind: 'prototype', id }), label: 'Prototype' },
+  /** `track: <slug>` */
+  track: { parse: nonEmpty, href: trackHref, label: 'Track' },
+  /** `area: <track>/<slug>` */
+  area: { parse: nonEmpty, href: (id) => areaHref(...splitOnce(id)), label: 'Area' },
+  course: { parse: nonEmpty, href: courseHref, label: 'Course' },
+  skill: { parse: (value) => value.trim() || null, href: skillHref, label: 'Skill' },
+  /** `record: <track>/NNNN-<slug>`. Records have no page of their own: a ref goes to its anchor on the Track page. */
+  record: {
+    parse: (value) => (RECORD_ID.test(value) ? value : null),
+    href: (id) => {
+      const [, track, , number] = RECORD_ID.exec(id) ?? [];
+      return recordHref(track, Number(number));
+    },
+    label: 'Learning record',
+  },
+} as const satisfies Record<string, RefTypeInfo>;
+
+export type RefType = keyof typeof REF_TYPES;
+
+/** "agentic-engineering/evals" -> ["agentic-engineering", "evals"] */
+function splitOnce(id: string): [string, string] {
+  const i = id.indexOf('/');
+  return [id.slice(0, i), id.slice(i + 1)];
+}
+
+/** A ref to one item: `{<type>: <id>}`. */
+export interface Ref<T extends RefType = RefType> {
+  type: T;
   id: string;
 }
 
-/** A `{<type>: <id>}` ref from `about:`, or null if it isn't one. */
-export function parseAboutRef(raw: unknown): AboutRef | null {
+/** A `{<type>: <id>}` ref, if it's one of `types` and its id parses; else null. */
+function parseRef<T extends RefType>(raw: unknown, types: readonly T[]): Ref<T> | null {
   if (!raw || typeof raw !== 'object') return null;
   const pairs = Object.entries(raw);
   if (pairs.length !== 1) return null;
-  const [type, id] = pairs[0];
-  if (!(ABOUT_TYPES as readonly string[]).includes(type) || typeof id !== 'string' || !id) return null;
-  return { type: type as AboutType, id };
+  const [type, value] = pairs[0];
+  if (!(types as readonly string[]).includes(type) || typeof value !== 'string') return null;
+  const id = REF_TYPES[type as T].parse(value);
+  return id ? { type: type as T, id } : null;
 }
 
-export interface AboutLink extends AboutRef {
+/** What an Entry can be about. */
+export const ABOUT_TYPES = ['project', 'prototype', 'track', 'area', 'course'] as const satisfies readonly RefType[];
+export type AboutType = (typeof ABOUT_TYPES)[number];
+
+export type AboutRef = Ref<AboutType>;
+
+/** A `{<type>: <id>}` ref from `about:`, or null if it isn't one. */
+export function parseAboutRef(raw: unknown): AboutRef | null {
+  return parseRef(raw, ABOUT_TYPES);
+}
+
+export interface RefLink<T extends RefType = RefType> extends Ref<T> {
   href: string;
   label: string;
 }
 
-/**
- * Where an `about:` ref links, and what it reads as: the item's name from
- * `titles`, else its id. Track refs (`agentic-engineering`) and Area
- * refs (`agentic-engineering/evals`) both live under /learning/; Project and
- * Prototype addresses are placeholders until their tickets give them pages.
- */
-export function aboutLink(ref: AboutRef, titles?: RefTitles): AboutLink {
-  const href = {
-    project: `/projects/${ref.id}/`,
-    prototype: `/prototypes/${ref.id}/`,
-    track: `/learning/${ref.id}/`,
-    area: `/learning/${ref.id}/`,
-    course: `/courses/${ref.id}/`,
-  }[ref.type];
-  return { ...ref, href, label: titles?.get(refKey(ref.type, ref.id)) ?? ref.id };
+export type AboutLink = RefLink<AboutType>;
+
+/** Where a ref links, and what it reads as: the item's name from `titles`, else its id. */
+export function refLink<T extends RefType>(ref: Ref<T>, titles?: RefTitles): RefLink<T> {
+  return { ...ref, href: REF_TYPES[ref.type].href(ref.id), label: titles?.get(refKey(ref.type, ref.id)) ?? ref.id };
 }
 
 /** An Entry's `about:` refs, as links. */
 export function aboutLinks(about: readonly unknown[], titles?: RefTitles): AboutLink[] {
-  return about.map(parseAboutRef).flatMap((ref) => (ref ? [aboutLink(ref, titles)] : []));
+  return about.map(parseAboutRef).flatMap((ref) => (ref ? [refLink(ref, titles)] : []));
 }
 
 /**
@@ -111,20 +158,44 @@ export function aboutLinks(about: readonly unknown[], titles?: RefTitles): About
  */
 export type RefTitles = ReadonlyMap<string, string>;
 
-export const refKey = (type: string, id: string) => `${type}:${id}`;
+export const refKey = (type: RefType, id: string) => `${type}:${id}`;
+
+/** Entries with an `about:` ref that `matches` accepts, in the order given. */
+export function entriesAboutMatching<T extends { data: { about: readonly unknown[] } }>(
+  entries: readonly T[],
+  matches: (ref: AboutRef) => boolean,
+): T[] {
+  return entries.filter((e) => e.data.about.some((raw) => {
+    const ref = parseAboutRef(raw);
+    return !!ref && matches(ref);
+  }));
+}
+
+/** Entries with a Source that `matches` accepts, in the order given. */
+export function entriesCitingMatching<T extends { data: { sources: readonly unknown[] } }>(
+  entries: readonly T[],
+  matches: (source: Source) => boolean,
+): T[] {
+  return entries.filter((e) => e.data.sources.some((raw) => {
+    const source = parseSource(raw);
+    return !!source && matches(source);
+  }));
+}
 
 export const SOURCE_MEDIA =['video', 'podcast', 'article', 'book', 'talk'] as const;
 export type SourceMedium = (typeof SOURCE_MEDIA)[number];
+
+/** The ref types a Source can name (`course: <slug>`, `skill: <id>`, `record: <track>/NNNN-<slug>`). */
+export const SOURCE_REF_TYPES = ['course', 'skill', 'record'] as const satisfies readonly RefType[];
+export type SourceRefType = (typeof SOURCE_REF_TYPES)[number];
 
 /** What an Entry is based on, shown in its "Based on" footer. */
 export type Source =
   | { kind: 'url'; url: string; title: string; medium?: SourceMedium }
   | { kind: 'commit'; repo: string; sha: string }
   | { kind: 'issue'; repo: string; number: number }
-  | { kind: 'course'; slug: string }
-  | { kind: 'skill'; id: string }
-  /** A Learning record: `record: <track>/NNNN-<slug>`. */
-  | { kind: 'record'; track: string; id: string; number: number };
+  /** An item on this site; whether it exists is a build rule (src/build-rules/entries.ts). */
+  | { kind: SourceRefType; id: string };
 
 /** Whether a Source may be shown: commits in a private repo are left out, so the repo doesn't leak. */
 export function isShownSource(source: Source, privateRepos: ReadonlySet<string>): boolean {
@@ -134,7 +205,6 @@ export function isShownSource(source: Source, privateRepos: ReadonlySet<string>)
 const REPO = '[\\w.-]+/[\\w.-]+';
 const COMMIT_REF = new RegExp(`^(${REPO})@([0-9a-f]{7,40})$`);
 const ISSUE_REF = new RegExp(`^(${REPO})#([1-9]\\d*)$`);
-const RECORD_REF = /^([a-z0-9]+(?:-[a-z0-9]+)*)\/((\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*)$/;
 
 /**
  * A Source from `sources:`, or null if it's broken: an unknown kind, a
@@ -162,19 +232,8 @@ export function parseSource(raw: unknown): Source | null {
     const m = ISSUE_REF.exec(value);
     return m ? { kind: 'issue', repo: m[1], number: Number(m[2]) } : null;
   }
-  if (keys[0] === 'record') {
-    const m = RECORD_REF.exec(value);
-    return m ? { kind: 'record', track: m[1], id: m[2], number: Number(m[3]) } : null;
-  }
-  if (keys[0] === 'course') {
-    // Whether the Course exists is a build rule.
-    return value ? { kind: 'course', slug: value } : null;
-  }
-  if (keys[0] === 'skill') {
-    // Whether the Skill exists is a build rule (src/build-rules/entries.ts).
-    return value.trim() ? { kind: 'skill', id: value.trim() } : null;
-  }
-  return null;
+  const ref = parseRef(raw, SOURCE_REF_TYPES);
+  return ref ? { kind: ref.type, id: ref.id } : null;
 }
 
 const VIDEO_HOSTS = ['youtube.com', 'youtu.be', 'youtube-nocookie.com'];
@@ -243,21 +302,9 @@ export function viewSource(source: Source, titles?: RefTitles): SourceView {
         href: `https://github.com/${source.repo}/issues/${source.number}`,
         text: `${source.repo}#${source.number}`,
       };
-    case 'record':
-      return {
-        label: 'Learning record',
-        icon: 'link',
-        href: recordHref(source.track, source.number),
-        text: titles?.get(refKey('record', `${source.track}/${source.id}`)) ?? `${source.track}/${source.id}`,
-      };
-    case 'course':
-      return {
-        label: 'Course',
-        icon: 'link',
-        href: `/courses/${source.slug}/`,
-        text: titles?.get(refKey('course', source.slug)) ?? source.slug,
-      };
-    case 'skill':
-      return { label: 'Skill', icon: 'link', href: `/skills/${source.id}/`, text: titles?.get(refKey('skill', source.id)) ?? source.id };
+    default: {
+      const link = refLink({ type: source.kind, id: source.id }, titles);
+      return { label: REF_TYPES[source.kind].label, icon: 'link', href: link.href, text: link.label };
+    }
   }
 }

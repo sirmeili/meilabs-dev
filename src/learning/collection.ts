@@ -4,7 +4,7 @@
 import { getCollection } from 'astro:content';
 import { readBuildConfig } from '../config.ts';
 import type { EntryRecord } from '../entries/collection.ts';
-import { parseAboutRef } from '../entries/model.ts';
+import { entriesAboutMatching } from '../entries/model.ts';
 import { readLearning } from './files.ts';
 import type { Track } from './model.ts';
 
@@ -32,20 +32,10 @@ export async function recordHtml(): Promise<Map<string, string>> {
 
 /** The Entries about a Track, or any of its Areas. */
 export function entriesInTrack(entries: readonly EntryRecord[], track: string): EntryRecord[] {
-  return entries.filter((e) =>
-    e.data.about.some((raw) => {
-      const ref = parseAboutRef(raw);
-      return (ref?.type === 'track' && ref.id === track) || (ref?.type === 'area' && ref.id.startsWith(`${track}/`));
-    }),
-  );
+  return entriesAboutMatching(entries, (ref) => (ref.type === 'track' && ref.id === track) || (ref.type === 'area' && ref.id.startsWith(`${track}/`)));
 }
 
 /** The Entries about one Area. */
 export function entriesInArea(entries: readonly EntryRecord[], track: string, area: string): EntryRecord[] {
-  return entries.filter((e) =>
-    e.data.about.some((raw) => {
-      const ref = parseAboutRef(raw);
-      return ref?.type === 'area' && ref.id === `${track}/${area}`;
-    }),
-  );
+  return entriesAboutMatching(entries, (ref) => ref.type === 'area' && ref.id === `${track}/${area}`);
 }

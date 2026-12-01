@@ -1,6 +1,11 @@
 // Courses as plain data, and the views derived from them. No I/O here: pages
 // get Courses from ./collection.ts and pass them in.
 
+export const COURSES_HREF = '/courses/';
+
+/** A Course's page. */
+export const courseHref = (slug: string) => `${COURSES_HREF}${slug}/`;
+
 export const COURSE_KINDS = ['course', 'book', 'video-series', 'other'] as const;
 export type CourseKind = (typeof COURSE_KINDS)[number];
 

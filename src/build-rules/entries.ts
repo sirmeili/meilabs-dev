@@ -4,7 +4,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { isoDay, parseEntryFilename } from '../entries/files.ts';
-import { parseAboutRef, parseSource, type Source } from '../entries/model.ts';
+import { parseAboutRef, parseSource, type RefType, type Source } from '../entries/model.ts';
 import { courseSlugs } from '../courses/files.ts';
 import { readLearning } from '../learning/files.ts';
 import { learningRefs } from '../learning/model.ts';
@@ -32,32 +32,23 @@ async function readEntryFiles(contentRoot: string): Promise<EntryFile[]> {
 }
 
 /**
- * The items a ref can name, by type. Types missing here have no items yet, so
- * any ref to one is broken. Learning adds `track`, `area` and `record` (Sources
- * only).
+ * The ids of the items that exist, for every ref type (REF_TYPES in
+ * src/entries/model.ts), read from the content root and the GitHub source.
+ * Used for `about:` refs and for Sources that name an item.
  */
-async function knownAboutItems(contentRoot: string, github: GitHubSource): Promise<Record<string, Set<string>>> {
+async function knownItems(contentRoot: string, github: GitHubSource): Promise<Record<RefType, Set<string>>> {
   return {
-    course: await courseSlugs(contentRoot),
-    ...learningRefs((await readLearning(contentRoot)).tracks),
-    skill: new Set((await findSkills({ contentRoot, github })).map((s) => s.id)),
     project: new Set(await stubIds(contentRoot, 'project')),
     prototype: new Set(await stubIds(contentRoot, 'prototype')),
+    course: await courseSlugs(contentRoot),
+    skill: new Set((await findSkills({ contentRoot, github })).map((s) => s.id)),
+    ...learningRefs((await readLearning(contentRoot)).tracks),
   };
 }
 
-/** Whether a well-formed Source names something that exists (commits and issues are format-checked only). */
-function sourceExists(source: Source, known: Record<string, Set<string>>): boolean {
-  switch (source.kind) {
-    case 'course':
-      return !!known.course?.has(source.slug);
-    case 'record':
-      return !!known.record?.has(`${source.track}/${source.id}`);
-    case 'skill':
-      return !!known.skill?.has(source.id);
-    default:
-      return true;
-  }
+/** Whether a well-formed Source names something that exists (urls, commits and issues are format-checked only). */
+function sourceExists(source: Source, known: Record<RefType, Set<string>>): boolean {
+  return source.kind === 'url' || source.kind === 'commit' || source.kind === 'issue' || known[source.kind].has(source.id);
 }
 
 /** Why a repo can't be read, or undefined when it can. */
@@ -71,8 +62,8 @@ async function repoUnreadable(github: GitHubSource, repo: string): Promise<strin
   }
 }
 
-/** "project: widget", how a ref reads in a message. */
-function showRef(ref: unknown): string {
+/** "project: widget": how a raw ref or Source reads in a message. */
+function describeRef(ref: unknown): string {
   if (ref && typeof ref === 'object') {
     return Object.entries(ref).map(([k, v]) => `${k}: ${String(v)}`).join(', ') || '{}';
   }
@@ -81,14 +72,14 @@ function showRef(ref: unknown): string {
 
 export const entryRules: BuildRule = async ({ contentRoot, github }) => {
   const errors: Finding[] = [];
-  const known = await knownAboutItems(contentRoot, github);
+  const known = await knownItems(contentRoot, github);
   for (const { name, data } of await readEntryFiles(contentRoot)) {
     const file = `entries/${name}`;
     const about = Array.isArray(data.about) ? data.about : [];
     for (const ref of about) {
       const parsed = parseAboutRef(ref);
-      if (!parsed || !known[parsed.type]?.has(parsed.id)) {
-        errors.push({ rule: 'broken-ref', message: `${file} is about "${showRef(ref)}", which doesn't exist` });
+      if (!parsed || !known[parsed.type].has(parsed.id)) {
+        errors.push({ rule: 'broken-ref', message: `${file} is about "${describeRef(ref)}", which doesn't exist` });
       }
     }
     const sources = Array.isArray(data.sources) ? data.sources : [];
@@ -97,10 +88,10 @@ export const entryRules: BuildRule = async ({ contentRoot, github }) => {
       if (!parsed) {
         errors.push({
           rule: 'broken-ref',
-          message: `${file} has a Source "${showRef(source)}" that isn't a url (with a title), commit, issue, course, skill or record`,
+          message: `${file} has a Source "${describeRef(source)}" that isn't a url (with a title), commit, issue, course, skill or record`,
         });
       } else if (!sourceExists(parsed, known)) {
-        errors.push({ rule: 'broken-ref', message: `${file} has a Source "${showRef(source)}", which doesn't exist` });
+        errors.push({ rule: 'broken-ref', message: `${file} has a Source "${describeRef(source)}", which doesn't exist` });
       }
       if (parsed?.kind === 'commit') {
         // "Based on" hides commits in private repos, so it must know each repo's visibility.
@@ -108,7 +99,7 @@ export const entryRules: BuildRule = async ({ contentRoot, github }) => {
         if (unreadable) {
           errors.push({
             rule: 'source-repo-unreadable',
-            message: `${file} has a Source "${showRef(source)}", but ${unreadable}, so there's no telling whether it's private`,
+            message: `${file} has a Source "${describeRef(source)}", but ${unreadable}, so there's no telling whether it's private`,
           });
         }
       }

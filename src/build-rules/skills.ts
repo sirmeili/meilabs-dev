@@ -4,7 +4,8 @@
 // or quotes what it found there: it says "a private repo skill folder in
 // <repo>" (the repo's name is already public, in its stub).
 import { discoverSkills } from '../skills/discover.ts';
-import { cameFromLinks, type Skill } from '../skills/model.ts';
+import { refLink } from '../entries/model.ts';
+import { skillHref, type Skill } from '../skills/model.ts';
 import { linkIntoRepo } from '../projects/load.ts';
 import type { BuildRule, Finding } from './index.ts';
 
@@ -29,7 +30,7 @@ function shownFields(skill: Skill): [string, string | undefined][] {
     ['description', skill.description],
     ['adapted-from', skill.adaptedFrom?.url],
     ['SKILL.md', skill.body],
-    ...cameFromLinks(skill.cameFrom).flatMap((l): [string, string][] => [['came-from', l.href], ['came-from', l.label]]),
+    ...skill.cameFrom.map((ref) => refLink(ref)).flatMap((l): [string, string][] => [['came-from', l.href], ['came-from', l.label]]),
   ];
 }
 
@@ -43,7 +44,7 @@ export const skillRules: BuildRule = async (ctx) => {
   for (const [id, same] of sharing) {
     if (same.length < 2) continue;
     const where = same.map((s) => describeFolder(s.home.repo, s.folder, isPrivateSkill(s)));
-    const name = same.every(isPrivateSkill) ? 'a folder name' : `the folder name "${id}", so they'd share /skills/${id}/`;
+    const name = same.every(isPrivateSkill) ? 'a folder name' : `the folder name "${id}", so they'd share ${skillHref(id)}`;
     errors.push({
       rule: 'duplicate-skill',
       message: `Skills in ${where.join(' and ')} share ${name}; rename one, or mark a Repo skill "not-mine: true"`,

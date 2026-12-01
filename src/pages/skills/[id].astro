@@ -5,11 +5,12 @@ import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import CommitList from '../../components/CommitList.astro';
 import EntryRow from '../../components/EntryRow.astro';
+import { refLink } from '../../entries/model.ts';
 import { refTitles } from '../../entries/refs.ts';
 import { sectionCrumbs } from '../../nav/breadcrumbs.ts';
 import { sectionByKey } from '../../sections/index.ts';
 import { entriesCiting, getSkills, type SkillRecord } from '../../skills/collection.ts';
-import { cameFromLinks, folderUrl, homeBadge, installCommands } from '../../skills/model.ts';
+import { folderUrl, homeBadge, installCommands } from '../../skills/model.ts';
 import '../../styles/ledger.css';
 import '../../styles/skills.css';
 
@@ -26,7 +27,8 @@ const { name, description, home, cameFrom, adaptedFrom, commits } = skill.data;
 const section = sectionByKey('skills');
 const where = folderUrl({ home, folder: skill.data.folder });
 const commands = installCommands({ id: skill.id, home });
-const came = cameFromLinks(cameFrom, await refTitles());
+const titles = await refTitles();
+const came = cameFrom.map((ref) => refLink(ref, titles));
 const citing = await entriesCiting(skill.id);
 const { Content } = await render(skill);
 ---

@@ -2,6 +2,7 @@
 // (#35). The drawer and the site menu list them by name.
 import type { Section } from '../nav/types.ts';
 import { getSkills } from '../skills/collection.ts';
+import { skillHref } from '../skills/model.ts';
 
 export const skills: Section = {
   key: 'skills',
@@ -13,5 +14,5 @@ export const skills: Section = {
     desc: 'The workflows I’ve packaged for agents, grounded in work I actually did.',
     footer: (items) => `${items.length} SKILLS`,
   },
-  items: async () => (await getSkills()).map((s) => ({ title: s.data.name, href: `/skills/${s.id}/` })),
+  items: async () => (await getSkills()).map((s) => ({ title: s.data.name, href: skillHref(s.id) })),
 };
