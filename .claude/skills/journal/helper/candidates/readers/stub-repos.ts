@@ -19,7 +19,7 @@ import { parse as parseYaml } from 'yaml';
 import { RepoUnreadableError, type GitHubSource } from '../../../../../../src/github/index.ts';
 import { readAllStubs, type Stub } from '../../../../../../src/projects/load.ts';
 import { MEILABS_FILE, mergeStub } from '../../../../../../src/projects/model.ts';
-import { fileAt, git, gitOk, logCommits } from '../git.ts';
+import { fileAt, git, gitOk, logCommits, type LoggedCommit } from '../git.ts';
 import type { Candidate, Signal, Skipped, SourceReader } from '../types.ts';
 
 /** "owner/name" (lowercase) from a GitHub remote URL: https, ssh or scp-like, with or without .git. */
@@ -105,17 +105,15 @@ const reader: SourceReader = {
         continue;
       }
 
-      let commits: { sha: string; date: string; summary: string; paths: string[] }[];
+      let commits: LoggedCommit[];
       if (clone) {
-        commits = logCommits(clone, defaultBranch(clone)).map((c) => ({ sha: c.sha, date: c.date, summary: c.subject, paths: c.paths }));
+        commits = logCommits(clone, defaultBranch(clone));
       } else {
         try {
-          commits = (await github.listCommitsBetween(stub.repo, { since: window.start, until: window.end })).map((c) => ({
-            sha: c.sha,
-            date: c.date.slice(0, 10),
-            summary: c.message.split('\n')[0],
-            paths: c.paths,
-          }));
+          commits = (await github.listCommitsBetween(stub.repo, { since: window.start, until: window.end })).map((c) => {
+            const [subject, ...body] = c.message.split('\n');
+            return { sha: c.sha, date: c.date.slice(0, 10), subject, body: body.join('\n').trim(), paths: c.paths };
+          });
         } catch (e) {
           if (!(e instanceof RepoUnreadableError)) throw e;
           skipped.push({ what, reason: 'can’t be read on GitHub, and no local clone' });
@@ -130,7 +128,7 @@ const reader: SourceReader = {
           date: c.date,
           repo: stub.repo,
           paths: [...c.paths].sort(),
-          summary: c.summary,
+          summary: c.subject,
           private: isPrivate,
           signals: [...signals],
           notes: stub.kind === 'project' ? { project: stub.id } : { prototype: stub.id },
