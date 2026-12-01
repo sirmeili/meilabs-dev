@@ -9,11 +9,15 @@
 // section is one import and one line in its place below.
 import Base from '../../layouts/Base.astro';
 import FailureBanner from '../../components/FailureBanner.astro';
+import BenchNotes from '../../components/project-page/BenchNotes.astro';
 import Details from '../../components/project-page/Details.astro';
 import Entries from '../../components/project-page/Entries.astro';
 import Hero from '../../components/project-page/Hero.astro';
+import HowItWorks from '../../components/project-page/HowItWorks.astro';
 import PageSource from '../../components/project-page/PageSource.astro';
+import RenderedWith from '../../components/project-page/RenderedWith.astro';
 import RecentCommits from '../../components/project-page/RecentCommits.astro';
+import SpecSheet from '../../components/project-page/SpecSheet.astro';
 import { getPublishedEntries } from '../../entries/collection.ts';
 import { sectionCrumbs } from '../../nav/breadcrumbs.ts';
 import { getCatalog, itemCommits } from '../../projects/catalog.ts';
@@ -51,12 +55,12 @@ const page = project.page;
         {stamp && <FailureBanner label={stamp} why={project.why} taught={project.taught} />}
         {/* #66: the Sketch figure */}
         <Details project={project} origin={origin} />
-        {/* #64: the spec sheet */}
-        {/* #64: How it works */}
+        <SpecSheet page={page} />
+        <HowItWorks page={page} />
         {/* #65: Surfaces */}
         {/* #69: the Build log */}
-        {/* #68: Bench notes and Decision records */}
-        {/* #64: Rendered with it */}
+        <BenchNotes project={project} page={page} />
+        <RenderedWith page={page} catalog={catalog} />
         <Entries entries={entries} />
         <RecentCommits project={project} commits={commits} />
         <PageSource project={project} />

@@ -1,0 +1,27 @@
+# A public Project whose page: block writes the spec sheet, How it works,
+# Bench notes and "Rendered with it" (#64).
+repo: sirmeili/benchtop
+page:
+  spec:
+    - key: Runs on
+      value: Raspberry Pi 5
+    - key: Talks to
+      value: NFC badge readers
+  steps:
+    - title: Scan
+      body: A member taps a badge on the reader.
+      footer: scanner hw
+    - title: Record
+      body: The server writes the check-in.
+      footer: server
+  bench:
+    quote: The agents wrote the code; I wrote the rules.
+    paragraph: Every change went through an issue, a failing test and a review.
+  rendered-with:
+    - project: rollcall
+    - label: Club newsletter
+      url: https://example.com/newsletter
+# Wins over the stats in sirmeili/benchtop's meilabs.yaml.
+stats:
+  - value: 3
+    label: rules a day

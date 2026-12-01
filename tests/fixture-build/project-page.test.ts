@@ -54,6 +54,100 @@ describe('a Project page’s hero', () => {
   });
 });
 
+/** A section's rows, as [key, value]. */
+const rows = (el: Element | null | undefined) =>
+  [...(el?.querySelectorAll('.spec-row') ?? [])].map((row) => [text(row.querySelector('.spec-key')), text(row.querySelector('.spec-val'))]);
+
+describe('a Project page’s spec sheet', () => {
+  it('shows the key and value rows from the Stub’s page: block', async () => {
+    const doc = await page('/projects/benchtop/');
+
+    expect(rows(doc.querySelector('.project-spec-sheet'))).toEqual([
+      ['Runs on', 'Raspberry Pi 5'],
+      ['Talks to', 'NFC badge readers'],
+    ]);
+  });
+
+  it('is absent when the Stub writes no rows', async () => {
+    expect((await page('/projects/rollcall/')).querySelector('.project-spec-sheet')).toBeNull();
+  });
+});
+
+describe('a Project page’s How it works', () => {
+  it('shows the Stub’s steps in order, numbered, each with a title, body and footer label', async () => {
+    const doc = await page('/projects/benchtop/');
+    const steps = [...doc.querySelectorAll('.how-it-works li')].map((li) => [
+      text(li.querySelector('.step-number')),
+      text(li.querySelector('.step-title')),
+      text(li.querySelector('.step-body')),
+      text(li.querySelector('.step-footer')),
+    ]);
+
+    expect(text(doc.querySelector('.how-it-works h2'))).toBe('How it works');
+    expect(steps).toEqual([
+      ['01', 'Scan', 'A member taps a badge on the reader.', 'scanner hw'],
+      ['02', 'Record', 'The server writes the check-in.', 'server'],
+    ]);
+  });
+
+  it('is absent when the Stub writes no steps', async () => {
+    expect((await page('/projects/rollcall/')).querySelector('.how-it-works')).toBeNull();
+  });
+});
+
+/** Bench notes' stats, as [value, label]. */
+const stats = (doc: Document) =>
+  [...doc.querySelectorAll('.bench-notes .bench-stats li')].map((li) => [
+    text(li.querySelector('.stat-value')),
+    text(li.querySelector('.stat-label')),
+  ]);
+
+describe('a Project page’s Bench notes', () => {
+  it('shows the quote and paragraph from the Stub’s page: block', async () => {
+    const bench = (await page('/projects/benchtop/')).querySelector('.bench-notes');
+
+    expect(text(bench?.querySelector('h2'))).toBe('Bench notes');
+    expect(text(bench?.querySelector('.bench-quote'))).toBe('The agents wrote the code; I wrote the rules.');
+    expect(text(bench?.querySelector('.bench-paragraph'))).toBe('Every change went through an issue, a failing test and a review.');
+  });
+
+  it('shows the stats from the meilabs file', async () => {
+    const doc = await page('/projects/tallied/');
+
+    expect(stats(doc)).toEqual([
+      ['142', 'issues closed'],
+      ['90%', 'coverage gate'],
+    ]);
+    expect(doc.querySelector('.bench-notes .bench-quote')).toBeNull();
+    expect(doc.querySelector('.bench-notes .bench-paragraph')).toBeNull();
+  });
+
+  it('shows the Stub’s stats over the meilabs file’s', async () => {
+    expect(stats(await page('/projects/benchtop/'))).toEqual([['3', 'rules a day']]);
+  });
+
+  it('is absent when there is no quote, paragraph or stats', async () => {
+    expect((await page('/projects/rollcall/')).querySelector('.bench-notes')).toBeNull();
+  });
+});
+
+describe('a Project page’s Rendered with it', () => {
+  it('links catalog items to their pages and outside links to their address, in the Stub’s order', async () => {
+    const doc = await page('/projects/benchtop/');
+    const links = [...doc.querySelectorAll('.rendered-with li a')].map((a) => [text(a), a.getAttribute('href')]);
+
+    expect(text(doc.querySelector('.rendered-with h2'))).toBe('Rendered with it');
+    expect(links).toEqual([
+      ['RollCall', '/projects/rollcall/'],
+      ['Club newsletter', 'https://example.com/newsletter'],
+    ]);
+  });
+
+  it('is absent when the Stub lists nothing', async () => {
+    expect((await page('/projects/rollcall/')).querySelector('.rendered-with')).toBeNull();
+  });
+});
+
 describe('a Project page built from a page: block', () => {
   it('says at its foot that it’s built from the repo’s meilabs file', async () => {
     const doc = await page('/projects/rollcall/');

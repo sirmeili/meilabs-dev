@@ -48,6 +48,8 @@ export const projectFields = z.object({
   track: text.optional(),
   area: text.optional(),
   ...failure,
+  /** Bench notes' numbers, as value and label pairs: written in the meilabs file, or the Stub, never guessed. */
+  stats: z.array(z.strictObject({ value: z.union([text, z.number()]).transform(String), label: text })).default([]),
   /** How the Project page is presented (./page.ts). Written in the Stub. */
   page: pageBlock.optional(),
 });
@@ -63,6 +65,12 @@ export const prototypeFields = z.object({
   started: z.coerce.date().optional(),
   ...failure,
 });
+
+/** One of Bench notes' numbers: "142", "issues closed". */
+export interface Stat {
+  value: string;
+  label: string;
+}
 
 interface ItemBase {
   id: string;
@@ -85,6 +93,8 @@ export interface Project extends ItemBase {
   area?: string;
   why?: string;
   taught?: string;
+  /** Bench notes' stats, as written. */
+  stats: Stat[];
   /** The Stub's `page:` block. Without it, the Project page is the plain one. */
   page?: ProjectPage;
 }
@@ -146,6 +156,7 @@ export function toProject(id: string, repo: string, isPrivate: boolean, f: z.inf
     area: f.area,
     why: f.why,
     taught: f.taught,
+    stats: f.stats,
     page: f.page,
   };
 }

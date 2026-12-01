@@ -11,7 +11,7 @@
 //   4. merge, check fields    page-on-prototype, invalid-page-block (the Stub's
 //                             `page:` block, ./page.ts), invalid-meilabs-file
 // Then over the whole catalog:
-//   5. cross refs             broken-ref (grew-from-prototype)
+//   5. cross refs             broken-ref (grew-from-prototype, page.rendered-with)
 //   6. itemChecks             per-item checks, incl. the leak guard (private-repo-leak)
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -201,6 +201,22 @@ const grewFromKnownPrototype: ItemCheck = (item, catalog) =>
       }]
     : [];
 
+/** Every catalog item a Project page's "Rendered with it" names must exist. */
+const renderedWithKnownItems: ItemCheck = (item, catalog) => {
+  if (item.kind !== 'project' || !item.page) return [];
+  return item.page['rendered-with'].flatMap((ref, i) => {
+    if ('url' in ref) return [];
+    const [kind, id] = 'project' in ref ? (['project', ref.project] as const) : (['prototype', ref.prototype] as const);
+    const known = kind === 'project' ? catalog.projects : catalog.prototypes;
+    return known.some((other) => other.id === id)
+      ? []
+      : [{
+          rule: 'broken-ref',
+          message: `${STUB_FOLDERS.project}/${item.id}.yaml: page.rendered-with[${i}] names ${kind} "${id}", which doesn't exist`,
+        }];
+  });
+};
+
 /** Every string an item shows, with the field it's in ("summary", "links.live"). The `repo` name itself isn't shown as a link. */
 function shownText(value: unknown, at = ''): [string, string][] {
   if (typeof value === 'string') return [[at, value]];
@@ -237,7 +253,7 @@ const privateRepoNotLinked: ItemCheck = (item) => {
 };
 
 /** Every check run over each loaded item. Add new ones here. */
-export const itemChecks: ItemCheck[] = [grewFromKnownPrototype, privateRepoNotLinked];
+export const itemChecks: ItemCheck[] = [grewFromKnownPrototype, renderedWithKnownItems, privateRepoNotLinked];
 
 export async function loadCatalog({ contentRoot, github }: LoadContext): Promise<LoadResult> {
   const errors: Finding[] = [];

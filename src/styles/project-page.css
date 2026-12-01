@@ -17,5 +17,24 @@
 .hero-button:hover { background: var(--bg-pill); border-color: var(--accent); }
 .hero-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* Spec sheet and How it works (#64) */
+.how-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; list-style: none; padding: 0; margin: 0; }
+.how-step { display: flex; flex-direction: column; gap: 6px; padding: 16px; }
+.how-step .step-number { font-size: 11px; color: var(--accent); }
+.how-step .step-title { font-size: 1rem; margin: 0; color: var(--text-primary); }
+.how-step .step-body { margin: 0; flex: 1; color: var(--text-secondary); font-size: 0.92rem; line-height: 1.5; }
+.how-step .step-footer { font-size: 11px; color: var(--text-muted); }
+
+/* Bench notes (#64; Decision records #68) */
+.bench-quote { margin: 0 0 12px; padding-left: 14px; border-left: 2px solid var(--accent); font-size: 1.1rem; font-style: italic; color: var(--text-primary); max-width: 60ch; }
+.bench-paragraph { margin: 0 0 16px; color: var(--text-secondary); max-width: 68ch; line-height: 1.55; }
+.bench-stats { display: flex; flex-wrap: wrap; gap: 10px 28px; list-style: none; padding: 0; margin: 0; }
+.bench-stat { display: flex; flex-direction: column; }
+.bench-stat .stat-value { font-size: 1.5rem; color: var(--text-primary); }
+.bench-stat .stat-label { font-size: 11px; color: var(--text-muted); }
+
+/* Rendered with it (#64) */
+.rendered-with-list { display: flex; flex-wrap: wrap; gap: 8px 18px; list-style: none; padding: 0; margin: 0; }
+
 /* Foot of the page */
 .project-page-source { margin-top: 34px; font-size: 11.5px; color: var(--text-muted); }

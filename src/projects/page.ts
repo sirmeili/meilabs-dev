@@ -27,8 +27,33 @@ const hero = {
   links: z.array(z.strictObject({ label: text, url })).default([]),
 };
 
+// --- Written sections (#64) ---
+const written = {
+  /** The spec sheet: key facts, as key and value rows. */
+  spec: z.array(z.strictObject({ key: text, value: text })).default([]),
+  /** How it works: numbered steps, each with a title, body and footer label. */
+  steps: z.array(z.strictObject({ title: text, body: text, footer: text })).default([]),
+  /** Bench notes' text: a short quote and a paragraph on how the agents built it. Its stats are facts, in the meilabs file (./model.ts). */
+  bench: z.strictObject({ quote: text.optional(), paragraph: text.optional() }).default({}),
+  /**
+   * "Rendered with it": things that use the Project. Each is a catalog item,
+   * `project: <id>` or `prototype: <id>`, linking to its page (an unknown id
+   * fails the build, ./load.ts), or an outside link with a label.
+   */
+  'rendered-with': z
+    .array(
+      z.union([
+        z.strictObject({ project: text }),
+        z.strictObject({ prototype: text }),
+        z.strictObject({ label: text, url }),
+      ]),
+    )
+    .default([]),
+};
+
 export const pageBlock = z.strictObject({
   ...hero,
+  ...written,
 });
 
 export type ProjectPage = z.infer<typeof pageBlock>;
