@@ -274,6 +274,44 @@ describe('starting a /journal run', () => {
     expect(run.stderr).toMatch(/not clean[\s\S]*stray\.md/);
   });
 
+  it('drops untracked files that the open batch already holds byte for byte, and joins it', async () => {
+    const { origin, clone } = await repo();
+    const other = await mkdtemp(path.join(os.tmpdir(), 'journal-start-session-'));
+    git(other, 'clone', '-q', origin, 'c');
+    const session = path.join(other, 'c');
+    await batch(session, 'journal/2026-11-28', 'entries/2026-11-28-pushed.md');
+    git(session, 'push', '-q', 'origin', 'journal/2026-11-28');
+    await writeFiles(clone, { 'entries/2026-11-28-pushed.md': 'journal/2026-11-28\n' });
+
+    const run = start(clone);
+
+    expect(run.status).toBe(0);
+    expect(run.stdout.split('\n')[0]).toBe('joined journal/2026-11-28');
+    expect(run.stdout).toMatch(/already on journal\/2026-11-28[\s\S]*entries\/2026-11-28-pushed\.md/);
+    expect(git(clone, 'status', '--porcelain')).toBe('');
+    expect(git(clone, 'log', '-1', '--format=%s')).toBe('A run on journal/2026-11-28');
+  });
+
+  it('still refuses, touching nothing, when an untracked file differs from the batch copy', async () => {
+    const { origin, clone } = await repo();
+    const other = await mkdtemp(path.join(os.tmpdir(), 'journal-start-session-'));
+    git(other, 'clone', '-q', origin, 'c');
+    const session = path.join(other, 'c');
+    await batch(session, 'journal/2026-11-28', 'entries/2026-11-28-pushed.md');
+    git(session, 'push', '-q', 'origin', 'journal/2026-11-28');
+    await writeFiles(clone, {
+      'entries/2026-11-28-pushed.md': 'an edit the batch lacks\n',
+      'entries/2026-11-29-same.md': 'unrelated\n',
+    });
+
+    const run = start(clone);
+
+    expect(run.status).toBe(1);
+    expect(run.stderr).toMatch(/not clean[\s\S]*2026-11-28-pushed\.md/);
+    expect(git(clone, 'branch', '--show-current')).toBe('main');
+    expect(git(clone, 'status', '--porcelain')).toContain('entries/');
+  });
+
   it('refuses a branch that is behind main on origin', async () => {
     const { origin, clone } = await repo();
     await advanceOrigin(origin);

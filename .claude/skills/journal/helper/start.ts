@@ -6,8 +6,10 @@
 // Each run pushes it (a branch with no PR runs no CI), so the next session,
 // here or elsewhere, finds it; `/journal pr` opens its one PR.
 //
-// 1. Refuses (exit 1, reason on stderr) if the working tree has any change or
-//    untracked file.
+// 1. Refuses (exit 1, reason on stderr) if the working tree has any change to
+//    a tracked file, or an untracked file the open batch doesn't already hold
+//    byte for byte. Untracked files it does hold (a draft committed and pushed
+//    from elsewhere, left here as a loose copy) are removed before joining.
 // 2. Looks for the open batch: a journal/ branch, here or on origin, with
 //    commits ahead of main (origin's main after a fetch, when there's an
 //    origin; the local main otherwise) and no PR from it. With several, takes
@@ -22,6 +24,7 @@
 // 4. Prints "joined <branch>" or "new <branch>", then any notes for the Owner.
 // --date defaults to today (local time): the run date.
 import { spawnSync } from 'node:child_process';
+import { unlinkSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { prBranches } from './batch-prs.ts';
 
@@ -49,9 +52,13 @@ const date = values.date ?? today();
 if (!mode || !/^[a-z-]+$/.test(mode)) fail('--mode is required (note, catch-up, course or pr)');
 if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) fail(`--date must be YYYY-MM-DD, got "${date}"`);
 
-const status = git('status', '--porcelain');
+const status = git('status', '--porcelain', '--untracked-files=all');
 if (!status.ok) fail(`not a git repository: ${status.err}`);
-if (status.out) fail(`The working tree is not clean. Commit, stash or remove these first:\n${status.out}`);
+const notClean = () => fail(`The working tree is not clean. Commit, stash or remove these first:\n${status.out}`);
+// Changes to tracked files always stop the run. Untracked files are checked
+// against the open batch below: copies it already holds are dropped.
+if (status.out.split('\n').some((l) => l && !l.startsWith('??'))) notClean();
+const untracked = git('ls-files', '--others', '--exclude-standard').out.split('\n').filter(Boolean);
 
 const hasOrigin = git('remote').out.split('\n').includes('origin');
 if (hasOrigin) {
@@ -130,6 +137,29 @@ const batches = values.new
   : batchRefs()
       .filter((b) => !withPr.has(b.name) && countAhead(b.tip, main) > 0)
       .sort((a, b) => tipTime(b.tip) - tipTime(a.tip));
+/**
+ * Untracked files the batch already holds byte for byte at `tip`: a draft a
+ * run wrote, committed and pushed from elsewhere, left here as a loose copy.
+ * Null when any untracked file isn't such a copy.
+ */
+function looseCopies(tip: string): string[] | null {
+  for (const file of untracked) {
+    const inBatch = git('rev-parse', '--verify', '--quiet', `${tip}:${file}`);
+    if (!inBatch.ok || git('hash-object', '--', file).out !== inBatch.out) return null;
+  }
+  return untracked;
+}
+
+let dropped: string[] = [];
+if (untracked.length > 0) {
+  const batch = batches[0];
+  const copies = batch && !batch.diverged ? looseCopies(batch.tip) : null;
+  if (!copies) notClean();
+  // Safe to remove: the batch holds each one exactly, so nothing is lost.
+  for (const file of copies) unlinkSync(file);
+  dropped = copies;
+}
+
 if (batches.length > 0) {
   const batch = batches[0];
   const branch = batch.name;
@@ -164,6 +194,9 @@ if (batches.length > 0) {
     }
   }
   console.log(`joined ${branch}`);
+  if (dropped.length > 0) {
+    console.log(`Removed loose copies of files already on ${branch}, byte for byte: ${dropped.join(', ')}`);
+  }
   if (batches.length > 1) console.log(`Other open batches: ${batches.slice(1).map((b) => b.name).join(', ')}`);
   process.exit(0);
 }
