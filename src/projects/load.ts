@@ -8,12 +8,14 @@
 //   2. resolveAccess()        `private: true` vs GitHub's visibility:
 //                             visibility-mismatch, repo-unreadable
 //   3. fetch the meilabs file missing-meilabs-file, repo-unreadable
-//   4. merge, check fields    page-on-prototype, invalid-page-block (the Stub's
-//                             `page:` block, ./page.ts), invalid-meilabs-file
-//   5. the image folder       missing-image, sketch-fixed-colour (./images.ts)
-//   6. Decision records       read from the repo's ADR folder for a Project
-//                             with a page and no written `decisions:`
-//                             (./decisions.ts): repo-unreadable
+//   4. merge, check fields    page-on-prototype, page-in-meilabs-file,
+//                             invalid-page-block (the Stub's `page:` block,
+//                             ./page.ts), invalid-meilabs-file
+//   5. read from the repo     a Project's Decision records from its ADR folder,
+//                             unless `decisions:` is written (./decisions.ts),
+//                             and its Roadmap's items: repo-unreadable,
+//                             missing-roadmap
+//   6. the image folder       missing-image, sketch-fixed-colour (./images.ts)
 // Then over the whole catalog:
 //   7. cross refs             broken-ref (grew-from-prototype, page.rendered-with),
 //                             missing-decision-record (page.bench.featured)
@@ -22,7 +24,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { fixedColourSketch, missingImages } from './images.ts';
-import { RepoUnreadableError, type GitHubSource, type Visibility } from '../github/index.ts';
+import { MissingIssueError, RepoUnreadableError, type GitHubSource, type Visibility } from '../github/index.ts';
 import type { Finding } from '../build-rules/index.ts';
 import { missingFeatured, readDecisionRecords } from './decisions.ts';
 import {
@@ -38,6 +40,7 @@ import {
   type Catalog,
   type Item,
   type ItemKind,
+  type Project,
 } from './model.ts';
 
 export interface LoadContext {
@@ -177,6 +180,13 @@ function toItem(stub: Stub, access: Access, fetched: Record<string, unknown>, er
     errors.push({ rule: 'page-on-prototype', message: `${stub.file}: a Prototype stub can't have a page: block (only Projects have one)` });
     return null;
   }
+  if ('page' in fetched) {
+    errors.push({
+      rule: 'page-in-meilabs-file',
+      message: `${stub.repo}/${MEILABS_FILE}: page: a page: block is presentation, so it belongs in the Stub, ${stub.file}, not the repo's meilabs file`,
+    });
+    return null;
+  }
   const merged = mergeStub(fetched, stub.fields);
   const parsed = stub.kind === 'project'
     ? projectFields.safeParse(merged)
@@ -195,6 +205,29 @@ function toItem(stub: Stub, access: Access, fetched: Record<string, unknown>, er
   return 'question' in parsed.data
     ? toPrototype(stub.id, stub.repo, access.private, parsed.data)
     : toProject(stub.id, stub.repo, access.private, parsed.data);
+}
+
+/**
+ * What a Project's page reads from its repo's conventions, read here so a
+ * problem is a finding, not a failed page: its Decision records from the ADR
+ * folder (unless the meilabs file or Stub writes `decisions:`), and its
+ * Roadmap's items. False when the Project can't be shown.
+ */
+async function readFromRepo(project: Project, stub: Stub, github: GitHubSource, errors: Finding[]): Promise<boolean> {
+  try {
+    if (!project.decisionsWritten) project.decisions = await readDecisionRecords(github, stub.repo);
+    if (project.roadmap) project.roadmapItems = await github.listSubIssues(stub.repo, project.roadmap);
+    return true;
+  } catch (e) {
+    if (e instanceof RepoUnreadableError) errors.push(unreadable(stub, e, project.private));
+    else if (e instanceof MissingIssueError) {
+      errors.push({
+        rule: 'missing-roadmap',
+        message: `${stub.file} (with ${stub.repo}/${MEILABS_FILE}): roadmap: ${stub.repo} has no issue #${e.number} to read the Roadmap from`,
+      });
+    } else throw e;
+    return false;
+  }
 }
 
 /** Checks one loaded item against the whole catalog. */
@@ -234,12 +267,23 @@ const featuredDecisionRecordsExist: ItemCheck = (item) => {
   }));
 };
 
-/** Every string an item shows, with the field it's in ("summary", "links.live"). The `repo` name itself isn't shown as a link. */
+/** An item's fields that aren't written text: its repo's name, and what's read from the repo (its links are never shown for a private one). */
+const NOT_WRITTEN = new Set(['repo', 'roadmapItems']);
+
+/** An item's own fields under the name the Owner writes them with, where that differs. */
+const WRITTEN_NAMES: Record<string, string> = { grewFromPrototype: 'grew-from-prototype', buildLog: 'build-log' };
+
+/**
+ * Every string an item shows, with the field it's in as the Owner writes it
+ * ("summary", "links.live", "build-log[0].name").
+ */
 function shownText(value: unknown, at = ''): [string, string][] {
   if (typeof value === 'string') return [[at, value]];
   if (Array.isArray(value)) return value.flatMap((v, i) => shownText(v, `${at}[${i}]`));
   if (value && typeof value === 'object' && !(value instanceof Date)) {
-    return Object.entries(value).flatMap(([k, v]) => (at === '' && k === 'repo' ? [] : shownText(v, at ? `${at}.${k}` : k)));
+    return Object.entries(value).flatMap(([k, v]) =>
+      at === '' && NOT_WRITTEN.has(k) ? [] : shownText(v, at ? `${at}.${k}` : (WRITTEN_NAMES[k] ?? k)),
+    );
   }
   return [];
 }
@@ -282,16 +326,8 @@ export async function loadCatalog({ contentRoot, github }: LoadContext): Promise
       const fetched = await fetchMeilabsFile(stub, github, errors);
       if (!fetched) continue;
       const item = toItem(stub, access, fetched, errors);
-      if (item?.kind === 'project' && item.page && !('decisions' in fetched) && !('decisions' in stub.fields)) {
-        try {
-          item.decisions = await readDecisionRecords(github, stub.repo);
-        } catch (e) {
-          if (!(e instanceof RepoUnreadableError)) throw e;
-          errors.push(unreadable(stub, e, access.private));
-          continue;
-        }
-      }
       if (item?.kind === 'project') {
+        if (!(await readFromRepo(item, stub, github, errors))) continue;
         errors.push(...(await missingImages(contentRoot, item)), ...(await fixedColourSketch(contentRoot, item)));
         catalog.projects.push(item);
       }

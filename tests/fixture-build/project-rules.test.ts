@@ -25,6 +25,23 @@ describe('Project page build rules (#62)', () => {
     expect(error.message).toContain('page.chips[0].state');
   });
 
+  it('fails the build when a repo’s meilabs file has a page: block, which belongs in the Stub', async () => {
+    const error = await expectBuildError('a-meilabs-file-with-a-page-block', 'page-in-meilabs-file');
+
+    expect(error.message).toContain('sirmeili/bossy/meilabs.yaml');
+    expect(error.message).toContain('page');
+    expect(error.message).toContain('projects/bossy.yaml');
+  });
+
+  it('fails the build when the meilabs file’s roadmap names an issue the repo doesn’t have', async () => {
+    const error = await expectBuildError('a-project-with-a-missing-roadmap', 'missing-roadmap');
+
+    expect(error.message).toContain('projects/lost.yaml');
+    expect(error.message).toContain('sirmeili/lost/meilabs.yaml');
+    expect(error.message).toContain('roadmap');
+    expect(error.message).toContain('#99');
+  });
+
   it('fails the build when a Prototype stub has a page: block', async () => {
     const error = await expectBuildError('a-prototype-with-a-page-block', 'page-on-prototype');
 
@@ -105,5 +122,18 @@ describe('private repo build rules (#32)', () => {
     expect(error.message).toContain('projects/blabby.yaml');
     expect(error.message).toContain('page.links[0].url');
     expect(error.message).not.toContain('https://github.com/sirmeili/blabby/issues/9');
+  });
+
+  it.each([
+    ['history[0].name', 'issues/1'],
+    ['build-log[0].name', 'issues/2'],
+    ['decisions[0].title', 'docs/adr'],
+    ['stats[0].label', 'pulls'],
+  ])('fails the build when a private Project’s meilabs file links into its own repo in %s', async (field, link) => {
+    const error = await expectBuildError('a-private-meilabs-file-linking-into-its-own-repo', 'private-repo-leak', `: ${field} `);
+
+    expect(error.message).toContain('projects/chatty.yaml');
+    expect(error.message).toContain('meilabs.yaml');
+    expect(error.message).not.toContain(link);
   });
 });

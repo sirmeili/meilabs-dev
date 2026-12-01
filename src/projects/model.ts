@@ -6,6 +6,7 @@
 // merges the stub over it (stub fields win), then checks the result against
 // the schemas below.
 import { z } from 'astro/zod';
+import type { SubIssue } from '../github/types.ts';
 import { PART_STATES, pageBlock, type PartState, type ProjectPage } from './page.ts';
 
 export const PROJECT_STATUSES = ['idea', 'active', 'paused', 'shipped', 'abandoned'] as const;
@@ -27,16 +28,27 @@ const url = z.url({ protocol: /^https?$/ });
 
 const links = z.strictObject({ repo: url.optional(), live: url.optional() }).default({});
 
-/** Why a failed item stopped, and what it taught me, for its stamp, box and banner. */
-/** A Milestone's code: M, digits, an optional letter, as Roadmap titles start ("M10", "M4b"). */
-export const MILESTONE_CODE = /^M\d+[A-Za-z]?$/;
-const milestoneCode = z.string().regex(MILESTONE_CODE, 'a Milestone code is M, digits and an optional letter, like M10 or M4b');
+/** A Milestone's code: M, digits, an optional letter ("M10", "M4b"). */
+const MILESTONE_CODE = /M\d+[A-Za-z]?/;
+const milestoneCode = z
+  .string()
+  .regex(new RegExp(`^${MILESTONE_CODE.source}$`), 'a Milestone code is M, digits and an optional letter, like M10 or M4b');
 
-/** A written Build log row: a Milestone (code, with or without a name) or another item (name only). */
+/** The Milestone code a Roadmap item's title starts with, followed by a space ("M10 Print queue" → "M10"). */
+export function titleMilestoneCode(title: string): string | undefined {
+  return new RegExp(`^(${MILESTONE_CODE.source}) `).exec(title)?.[1];
+}
+
+/**
+ * A written Build log row: a Milestone (code, with or without a name) or
+ * another item (name only), with its `status` (the meilabs file's word; it's
+ * the row's state in code).
+ */
 const logRow = z
   .strictObject({ code: milestoneCode.optional(), name: text.optional(), status: z.enum(PART_STATES) })
   .refine((r) => r.code || r.name, 'a Build log row needs a code, a name or both');
 
+/** Why a failed item stopped, and what it taught me, for its stamp, box and banner. */
 const failure = {
   why: text.optional(),
   taught: text.optional(),
@@ -92,8 +104,11 @@ export const prototypeFields = z.object({
 export interface WrittenLogRow {
   code?: string;
   name?: string;
-  status: PartState;
+  state: PartState;
 }
+
+/** A written row's `status`, as the meilabs file writes it, as its state. */
+const toLogRow = ({ code, name, status }: z.infer<typeof logRow>): WrittenLogRow => ({ code, name, state: status });
 
 /** One of Bench notes' numbers: "142", "issues closed". */
 export interface Stat {
@@ -134,16 +149,19 @@ export interface Project extends ItemBase {
   stats: Stat[];
   /**
    * Its Decision records: the meilabs file's `decisions:`, else read from the
-   * repo's ADR folder when the Project has a page (./decisions.ts). [] when
-   * there are none.
+   * repo's ADR folder (./decisions.ts). [] when there are none.
    */
   decisions: DecisionRecord[];
+  /** Whether `decisions` is written (the meilabs file's or Stub's `decisions:`), not read from the ADR folder. */
+  decisionsWritten: boolean;
   /** Written languages, over the ones GitHub reports. */
   languages?: string[];
   /** A written latest release tag, over the repo's. */
   release?: string;
   /** The Roadmap issue's number in the repo. */
   roadmap?: number;
+  /** The Roadmap's items, its sub-issues in order, read from the repo when `roadmap` is set; [] otherwise. */
+  roadmapItems: SubIssue[];
   /** Milestone names, by code. */
   milestones: Record<string, string>;
   /** Milestones from before the Roadmap, first in the Build log. */
@@ -213,12 +231,14 @@ export function toProject(id: string, repo: string, isPrivate: boolean, f: z.inf
     taught: f.taught,
     stats: f.stats,
     decisions: f.decisions ?? [],
+    decisionsWritten: f.decisions !== undefined,
     languages: f.languages,
     release: f.release,
     roadmap: f.roadmap,
+    roadmapItems: [],
     milestones: f.milestones,
-    history: f.history,
-    buildLog: f['build-log'],
+    history: f.history.map(toLogRow),
+    buildLog: f['build-log']?.map(toLogRow),
     page: f.page,
   };
 }

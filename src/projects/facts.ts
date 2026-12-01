@@ -7,10 +7,8 @@
 // Read once per Project page at build time. The build rules have already
 // failed the build on any Project whose repo can't be read, so a failure here
 // is a bug.
-import { readBuildConfig } from '../config.ts';
-import { createGitHubSource } from '../github/index.ts';
 import type { GitHubSource } from '../github/types.ts';
-import { milestoneInProgress, projectBuildLog, type BuildLog } from './build-log.ts';
+import { projectBuildLog, roadmapMilestoneInProgress, type BuildLog } from './build-log.ts';
 import type { Project } from './model.ts';
 
 export interface ProjectRelease {
@@ -32,15 +30,13 @@ export interface ProjectFacts {
   buildLog?: BuildLog;
 }
 
-export async function projectFacts(project: Project): Promise<ProjectFacts> {
-  const github = createGitHubSource(readBuildConfig().github);
-  const [languages, release, started, buildLog] = await Promise.all([
+export async function projectFacts(project: Project, github: GitHubSource): Promise<ProjectFacts> {
+  const [languages, release, started] = await Promise.all([
     project.languages ?? github.listLanguages(project.repo),
     project.release ? { tag: project.release } : latestRelease(project, github),
     project.started ?? github.firstCommitDate(project.repo).then((d) => (d ? new Date(d) : undefined)),
-    projectBuildLog(project, github),
   ]);
-  return { languages, release, started, buildLog };
+  return { languages, release, started, buildLog: projectBuildLog(project) };
 }
 
 async function latestRelease(project: Project, github: GitHubSource): Promise<ProjectRelease | undefined> {
@@ -52,12 +48,12 @@ async function latestRelease(project: Project, github: GitHubSource): Promise<Pr
 
 /**
  * The hero's status badge: the latest release ("v0.3.0 released"), else the
- * Build log's first Milestone in progress ("M10 in progress"), else the
+ * Roadmap's first Milestone in progress ("M10 in progress"), else the
  * Project's status ("Active").
  */
 export function heroBadge(project: Project, facts: ProjectFacts): string {
   if (facts.release) return `${facts.release.tag} released`;
-  const milestone = milestoneInProgress(facts.buildLog);
+  const milestone = roadmapMilestoneInProgress(project);
   if (milestone) return `${milestone.code} in progress`;
   return project.status[0].toUpperCase() + project.status.slice(1);
 }

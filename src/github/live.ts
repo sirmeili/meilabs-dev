@@ -9,6 +9,7 @@
 // running the real build.
 import {
   DEFAULT_COMMIT_LIMIT,
+  MissingIssueError,
   RepoUnreadableError,
   type Commit,
   type GitHubSource,
@@ -230,7 +231,7 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
       ).catch(async (e) => {
         if (!(e instanceof RepoUnreadableError)) throw e;
         await getVisibility(repo); // throws if it's the repo, not the issue, we can't see
-        throw new Error(`GitHub has no issue ${repo}#${number}`);
+        throw new MissingIssueError(repo, number);
       });
       return raw.map((i): SubIssue => ({
         number: i.number,

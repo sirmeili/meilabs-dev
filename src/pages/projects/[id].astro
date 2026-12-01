@@ -21,7 +21,9 @@ import RecentCommits from '../../components/project-page/RecentCommits.astro';
 import Sketch from '../../components/project-page/Sketch.astro';
 import SpecSheet from '../../components/project-page/SpecSheet.astro';
 import Surfaces from '../../components/project-page/Surfaces.astro';
+import { readBuildConfig } from '../../config.ts';
 import { getPublishedEntries } from '../../entries/collection.ts';
+import { createGitHubSource } from '../../github/index.ts';
 import { sectionCrumbs } from '../../nav/breadcrumbs.ts';
 import { getCatalog, itemCommits } from '../../projects/catalog.ts';
 import { heroBadge, projectFacts } from '../../projects/facts.ts';
@@ -48,7 +50,7 @@ const stamp = itemFailureStamp(project);
 const commits = await itemCommits(project);
 const section = sectionByKey('projects');
 const page = project.page;
-const facts = page ? await projectFacts(project) : undefined;
+const facts = page ? await projectFacts(project, createGitHubSource(readBuildConfig().github)) : undefined;
 ---
 <Base title={project.name} description={project.summary} crumbs={sectionCrumbs(section, { title: project.name })}>
   <div class="container">

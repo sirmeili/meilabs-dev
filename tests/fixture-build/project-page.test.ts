@@ -484,11 +484,19 @@ describe('a Project page’s status badge: the Milestone in progress (#69)', () 
 
   it('shows the first In progress Milestone when there’s no release', async () => {
     expect(await badge('roster')).toBe('M2 in progress');
-    expect(await badge('scripted')).toBe('M2 in progress');
   });
 
   it('shows the status when no Milestone is in progress', async () => {
     expect(await badge('quietlog')).toBe('Active');
+  });
+
+  it('takes the Milestone from the Roadmap only, not from history', async () => {
+    expect(await badge('olden')).toBe('Paused');
+  });
+
+  it('takes the Milestone from the Roadmap only, not from a written build-log', async () => {
+    // scripted's written build-log has M2 In progress; its Roadmap has only M9, Planned.
+    expect(await badge('scripted')).toBe('Active');
   });
 });
 
