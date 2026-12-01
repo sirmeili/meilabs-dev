@@ -71,6 +71,15 @@ export function createFixtureGitHubSource(dir: string): GitHubSource {
     return readJson<FixturePullRequest[]>(path.join(repoDir(repo), 'pulls.json'), []);
   }
 
+  /** What's directly inside a readable repo's folder; [] when there's no such folder. */
+  async function folderEntries(repo: string, folder: string) {
+    await visibility(repo);
+    return readdir(path.join(repoDir(repo), 'files', folder), { withFileTypes: true }).catch((e) => {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT' || (e as NodeJS.ErrnoException).code === 'ENOTDIR') return [];
+      throw e;
+    });
+  }
+
   return {
     getVisibility: visibility,
 
@@ -98,12 +107,11 @@ export function createFixtureGitHubSource(dir: string): GitHubSource {
     },
 
     async listFolders(repo, folder) {
-      await visibility(repo);
-      const found = await readdir(path.join(repoDir(repo), 'files', folder), { withFileTypes: true }).catch((e) => {
-        if ((e as NodeJS.ErrnoException).code === 'ENOENT' || (e as NodeJS.ErrnoException).code === 'ENOTDIR') return [];
-        throw e;
-      });
-      return found.filter((d) => d.isDirectory()).map((d) => d.name).sort();
+      return (await folderEntries(repo, folder)).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+    },
+
+    async listFiles(repo, folder) {
+      return (await folderEntries(repo, folder)).filter((d) => d.isFile()).map((d) => d.name).sort();
     },
 
     async listCommits(repo, forPath, opts = {}) {

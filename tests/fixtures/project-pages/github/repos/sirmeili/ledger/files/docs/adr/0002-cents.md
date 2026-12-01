@@ -1,0 +1,1 @@
+# Store amounts in cents

@@ -31,6 +31,14 @@ describe('Project page build rules (#62)', () => {
     expect(error.message).toContain('prototypes/probe.yaml');
   });
 
+  it('fails the build when the Stub features a Decision record the repo doesn’t have', async () => {
+    const error = await expectBuildError('a-project-featuring-a-missing-decision-record', 'missing-decision-record');
+
+    expect(error.message).toContain('projects/archive.yaml');
+    expect(error.message).toContain('page.bench.featured[1]');
+    expect(error.message).toContain('7');
+  });
+
   it('fails the build when "Rendered with it" names an item that isn’t in the catalog', async () => {
     const error = await expectBuildError('a-project-rendered-with-a-missing-item', 'broken-ref');
 

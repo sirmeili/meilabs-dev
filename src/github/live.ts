@@ -93,6 +93,19 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
     return body.private ? 'private' : 'public';
   }
 
+  /** What's directly inside a folder; [] when the repo has no such folder (or it's a file). */
+  async function folderEntries(repo: string, folder: string): Promise<{ name: string; type: string }[]> {
+    const encoded = folder.split('/').map(encodeURIComponent).join('/');
+    const res = await request(`${API}/repos/${repo}/contents/${encoded}`);
+    if (res.status === 404) {
+      await getVisibility(repo); // throws if it's the repo, not the folder, we can't see
+      return [];
+    }
+    if (!res.ok) await failed(res, `listing ${repo}/${folder}`);
+    const body = (await res.json()) as { name: string; type: string }[] | { type: string };
+    return Array.isArray(body) ? body : []; // a file, not a folder
+  }
+
   return {
     getVisibility,
 
@@ -121,16 +134,11 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
     },
 
     async listFolders(repo, folder) {
-      const encoded = folder.split('/').map(encodeURIComponent).join('/');
-      const res = await request(`${API}/repos/${repo}/contents/${encoded}`);
-      if (res.status === 404) {
-        await getVisibility(repo); // throws if it's the repo, not the folder, we can't see
-        return [];
-      }
-      if (!res.ok) await failed(res, `listing ${repo}/${folder}`);
-      const body = (await res.json()) as { name: string; type: string }[] | { type: string };
-      if (!Array.isArray(body)) return []; // a file, not a folder
-      return body.filter((e) => e.type === 'dir').map((e) => e.name).sort();
+      return (await folderEntries(repo, folder)).filter((e) => e.type === 'dir').map((e) => e.name).sort();
+    },
+
+    async listFiles(repo, folder) {
+      return (await folderEntries(repo, folder)).filter((e) => e.type === 'file').map((e) => e.name).sort();
     },
 
     async listCommits(repo, forPath, opts = {}) {
