@@ -3,15 +3,21 @@
 // Tokens: `token` (GITHUB_TOKEN in Actions, `gh auth token` locally) is tried
 // first; when GitHub answers 401/403/404, the call is retried with
 // `privateToken`, the fine-grained read-only token for the Owner's private
-// repos. Not tested by code: checked by running the real build.
+// repos. Releases, languages, the first commit, files in a folder and
+// sub-issues are tested against answers recorded from GitHub
+// (tests/github-source/live-source.test.ts); the other reads are checked by
+// running the real build.
 import {
   DEFAULT_COMMIT_LIMIT,
+  MissingIssueError,
   RepoUnreadableError,
   type Commit,
   type GitHubSource,
   type Issue,
   type IssueComment,
   type PullRequest,
+  type Release,
+  type SubIssue,
   type TouchedCommit,
   type Visibility,
 } from './types.ts';
@@ -42,6 +48,14 @@ interface ApiIssue {
 }
 interface ApiComment { user: ApiUser | null; body: string | null; created_at: string }
 interface ApiPull { number: number; title: string; state: 'open' | 'closed'; html_url: string; head: { ref: string } }
+interface ApiRelease { tag_name: string; draft: boolean; published_at: string | null; html_url: string }
+interface ApiSubIssue {
+  number: number;
+  title: string;
+  state: 'open' | 'closed';
+  html_url: string;
+  sub_issues_summary?: { total: number; completed: number };
+}
 interface ApiCommit {
   sha: string;
   html_url: string;
@@ -89,6 +103,19 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
     return body.private ? 'private' : 'public';
   }
 
+  /** What's directly inside a folder; [] when the repo has no such folder (or it's a file). */
+  async function folderEntries(repo: string, folder: string): Promise<{ name: string; type: string }[]> {
+    const encoded = folder.split('/').map(encodeURIComponent).join('/');
+    const res = await request(`${API}/repos/${repo}/contents/${encoded}`);
+    if (res.status === 404) {
+      await getVisibility(repo); // throws if it's the repo, not the folder, we can't see
+      return [];
+    }
+    if (!res.ok) await failed(res, `listing ${repo}/${folder}`);
+    const body = (await res.json()) as { name: string; type: string }[] | { type: string };
+    return Array.isArray(body) ? body : []; // a file, not a folder
+  }
+
   return {
     getVisibility,
 
@@ -117,16 +144,11 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
     },
 
     async listFolders(repo, folder) {
-      const encoded = folder.split('/').map(encodeURIComponent).join('/');
-      const res = await request(`${API}/repos/${repo}/contents/${encoded}`);
-      if (res.status === 404) {
-        await getVisibility(repo); // throws if it's the repo, not the folder, we can't see
-        return [];
-      }
-      if (!res.ok) await failed(res, `listing ${repo}/${folder}`);
-      const body = (await res.json()) as { name: string; type: string }[] | { type: string };
-      if (!Array.isArray(body)) return []; // a file, not a folder
-      return body.filter((e) => e.type === 'dir').map((e) => e.name).sort();
+      return (await folderEntries(repo, folder)).filter((e) => e.type === 'dir').map((e) => e.name).sort();
+    },
+
+    async listFiles(repo, folder) {
+      return (await folderEntries(repo, folder)).filter((e) => e.type === 'file').map((e) => e.name).sort();
     },
 
     async listCommits(repo, forPath, opts = {}) {
@@ -164,6 +186,60 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
         });
       }
       return out;
+    },
+
+    async listReleases(repo) {
+      const raw = await paged<ApiRelease>(repo, `${API}/repos/${repo}/releases?per_page=100`, `listing releases in ${repo}`);
+      return raw
+        .filter((r) => !r.draft && r.published_at)
+        .map((r): Release => ({ tag: r.tag_name, date: r.published_at!, url: r.html_url }))
+        .sort((a, b) => b.date.localeCompare(a.date));
+    },
+
+    async listLanguages(repo) {
+      const res = await request(`${API}/repos/${repo}/languages`);
+      if (UNREADABLE.includes(res.status)) throw new RepoUnreadableError(repo, `GitHub answered ${res.status}`);
+      if (!res.ok) await failed(res, `listing languages in ${repo}`);
+      const bytes = (await res.json()) as Record<string, number>;
+      return Object.keys(bytes).sort((a, b) => bytes[b] - bytes[a]);
+    },
+
+    async firstCommitDate(repo) {
+      // One commit per page, so the last page holds the first commit: two
+      // requests whatever the history's length.
+      const first = await request(`${API}/repos/${repo}/commits?per_page=1`);
+      if (UNREADABLE.includes(first.status)) throw new RepoUnreadableError(repo, `GitHub answered ${first.status}`);
+      if (first.status === 409) return null; // "Git Repository is empty."
+      if (!first.ok) await failed(first, `listing commits in ${repo}`);
+      const last = /<([^>]+)>;\s*rel="last"/.exec(first.headers.get('link') ?? '')?.[1];
+      let page = first;
+      if (last) {
+        page = await request(last);
+        if (UNREADABLE.includes(page.status)) throw new RepoUnreadableError(repo, `GitHub answered ${page.status}`);
+        if (!page.ok) await failed(page, `listing commits in ${repo}`);
+      }
+      const commits = (await page.json()) as ApiCommit[];
+      const oldest = commits.at(-1);
+      return oldest ? oldest.commit.author?.date ?? oldest.commit.committer?.date ?? null : null;
+    },
+
+    async listSubIssues(repo, number) {
+      const raw = await paged<ApiSubIssue>(
+        repo,
+        `${API}/repos/${repo}/issues/${number}/sub_issues?per_page=100`,
+        `listing sub-issues of ${repo}#${number}`,
+      ).catch(async (e) => {
+        if (!(e instanceof RepoUnreadableError)) throw e;
+        await getVisibility(repo); // throws if it's the repo, not the issue, we can't see
+        throw new MissingIssueError(repo, number);
+      });
+      return raw.map((i): SubIssue => ({
+        number: i.number,
+        title: i.title,
+        state: i.state,
+        url: i.html_url,
+        subIssues: { total: i.sub_issues_summary?.total ?? 0, completed: i.sub_issues_summary?.completed ?? 0 },
+      }));
     },
 
     async listIssues(repo, opts = {}) {

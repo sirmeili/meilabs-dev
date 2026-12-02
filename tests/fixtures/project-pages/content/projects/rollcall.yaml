@@ -1,0 +1,45 @@
+# A public Project with a page: block.
+repo: sirmeili/rollcall
+page:
+  kicker: Club tools
+  tagline: Check in with a *badge*, not a clipboard.
+  chips:
+    - name: server
+      state: Built
+    - name: scanner hw
+      state: In progress
+    - name: phone app
+      state: Planned
+  links:
+    - label: Live demo
+      url: https://rollcall.meilabs.dev
+    - label: 3D mockup
+      url: https://meilabs.dev/mockups/rollcall/
+  sketch:
+    image: sketch.svg
+    screenshots:
+      - image: kiosk.png
+        alt: The kiosk's check-in screen
+        box: { x: 40, y: 52, w: 560, h: 364 }
+      - image: kiosk.png
+        alt: The scanner's status screen
+        box: { x: 640, y: 104, w: 320, h: 312 }
+  surfaces:
+    - name: Check-in kiosk
+      kind: Web app
+      body: A tablet by the door shows who's in. Members tap their badge to check in.
+      screenshot:
+        image: kiosk.png
+        alt: The kiosk's check-in screen with three members in
+      note: Works offline; syncs when the club's wifi is back.
+      spec:
+        - key: runs on
+          value: any tablet browser
+        - key: talks to
+          value: the server
+      link:
+        label: Try the kiosk
+        url: https://rollcall.meilabs.dev/kiosk
+    - name: Badge scanner
+      kind: Hardware
+      body: A small reader on the wall.

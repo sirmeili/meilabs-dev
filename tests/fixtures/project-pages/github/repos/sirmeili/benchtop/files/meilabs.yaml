@@ -1,0 +1,7 @@
+name: Benchtop
+summary: A Project whose page has every written section.
+status: active
+# The Stub's stats win over these.
+stats:
+  - value: 99
+    label: issues closed

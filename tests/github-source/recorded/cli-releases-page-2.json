@@ -1,0 +1,12 @@
+{
+  "request": "GET /repositories/212613049/releases?per_page=100&page=2",
+  "note": "Recorded 2026-12-01 at per_page=3 and trimmed to the fields the source reads. The draft is added by hand: only a token that can push sees drafts, and GitHub lists them first.",
+  "status": 200,
+  "headers": {},
+  "body": [
+    {"created_at":"2026-11-30T10:00:00Z","draft":true,"html_url":"https://github.com/cli/cli/releases/tag/untagged-1","name":"Next","prerelease":false,"published_at":null,"tag_name":"v2.107.0"},
+    {"created_at":"2026-10-26T18:02:47Z","draft":false,"html_url":"https://github.com/cli/cli/releases/tag/v2.103.3","name":"GitHub CLI 2.103.3","prerelease":false,"published_at":"2026-10-26T19:20:08Z","tag_name":"v2.103.3"},
+    {"created_at":"2026-10-23T20:08:01Z","draft":false,"html_url":"https://github.com/cli/cli/releases/tag/v2.103.2","name":"GitHub CLI 2.103.2","prerelease":false,"published_at":"2026-10-23T20:24:12Z","tag_name":"v2.103.2"},
+    {"created_at":"2026-10-23T16:00:04Z","draft":false,"html_url":"https://github.com/cli/cli/releases/tag/v2.103.1","name":"GitHub CLI 2.103.1","prerelease":false,"published_at":"2026-10-23T16:24:01Z","tag_name":"v2.103.1"}
+  ]
+}

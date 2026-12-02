@@ -1,0 +1,569 @@
+// The Project page (#62): sections written in the Stub's `page:` block, worked
+// out from the repo, or absent. The hero is #63.
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { buildFixture } from '../support/fixture-build.ts';
+
+const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
+
+async function page(sitePath: string) {
+  return (await buildFixture('project-pages')).page(sitePath);
+}
+
+/** The hero's buttons, as [label, href]. */
+const heroLinks = (doc: Document) =>
+  [...doc.querySelectorAll('.project-hero .hero-links a')].map((a) => [text(a), a.getAttribute('href')]);
+
+describe('a Project page’s hero', () => {
+  it('shows the kicker, name and tagline from the Stub’s page: block, with emphasis', async () => {
+    const doc = await page('/projects/rollcall/');
+    const hero = doc.querySelector('.project-hero');
+
+    expect(text(hero?.querySelector('.page-kicker'))).toBe('Club tools');
+    expect(text(hero?.querySelector('h1'))).toBe('RollCall');
+    expect(text(hero?.querySelector('.hero-tagline'))).toBe('Check in with a badge, not a clipboard.');
+    expect(text(hero?.querySelector('.hero-tagline em'))).toBe('badge');
+  });
+
+  it('shows the part chips, each with its state', async () => {
+    const doc = await page('/projects/rollcall/');
+    const chips = [...doc.querySelectorAll('.project-hero .part-chips li')].map((li) => [
+      text(li.querySelector('.chip-name')),
+      text(li.querySelector('.chip-state')),
+    ]);
+
+    expect(chips).toEqual([
+      ['server', 'Built'],
+      ['scanner hw', 'In progress'],
+      ['phone app', 'Planned'],
+    ]);
+  });
+
+  it('has a button to the repo, then one per extra link', async () => {
+    expect(heroLinks(await page('/projects/rollcall/'))).toEqual([
+      ['Repo on GitHub', 'https://github.com/sirmeili/rollcall'],
+      ['Live demo', 'https://rollcall.meilabs.dev'],
+      ['3D mockup', 'https://meilabs.dev/mockups/rollcall/'],
+    ]);
+  });
+
+  it('has no repo button on a private Project, and keeps its extra links', async () => {
+    const doc = await page('/projects/hushed/');
+
+    expect(heroLinks(doc)).toEqual([['Write-up', 'https://example.com/hushed']]);
+    expect(doc.documentElement.outerHTML).not.toContain('github.com/sirmeili/hushed');
+  });
+});
+
+/** A section's rows, as [key, value]. */
+const rows = (el: Element | null | undefined) =>
+  [...(el?.querySelectorAll('.spec-row') ?? [])].map((row) => [text(row.querySelector('.spec-key')), text(row.querySelector('.spec-val'))]);
+
+describe('a Project page’s spec sheet', () => {
+  it('shows the key and value rows from the Stub’s page: block', async () => {
+    const doc = await page('/projects/benchtop/');
+
+    expect(rows(doc.querySelector('.project-spec-sheet'))).toEqual([
+      ['Runs on', 'Raspberry Pi 5'],
+      ['Talks to', 'NFC badge readers'],
+    ]);
+  });
+
+  it('shows the Stub’s rows first, then the facts worked out from the repo', async () => {
+    const doc = await page('/projects/hushed/');
+
+    expect(rows(doc.querySelector('.project-spec-sheet'))).toEqual([
+      ['Runs on', 'a home server'],
+      ['Release', 'v1.0.0 · 1 release'],
+      ['Started', '04 JUL 2026'],
+    ]);
+  });
+
+  it('is absent when the Stub writes no rows and the repo gives no facts', async () => {
+    expect((await page('/projects/sprout/')).querySelector('.project-spec-sheet')).toBeNull();
+  });
+
+  it('shows Started once, in the spec sheet and not the details table', async () => {
+    const doc = await page('/projects/rollcall/');
+    const started = [...doc.querySelectorAll('.spec-row')].filter((row) => text(row.querySelector('.spec-key')) === 'Started');
+
+    expect(started).toHaveLength(1);
+    expect(started[0].closest('.project-spec-sheet')).not.toBeNull();
+    expect(text(started[0].querySelector('.spec-val'))).toBe('01 SEP 2026');
+  });
+});
+
+describe('a Project page’s How it works', () => {
+  it('shows the Stub’s steps in order, numbered, each with a title, body and footer label', async () => {
+    const doc = await page('/projects/benchtop/');
+    const steps = [...doc.querySelectorAll('.how-it-works li')].map((li) => [
+      text(li.querySelector('.step-number')),
+      text(li.querySelector('.step-title')),
+      text(li.querySelector('.step-body')),
+      text(li.querySelector('.step-footer')),
+    ]);
+
+    expect(text(doc.querySelector('.how-it-works h2'))).toBe('How it works');
+    expect(steps).toEqual([
+      ['01', 'Scan', 'A member taps a badge on the reader.', 'scanner hw'],
+      ['02', 'Record', 'The server writes the check-in.', 'server'],
+    ]);
+  });
+
+  it('is absent when the Stub writes no steps', async () => {
+    expect((await page('/projects/rollcall/')).querySelector('.how-it-works')).toBeNull();
+  });
+});
+
+/** Bench notes' stats, as [value, label]. */
+const stats = (doc: Document) =>
+  [...doc.querySelectorAll('.bench-notes .bench-stats li')].map((li) => [
+    text(li.querySelector('.stat-value')),
+    text(li.querySelector('.stat-label')),
+  ]);
+
+describe('a Project page’s Bench notes', () => {
+  it('shows the quote and paragraph from the Stub’s page: block', async () => {
+    const bench = (await page('/projects/benchtop/')).querySelector('.bench-notes');
+
+    expect(text(bench?.querySelector('h2'))).toBe('Bench notes');
+    expect(text(bench?.querySelector('.bench-quote'))).toBe('The agents wrote the code; I wrote the rules.');
+    expect(text(bench?.querySelector('.bench-paragraph'))).toBe('Every change went through an issue, a failing test and a review.');
+  });
+
+  it('shows the stats from the meilabs file', async () => {
+    const doc = await page('/projects/tallied/');
+
+    expect(stats(doc)).toEqual([
+      ['142', 'issues closed'],
+      ['90%', 'coverage gate'],
+    ]);
+    expect(doc.querySelector('.bench-notes .bench-quote')).toBeNull();
+    expect(doc.querySelector('.bench-notes .bench-paragraph')).toBeNull();
+  });
+
+  it('shows the Stub’s stats over the meilabs file’s', async () => {
+    expect(stats(await page('/projects/benchtop/'))).toEqual([['3', 'rules a day']]);
+  });
+
+  it('is absent when there is no quote, paragraph or stats', async () => {
+    expect((await page('/projects/rollcall/')).querySelector('.bench-notes')).toBeNull();
+  });
+});
+
+/** Bench notes' Decision records, as [number, title]. */
+const decisionRecords = (doc: Document) =>
+  [...doc.querySelectorAll('.bench-notes .decision-records li')].map((li) => [
+    text(li.querySelector('.record-number')),
+    text(li.querySelector('.record-title')),
+  ]);
+
+describe('a Project page’s Decision records', () => {
+  it('lists the four newest from the repo’s ADR folder, each with its number and first heading', async () => {
+    const doc = await page('/projects/minutes/');
+
+    expect(text(doc.querySelector('.bench-notes .decision-records h3'))).toBe('Decision records');
+    expect(decisionRecords(doc)).toEqual([
+      ['0006', 'Phone app comes last'],
+      ['0005', 'Keep check-ins for a year'],
+      ['0004', 'One reader per door'],
+      ['0003', 'Serve over HTTPS only'],
+    ]);
+  });
+
+  it('lists the Stub’s featured ones, in its order', async () => {
+    expect(decisionRecords(await page('/projects/ledger/'))).toEqual([
+      ['0003', 'No deletes, only reversals'],
+      ['0001', 'Double-entry from day one'],
+    ]);
+  });
+
+  it('adds the count of all of them to the bench stats, after the written ones', async () => {
+    expect(stats(await page('/projects/minutes/'))).toEqual([
+      ['12', 'issues closed'],
+      ['6', 'decision records'],
+    ]);
+    expect(stats(await page('/projects/ledger/'))).toEqual([['3', 'decision records']]);
+  });
+
+  it('links each one to its file on a public repo', async () => {
+    const links = [...(await page('/projects/ledger/')).querySelectorAll('.decision-records li a')].map((a) => a.getAttribute('href'));
+
+    expect(links).toEqual([
+      'https://github.com/sirmeili/ledger/blob/HEAD/docs/adr/0003-no-deletes.md',
+      'https://github.com/sirmeili/ledger/blob/HEAD/docs/adr/0001-double-entry.md',
+    ]);
+  });
+
+  it('shows titles without links on a private repo', async () => {
+    const doc = await page('/projects/vault/');
+
+    expect(decisionRecords(doc)).toEqual([['0001', 'Encrypt at rest']]);
+    expect(doc.querySelector('.decision-records a')).toBeNull();
+    expect(doc.documentElement.outerHTML).not.toContain('github.com/sirmeili/vault');
+  });
+
+  it('uses the meilabs file’s decisions: list when the repo has no ADR folder', async () => {
+    const doc = await page('/projects/scribbled/');
+
+    expect(decisionRecords(doc)).toEqual([
+      ['0002', 'Scan weekly'],
+      ['0001', 'Paper first'],
+    ]);
+    expect(doc.querySelector('.decision-records a')).toBeNull();
+  });
+
+  it('counts them in the bench stats only when they’re read from an ADR folder, not from a written decisions: list', async () => {
+    expect(stats(await page('/projects/scribbled/'))).toEqual([]);
+  });
+
+  it('is absent with neither an ADR folder nor a decisions: list', async () => {
+    const doc = await page('/projects/tallied/');
+
+    expect(doc.querySelector('.decision-records')).toBeNull();
+    expect(stats(doc).map(([, label]) => label)).not.toContain('decision records');
+  });
+});
+
+describe('a Project page’s Rendered with it', () => {
+  it('links catalog items to their pages and outside links to their address, in the Stub’s order', async () => {
+    const doc = await page('/projects/benchtop/');
+    const links = [...doc.querySelectorAll('.rendered-with li a')].map((a) => [text(a), a.getAttribute('href')]);
+
+    expect(text(doc.querySelector('.rendered-with h2'))).toBe('Rendered with it');
+    expect(links).toEqual([
+      ['RollCall', '/projects/rollcall/'],
+      ['Club newsletter', 'https://example.com/newsletter'],
+    ]);
+  });
+
+  it('is absent when the Stub lists nothing', async () => {
+    expect((await page('/projects/rollcall/')).querySelector('.rendered-with')).toBeNull();
+  });
+});
+
+/** The Surface cards, in order. */
+const surfaceCards = (doc: Document) => [...doc.querySelectorAll('.project-surfaces .surface-card')];
+
+describe('a Project page’s Surfaces', () => {
+  it('shows a card per Surface with every part the Stub gives', async () => {
+    const [kiosk] = surfaceCards(await page('/projects/rollcall/'));
+
+    expect(text(kiosk.querySelector('h3'))).toBe('Check-in kiosk');
+    expect(text(kiosk.querySelector('.surface-kind'))).toBe('Web app');
+    expect(text(kiosk.querySelector('.surface-body'))).toBe("A tablet by the door shows who's in. Members tap their badge to check in.");
+    expect(kiosk.querySelector('img')?.getAttribute('alt')).toBe("The kiosk's check-in screen with three members in");
+    expect(text(kiosk.querySelector('.surface-note'))).toBe("Works offline; syncs when the club's wifi is back.");
+    expect([...kiosk.querySelectorAll('.surface-spec .spec-row')].map((row) => [text(row.querySelector('.spec-key')), text(row.querySelector('.spec-val'))])).toEqual([
+      ['runs on', 'any tablet browser'],
+      ['talks to', 'the server'],
+    ]);
+    const link = kiosk.querySelector('a.surface-link');
+    expect([text(link), link?.getAttribute('href')]).toEqual(['Try the kiosk', 'https://rollcall.meilabs.dev/kiosk']);
+  });
+
+  it('leaves out the parts a Surface doesn’t give', async () => {
+    const [, scanner] = surfaceCards(await page('/projects/rollcall/'));
+
+    expect(text(scanner.querySelector('h3'))).toBe('Badge scanner');
+    expect(text(scanner.querySelector('.surface-kind'))).toBe('Hardware');
+    expect(text(scanner.querySelector('.surface-body'))).toBe('A small reader on the wall.');
+    expect(scanner.querySelector('img')).toBeNull();
+    expect(scanner.querySelector('.surface-note')).toBeNull();
+    expect(scanner.querySelector('.surface-spec')).toBeNull();
+    expect(scanner.querySelector('a')).toBeNull();
+  });
+
+  it('serves the screenshot from the built site as a processed image', async () => {
+    const build = await buildFixture('project-pages');
+    const img = surfaceCards(await build.page('/projects/rollcall/'))[0].querySelector('img')!;
+    const src = img.getAttribute('src')!;
+
+    expect(src).toMatch(/^\/projects\/rollcall\/.+\.webp$/);
+    const served = await readFile(path.join(build.outDir, src));
+    // The source is a 1600×1000 PNG; the site serves it as WebP, sized for the page.
+    expect(served.subarray(0, 4).toString('latin1')).toBe('RIFF');
+    expect(served.subarray(8, 12).toString('latin1')).toBe('WEBP');
+    expect(Number(img.getAttribute('width'))).toBeLessThan(1600);
+    expect(Number(img.getAttribute('width')) / Number(img.getAttribute('height'))).toBeCloseTo(1.6, 2);
+  });
+
+  it('has no Surfaces section when the page: block names none', async () => {
+    const doc = await page('/projects/hushed/');
+
+    expect(doc.querySelector('.project-hero')).not.toBeNull();
+    expect(doc.querySelector('.project-surfaces')).toBeNull();
+  });
+});
+
+/** A screenshot's box on the Sketch's frame, as the percentages it's placed at. */
+const placed = (img: Element) => {
+  const style = img.getAttribute('style') ?? '';
+  const pct = (prop: string) => Number(new RegExp(`(?:^|;)\\s*${prop}:\\s*([\\d.]+)%`).exec(style)?.[1]);
+  return { left: pct('left'), top: pct('top'), width: pct('width'), height: pct('height') };
+};
+
+describe('a Project page’s Sketch (#66)', () => {
+  it('opens the page with the Sketch inlined, so its ink follows the theme', async () => {
+    const doc = await page('/projects/rollcall/');
+    const figure = doc.querySelector('.project-hero .sketch-figure');
+    const svg = figure?.querySelector('.sketch-ink svg');
+
+    expect(svg?.getAttribute('viewBox')).toBe('0 0 1000 520');
+    expect(svg?.querySelector('.sketch-kiosk')?.getAttribute('stroke')).toBe('currentColor');
+    expect(figure?.innerHTML).not.toContain('<?xml');
+  });
+
+  it('places each screenshot in its box on the 1000×520 frame, with its alt text', async () => {
+    const doc = await page('/projects/rollcall/');
+    const shots = [...doc.querySelectorAll('.sketch-figure .sketch-shot')];
+
+    expect(shots.map((img) => img.getAttribute('alt'))).toEqual(["The kiosk's check-in screen", "The scanner's status screen"]);
+    expect(shots.map(placed)).toEqual([
+      { left: 4, top: 10, width: 56, height: 70 },
+      { left: 64, top: 20, width: 32, height: 60 },
+    ]);
+    expect(shots[0].getAttribute('src')).toBe('/projects/rollcall/images/kiosk.png.webp');
+  });
+
+  it('has a slider for the wipe and a replay button', async () => {
+    const figure = (await page('/projects/rollcall/')).querySelector('.sketch-figure')!;
+
+    expect(figure.querySelector('input[type="range"]')?.getAttribute('aria-label')).toBe('Sketch to screenshots');
+    expect(text(figure.querySelector('button'))).toBe('Replay');
+  });
+
+  it('has no Sketch when the page: block names none', async () => {
+    const doc = await page('/projects/hushed/');
+
+    expect(doc.querySelector('.project-hero')).not.toBeNull();
+    expect(doc.querySelector('.sketch-figure')).toBeNull();
+  });
+});
+
+describe('a Project page’s status badge (#67)', () => {
+  const badge = async (id: string) => text((await page(`/projects/${id}/`)).querySelector('.project-hero .hero-badge'));
+
+  it('shows the latest release when the repo has releases', async () => {
+    expect(await badge('rollcall')).toBe('v0.3.0 released');
+  });
+
+  it('shows a written release over the repo’s', async () => {
+    expect(await badge('tally')).toBe('v2.0.0 released');
+  });
+
+  it('shows the Project’s status when there are no releases', async () => {
+    expect(await badge('sprout')).toBe('Idea');
+  });
+});
+
+describe('a Project page’s spec sheet: facts worked out from the repo (#67)', () => {
+  /** The spec sheet's rows, as [key, value]. */
+  const specRows = (doc: Document) =>
+    [...doc.querySelectorAll('.project-spec-sheet .spec-row')].map((row) => [text(row.querySelector('.spec-key')), text(row.querySelector('.spec-val'))]);
+  const row = (doc: Document, key: string) =>
+    [...doc.querySelectorAll('.project-spec-sheet .spec-row')].find((r) => text(r.querySelector('.spec-key')) === key);
+
+  it('shows the repo’s languages, its latest release with the count, and the written start date', async () => {
+    expect(specRows(await page('/projects/rollcall/'))).toEqual([
+      ['Languages', 'TypeScript, Python, C++'],
+      ['Release', 'v0.3.0 · 2 releases'],
+      ['Started', '01 SEP 2026'],
+    ]);
+  });
+
+  it('links the latest release on a public repo', async () => {
+    const link = row(await page('/projects/rollcall/'), 'Release')?.querySelector('a');
+
+    expect(link?.getAttribute('href')).toBe('https://github.com/sirmeili/rollcall/releases/tag/v0.3.0');
+  });
+
+  it('dates Started from the first commit when no start date is written', async () => {
+    expect(text(row(await page('/projects/hushed/'), 'Started')?.querySelector('.spec-val'))).toBe('04 JUL 2026');
+  });
+
+  it('shows a private Project’s release without a link', async () => {
+    const release = row(await page('/projects/hushed/'), 'Release');
+
+    expect(text(release?.querySelector('.spec-val'))).toBe('v1.0.0 · 1 release');
+    expect(release?.querySelector('a')).toBeNull();
+  });
+
+  it('shows written languages, release and start date over the repo’s', async () => {
+    expect(specRows(await page('/projects/tally/'))).toEqual([
+      ['Languages', 'Rust, WebAssembly'],
+      ['Release', 'v2.0.0'],
+      ['Started', '01 MAR 2025'],
+    ]);
+  });
+
+  it('shows no release row, and no other empty row, when the repo has nothing to show', async () => {
+    const doc = await page('/projects/sprout/');
+
+    expect(specRows(doc)).toEqual([]);
+    expect(doc.querySelector('.project-spec-sheet')).toBeNull();
+  });
+});
+
+describe('a Project page’s Build log (#69)', () => {
+  /** A list of Build log rows, as [code, name, state, href]. */
+  const logRows = (list: Element | null | undefined) =>
+    [...(list?.querySelectorAll('li') ?? [])].map((li) => [
+      text(li.querySelector('.log-code')) ?? null,
+      text(li.querySelector('.log-name')) ?? null,
+      text(li.querySelector('.log-state')),
+      li.querySelector('a')?.getAttribute('href') ?? null,
+    ]);
+  const shown = (doc: Document) => logRows(doc.querySelector('.project-build-log .log-shown'));
+  const folded = (doc: Document, which: 'planned' | 'built') => {
+    const more = doc.querySelector(`.project-build-log .log-more-${which}`);
+    return { summary: text(more?.querySelector('summary')), rows: logRows(more) };
+  };
+
+  it('shows history first, then the Roadmap: one row per Milestone, named from the meilabs file, with its state worked out from its issues', async () => {
+    const doc = await page('/projects/roster/');
+
+    expect(text(doc.querySelector('.project-build-log h2'))).toBe('Build log');
+    expect(shown(doc)).toEqual([
+      ['M0', 'Paper sheets', 'Built', null],
+      ['M1', 'Sign-in', 'Built', 'https://github.com/sirmeili/roster/issues/2'],
+      ['M2', 'The kiosk', 'In progress', 'https://github.com/sirmeili/roster/issues/4'],
+      [null, 'Dark mode', 'In progress', 'https://github.com/sirmeili/roster/issues/8'],
+      ['M3', null, 'Planned', 'https://github.com/sirmeili/roster/issues/6'],
+      [null, 'Export to CSV', 'Planned', 'https://github.com/sirmeili/roster/issues/9'],
+      [null, 'Guest passes', 'Planned', 'https://github.com/sirmeili/roster/issues/10'],
+      [null, 'Club logo', 'Planned', 'https://github.com/sirmeili/roster/issues/11'],
+    ]);
+  });
+
+  it('folds Planned items after the next three under "More planned", and closed items under "More built"', async () => {
+    const doc = await page('/projects/roster/');
+
+    expect(folded(doc, 'planned')).toEqual({
+      summary: 'More planned (2)',
+      rows: [
+        [null, 'Monthly reports', 'Planned', 'https://github.com/sirmeili/roster/issues/12'],
+        [null, 'Badge colours', 'Planned', 'https://github.com/sirmeili/roster/issues/13'],
+      ],
+    });
+    expect(folded(doc, 'built')).toEqual({
+      summary: 'More built (2)',
+      rows: [
+        [null, 'Fix a typo in the footer', 'Built', 'https://github.com/sirmeili/roster/issues/7'],
+        [null, 'Tidy the docs', 'Built', 'https://github.com/sirmeili/roster/issues/15'],
+      ],
+    });
+  });
+
+  it('doesn’t link a private Project’s rows to its issues', async () => {
+    const doc = await page('/projects/quietlog/');
+
+    expect(shown(doc)).toEqual([
+      ['M1', null, 'Built', null],
+      [null, 'Notes view', 'Planned', null],
+    ]);
+    expect(doc.documentElement.outerHTML).not.toContain('github.com/sirmeili/quietlog');
+  });
+
+  it('shows a written build-log in place of the Roadmap and history, as written', async () => {
+    const doc = await page('/projects/scripted/');
+
+    expect(shown(doc)).toEqual([
+      ['M1', 'First cut', 'Built', null],
+      ['M2', 'Second cut', 'In progress', null],
+      [null, 'Polish', 'Planned', null],
+    ]);
+    expect(doc.querySelector('.project-build-log details')).toBeNull();
+  });
+
+  it('is absent with no roadmap, history or build-log', async () => {
+    expect((await page('/projects/sprout/')).querySelector('.project-build-log')).toBeNull();
+  });
+});
+
+describe('a Project page’s status badge: the Milestone in progress (#69)', () => {
+  const badge = async (id: string) => text((await page(`/projects/${id}/`)).querySelector('.project-hero .hero-badge'));
+
+  it('shows the first In progress Milestone when there’s no release', async () => {
+    expect(await badge('roster')).toBe('M2 in progress');
+  });
+
+  it('shows the status when no Milestone is in progress', async () => {
+    expect(await badge('quietlog')).toBe('Active');
+  });
+
+  it('takes the Milestone from the Roadmap only, not from history', async () => {
+    expect(await badge('olden')).toBe('Paused');
+  });
+
+  it('takes the Milestone from the Roadmap only, not from a written build-log', async () => {
+    // scripted's written build-log has M2 In progress; its Roadmap has only M9, Planned.
+    expect(await badge('scripted')).toBe('Active');
+  });
+});
+
+describe('a Project page built from a page: block', () => {
+  it('says at its foot that it’s built from the repo’s meilabs file', async () => {
+    const doc = await page('/projects/rollcall/');
+
+    expect(text(doc.querySelector('.project-page-source'))).toBe('This page is built from sirmeili/rollcall’s meilabs.yaml.');
+  });
+});
+
+describe('a Project page with no page: block, whose repo has facts to show', () => {
+  const sheet = (doc: Document) => rows(doc.querySelector('.project-spec-sheet'));
+
+  it('shows the languages and the start date worked out from the repo in its spec sheet', async () => {
+    expect(sheet(await page('/projects/unwritten/'))).toEqual([
+      ['Languages', 'Go'],
+      ['Started', '02 JUN 2026'],
+    ]);
+  });
+
+  it('shows the Build log from its Roadmap', async () => {
+    const doc = await page('/projects/unwritten/');
+
+    const row = doc.querySelector('.project-build-log .log-shown li');
+
+    expect([text(row?.querySelector('.log-code')), text(row?.querySelector('.log-name')), text(row?.querySelector('.log-state'))]).toEqual([
+      'M1',
+      'First light',
+      'In progress',
+    ]);
+  });
+
+  it('shows Bench notes with the written stats, the Decision record count and the records from the ADR folder', async () => {
+    const doc = await page('/projects/unwritten/');
+
+    expect(stats(doc)).toEqual([
+      ['40', 'issues closed'],
+      ['1', 'decision record'],
+    ]);
+    expect(decisionRecords(doc)).toEqual([['0001', 'Start small']]);
+  });
+
+  it('shows the status badge worked out from the repo', async () => {
+    expect(text((await page('/projects/unwritten/')).querySelector('.hero-badge'))).toBe('M1 in progress');
+  });
+
+  it('keeps its name, summary, details, and says it’s built from the meilabs file', async () => {
+    const doc = await page('/projects/unwritten/');
+
+    expect(text(doc.querySelector('h1'))).toBe('Unwritten');
+    expect(text(doc.querySelector('.page-lead'))).toBe('A Project with no page block whose repo follows the conventions.');
+    expect(doc.querySelector('.hero-tagline')).toBeNull();
+    expect(text(doc.querySelector('.project-page-source'))).toBe('This page is built from sirmeili/unwritten’s meilabs.yaml.');
+  });
+});
+
+describe('a Project page with no page: block', () => {
+  it('is today’s page: no hero, no note at its foot', async () => {
+    const doc = await page('/projects/plain/');
+
+    expect(text(doc.querySelector('h1'))).toBe('Plain');
+    expect(text(doc.querySelector('.page-lead'))).toBe('A Project with no page block.');
+    expect(doc.querySelector('.project-hero')).toBeNull();
+    expect(doc.querySelector('.project-page-source')).toBeNull();
+  });
+});

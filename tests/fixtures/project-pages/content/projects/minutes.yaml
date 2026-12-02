@@ -1,0 +1,5 @@
+# A public Project with an ADR folder and no featured Decision records: the
+# four newest are listed, each linking to its file (#68).
+repo: sirmeili/minutes
+page:
+  tagline: Every choice written down.

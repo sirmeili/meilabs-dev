@@ -27,8 +27,41 @@ A quick build that tests an idea, possibly in its own repo. It stays a Prototype
 _Avoid_: Experiment, spike
 
 **meilabs file**:
-The small file a Project or Prototype repo carries to describe itself to meilabs.dev.
+The small file a Project or Prototype repo carries to describe itself to meilabs.dev: the facts about it, kept current by whoever works in that repo.
 _Avoid_: Manifest, project file
+
+**Stub**:
+The file in meilabs.dev that puts a Project or Prototype on the site by naming its repo. Anything it says wins over the meilabs file, and it holds the Project page's written content.
+_Avoid_: Entry file
+
+## Project pages
+
+**Project page**:
+The detail page of one Project. Each of its sections shows what is written for it, else what can be worked out from the repo, else nothing.
+
+**Surface**:
+One way people use a Project, such as a web app, a phone app, a command-line tool or a piece of hardware.
+_Avoid_: Platform, client, component
+
+**Sketch**:
+The hand-drawn outline of a Project's Surfaces that opens its Project page and wipes away to the real screenshots.
+_Avoid_: Wireframe, mockup
+
+**Roadmap**:
+The one issue in a Project's repo that lists its planned work, in order.
+
+**Milestone**:
+A named stage of a Project's work, such as "M10 Print requests". The Roadmap items that belong to it carry its code at the start of their titles.
+
+**Build log**:
+A Project's Milestones and other Roadmap items, each with how far along it is.
+
+**Decision record**:
+A hard-to-reverse choice made in a Project's repo, written down with its reason.
+_Avoid_: ADR (in what Visitors read)
+
+**Bench notes**:
+The part of a Project page about how the agents built it: its Decision records, its working rules and a few stats.
 
 **Entry**:
 A dated post about anything on the site, in the owner's own words. It may start as an AI draft, but once the owner approves it, it is never rewritten.

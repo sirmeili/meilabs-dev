@@ -8,19 +8,29 @@
 //                                       (on the default branch)
 //   repos/<owner>/<name>/issues.json    [{number, title, body?, state, stateReason?, labels?,
 //                                         author, url?, createdAt, closedAt?, isPullRequest?,
-//                                         comments?: [{author, body, createdAt}]}]
+//                                         comments?: [{author, body, createdAt}],
+//                                         subIssues?: [number, ...]}]
+//                                       subIssues links an issue's sub-issues, in order,
+//                                       to other issues in the same file
 //   repos/<owner>/<name>/pulls.json     [{number, title, state, headRef, url?, files?: [path, ...]}]
 //   repos/<owner>/<name>/branches/<branch>/<path>
 //                                       a file as it is on a branch (readFile with a ref)
+//   repos/<owner>/<name>/releases.json  [{tag, date, url?, draft?}] (any order; drafts left out)
+//   repos/<owner>/<name>/languages.json {"<language>": <bytes of code>, ...}, as GitHub answers
+//
+// A repo's first commit is the oldest in commits.json.
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   DEFAULT_COMMIT_LIMIT,
+  MissingIssueError,
   RepoUnreadableError,
   type Commit,
   type GitHubSource,
   type Issue,
   type PullRequest,
+  type Release,
+  type SubIssue,
   type Visibility,
 } from './types.ts';
 
@@ -31,7 +41,11 @@ interface FixtureCommit extends Omit<Commit, 'url'> {
 
 type FixtureIssue = Partial<Issue> & Pick<Issue, 'number' | 'title' | 'state' | 'author' | 'createdAt'> & {
   isPullRequest?: boolean;
+  /** Numbers of its sub-issues, in order, in the same file. */
+  subIssues?: number[];
 };
+
+type FixtureRelease = Omit<Release, 'url'> & { url?: string; draft?: boolean };
 
 type FixturePullRequest = Omit<PullRequest, 'url'> & { url?: string; files?: string[] };
 
@@ -64,6 +78,15 @@ export function createFixtureGitHubSource(dir: string): GitHubSource {
     return readJson<FixturePullRequest[]>(path.join(repoDir(repo), 'pulls.json'), []);
   }
 
+  /** What's directly inside a readable repo's folder; [] when there's no such folder. */
+  async function folderEntries(repo: string, folder: string) {
+    await visibility(repo);
+    return readdir(path.join(repoDir(repo), 'files', folder), { withFileTypes: true }).catch((e) => {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT' || (e as NodeJS.ErrnoException).code === 'ENOTDIR') return [];
+      throw e;
+    });
+  }
+
   return {
     getVisibility: visibility,
 
@@ -91,12 +114,11 @@ export function createFixtureGitHubSource(dir: string): GitHubSource {
     },
 
     async listFolders(repo, folder) {
-      await visibility(repo);
-      const found = await readdir(path.join(repoDir(repo), 'files', folder), { withFileTypes: true }).catch((e) => {
-        if ((e as NodeJS.ErrnoException).code === 'ENOENT' || (e as NodeJS.ErrnoException).code === 'ENOTDIR') return [];
-        throw e;
-      });
-      return found.filter((d) => d.isDirectory()).map((d) => d.name).sort();
+      return (await folderEntries(repo, folder)).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+    },
+
+    async listFiles(repo, folder) {
+      return (await folderEntries(repo, folder)).filter((d) => d.isFile()).map((d) => d.name).sort();
     },
 
     async listCommits(repo, forPath, opts = {}) {
@@ -129,6 +151,51 @@ export function createFixtureGitHubSource(dir: string): GitHubSource {
           url: c.url ?? `https://github.com/${repo}/commit/${c.sha}`,
           paths: [...c.paths].sort(),
         }));
+    },
+
+    async listReleases(repo) {
+      await visibility(repo);
+      const releases = await readJson<FixtureRelease[]>(path.join(repoDir(repo), 'releases.json'), []);
+      return releases
+        .filter((r) => !r.draft)
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .map((r) => ({ tag: r.tag, date: r.date, url: r.url ?? `https://github.com/${repo}/releases/tag/${r.tag}` }));
+    },
+
+    async listLanguages(repo) {
+      await visibility(repo);
+      const bytes = await readJson<Record<string, number>>(path.join(repoDir(repo), 'languages.json'), {});
+      return Object.keys(bytes).sort((a, b) => bytes[b] - bytes[a]);
+    },
+
+    async firstCommitDate(repo) {
+      await visibility(repo);
+      const commits = await readJson<FixtureCommit[]>(path.join(repoDir(repo), 'commits.json'), []);
+      return commits.map((c) => c.date).sort()[0] ?? null;
+    },
+
+    async listSubIssues(repo, number) {
+      await visibility(repo);
+      const issues = await readJson<FixtureIssue[]>(path.join(repoDir(repo), 'issues.json'), []);
+      const byNumber = new Map(issues.map((i) => [i.number, i]));
+      const parent = byNumber.get(number);
+      if (!parent) throw new MissingIssueError(repo, number);
+      const linked = (i: FixtureIssue) =>
+        (i.subIssues ?? []).map((n) => {
+          const sub = byNumber.get(n);
+          if (!sub) throw new Error(`the fixture's ${repo}#${i.number} links a missing sub-issue #${n}`);
+          return sub;
+        });
+      return linked(parent).map((i): SubIssue => {
+        const own = linked(i);
+        return {
+          number: i.number,
+          title: i.title,
+          state: i.state,
+          url: i.url ?? `https://github.com/${repo}/issues/${i.number}`,
+          subIssues: { total: own.length, completed: own.filter((s) => s.state === 'closed').length },
+        };
+      });
     },
 
     async listIssues(repo, opts = {}) {

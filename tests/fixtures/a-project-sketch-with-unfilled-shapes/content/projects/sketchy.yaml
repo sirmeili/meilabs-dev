@@ -1,0 +1,10 @@
+# A Sketch whose shapes get no fill from themselves or a group around them,
+# so they'd be filled black, whatever the theme.
+repo: sirmeili/sketchy
+page:
+  sketch:
+    image: sketch.svg
+    screenshots:
+      - image: kiosk.png
+        alt: The only screenshot
+        box: { x: 0, y: 0, w: 1000, h: 520 }

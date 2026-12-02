@@ -1,0 +1,105 @@
+/* The Project page built from a Stub's `page:` block (#62). One block of
+   rules per section, in page order; each later section adds its own block. */
+
+/* Hero (#63) */
+.project-hero { margin-bottom: 8px; }
+.project-hero .page-lead { margin-bottom: 16px; }
+.hero-tagline { font-size: clamp(1.15rem, 2.6vw, 1.4rem); line-height: 1.4; color: var(--text-primary); max-width: 52ch; margin-bottom: 12px; text-wrap: balance; }
+.hero-tagline em { font-style: italic; color: var(--accent); }
+.part-chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 18px; }
+.part-chip { font-size: 11.5px; padding: 4px 10px; border: 1px solid var(--border-hairline); background: var(--bg-pill); color: var(--text-secondary); }
+.part-chip .chip-state { color: var(--text-muted); }
+.part-chip.built .chip-state { color: var(--ok); }
+.part-chip.in-progress .chip-state { color: var(--warn); }
+.hero-links { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
+.hero-button { font-size: 12px; padding: 7px 14px; border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text-primary); text-decoration: none; }
+.hero-button:first-child { border-color: var(--accent); }
+.hero-button:hover { background: var(--bg-pill); border-color: var(--accent); }
+.hero-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Spec sheet and How it works (#64) */
+.how-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; list-style: none; padding: 0; margin: 0; }
+.how-step { display: flex; flex-direction: column; gap: 6px; padding: 16px; }
+.how-step .step-number { font-size: 11px; color: var(--accent); }
+.how-step .step-title { font-size: 1rem; margin: 0; color: var(--text-primary); }
+.how-step .step-body { margin: 0; flex: 1; color: var(--text-secondary); font-size: 0.92rem; line-height: 1.5; }
+.how-step .step-footer { font-size: 11px; color: var(--text-muted); }
+
+/* Bench notes (#64; Decision records #68) */
+.bench-quote { margin: 0 0 12px; padding-left: 14px; border-left: 2px solid var(--accent); font-size: 1.1rem; font-style: italic; color: var(--text-primary); max-width: 60ch; }
+.bench-paragraph { margin: 0 0 16px; color: var(--text-secondary); max-width: 68ch; line-height: 1.55; }
+.bench-stats { display: flex; flex-wrap: wrap; gap: 10px 28px; list-style: none; padding: 0; margin: 0; }
+.bench-stat { display: flex; flex-direction: column; }
+.bench-stat .stat-value { font-size: 1.5rem; color: var(--text-primary); }
+.bench-stat .stat-label { font-size: 11px; color: var(--text-muted); }
+.decision-records { margin-top: 20px; }
+.decision-records-title { margin: 0 0 8px; font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.decision-record-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.decision-record, .decision-record a { display: flex; gap: 10px; align-items: baseline; min-width: 0; }
+.decision-record .record-number { font-size: 11.5px; color: var(--accent); flex: none; }
+.decision-record .record-title { color: var(--text-primary); overflow-wrap: anywhere; }
+.decision-record a { text-decoration: none; }
+.decision-record a:hover .record-title { text-decoration: underline; }
+
+/* Rendered with it (#64) */
+.rendered-with-list { display: flex; flex-wrap: wrap; gap: 8px 18px; list-style: none; padding: 0; margin: 0; }
+
+/* Surfaces (#65) */
+.surface-cards { display: grid; gap: 18px; }
+.surface-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; background: var(--bg-card); border: 1px solid var(--border-hairline); padding: 16px; }
+.surface-shot { display: block; width: 100%; height: auto; border: 1px solid var(--border-hairline); background: var(--bg-pill); }
+.surface-kind { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.surface-name { font-size: 1.15rem; margin: 0 0 6px; color: var(--text-primary); }
+.surface-body { font-size: 14px; line-height: 1.55; color: var(--text-secondary); margin: 0 0 12px; max-width: 60ch; }
+.surface-spec { margin-bottom: 12px; }
+.surface-link { font-size: 12px; }
+.surface-note { font-size: 1.2rem; line-height: 1.3; color: var(--text-muted); transform: rotate(-1deg); }
+@media (min-width: 760px) {
+  .surface-card { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .surface-card:not(:has(.surface-shot)) { grid-template-columns: minmax(0, 1fr) minmax(0, 14rem); }
+  .surface-note { grid-column: 1 / -1; }
+  .surface-card:not(:has(.surface-shot)) .surface-note { grid-column: auto; }
+}
+
+/* Build log (#69) */
+.log-rows { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--border-hairline); }
+.log-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border-hairline); }
+.log-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
+.log-code { font-size: 12px; color: var(--accent); }
+.log-name { color: var(--text-primary); overflow-wrap: anywhere; }
+.log-state { flex: none; font-size: 11px; color: var(--text-muted); }
+.log-row.built .log-state { color: var(--ok); }
+.log-row.in-progress .log-state { color: var(--warn); }
+.log-more { margin-top: 10px; }
+.log-more summary { cursor: pointer; font-size: 12px; color: var(--text-secondary); padding: 4px 0; }
+.log-more summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.log-more .log-rows { margin-top: 6px; }
+
+/* Status badge (#67) */
+.hero-badge { display: inline-block; font-size: 11px; letter-spacing: 0.04em; padding: 3px 9px; margin: 0 0 10px; border: 1px solid var(--accent); color: var(--accent); background: var(--bg-card); }
+
+/* Spec sheet (#64 written rows, #67 derived rows) */
+.project-spec-sheet { margin-top: 18px; }
+
+/* Foot of the page */
+.project-page-source { margin-top: 34px; font-size: 11.5px; color: var(--text-muted); }
+
+/* Sketch figure (#66). The wipe is --wipe, a percentage of the frame's width:
+   the screenshots show left of it, the Sketch right of it. */
+.sketch-figure { margin: 4px 0 24px; max-width: 100%; }
+.sketch-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.sketch-frame { position: relative; width: 100%; aspect-ratio: 1000 / 520; background: var(--bg-card); border: 1px solid var(--border-hairline); overflow: hidden; }
+.sketch-ink { position: absolute; inset: 0; color: var(--text-primary); }
+.sketch-ink svg { display: block; width: 100%; height: 100%; filter: url(#sketch-wobble); overflow: visible; }
+.sketch-shots { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--wipe)) 0 0); }
+.sketch-shot { position: absolute; display: block; object-fit: cover; border: 1px solid var(--border-strong); background: var(--bg-pill); }
+.sketch-wipe-line { position: absolute; top: 0; bottom: 0; left: var(--wipe); width: 0; border-left: 1.5px dashed var(--accent); pointer-events: none; }
+.sketch-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; font-size: 11.5px; color: var(--text-muted); }
+.sketch-slider { flex: 1 1 140px; min-width: 0; accent-color: var(--accent); }
+.sketch-replay { font: inherit; font-size: 11.5px; padding: 4px 12px; border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text-primary); cursor: pointer; }
+.sketch-replay:hover { border-color: var(--accent); }
+.sketch-replay:focus-visible, .sketch-slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sketch-figure.is-drawing .sketch-draw { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: sketch-draw var(--draw-ms, 1.7s) ease-out forwards; }
+.sketch-figure.is-drawing .sketch-fade, .sketch-figure.is-drawing .sketch-ink text { animation: sketch-fade var(--draw-ms, 1.7s) ease-out both; }
+@keyframes sketch-draw { to { stroke-dashoffset: 0; } }
+@keyframes sketch-fade { from { opacity: 0; } }
