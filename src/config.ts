@@ -13,6 +13,9 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// Right only where this file runs unbundled (astro.config.ts, scripts,
+// tests). In a page's bundled code import.meta.url points inside the build
+// output, so astro.config.ts pins the settings with pinBuildConfig first.
 export const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /** The repo this site is built from, where Suggestions are filed. */
@@ -50,4 +53,16 @@ export function readBuildConfig(env: NodeJS.ProcessEnv = process.env): BuildConf
     cacheDir: env.MEILABS_CACHE_DIR ? fromRepo(env.MEILABS_CACHE_DIR) : undefined,
     github,
   };
+}
+
+/**
+ * Writes the settings back into the environment as absolute paths, the
+ * defaults included, so a later readBuildConfig gets the same folders
+ * wherever its code sits. Astro's config calls it before any page runs.
+ */
+export function pinBuildConfig(config: BuildConfig, env: NodeJS.ProcessEnv = process.env): void {
+  env.MEILABS_CONTENT_ROOT = config.contentRoot;
+  env.MEILABS_OUT_DIR = config.outDir;
+  if (config.cacheDir) env.MEILABS_CACHE_DIR = config.cacheDir;
+  if (config.github.kind === 'fixture') env.MEILABS_GITHUB_FIXTURES = config.github.dir;
 }

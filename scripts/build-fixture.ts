@@ -73,19 +73,30 @@ async function prepareContentRoot(caseName: string, buildsDir: string): Promise<
   }
 }
 
-export function fixtureEnv(caseName: string, buildsDir = DEFAULT_BUILDS_DIR): NodeJS.ProcessEnv {
+export interface FixtureBuildOptions {
+  echo?: boolean;
+  buildsDir?: string;
+  /**
+   * Give the build its folders relative to the repo root, as an Owner's
+   * shell would, rather than absolute.
+   */
+  relativePaths?: boolean;
+}
+
+export function fixtureEnv(caseName: string, buildsDir = DEFAULT_BUILDS_DIR, relativePaths = false): NodeJS.ProcessEnv {
   const caseDir = caseDirOf(caseName);
+  const asGiven = (p: string) => (relativePaths ? path.relative(repoRoot, p) : p);
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    MEILABS_CONTENT_ROOT: fixtureContentRoot(caseName, buildsDir),
+    MEILABS_CONTENT_ROOT: asGiven(fixtureContentRoot(caseName, buildsDir)),
     MEILABS_GITHUB_SOURCE: 'fixture',
-    MEILABS_GITHUB_FIXTURES: path.join(caseDir, 'github'),
-    MEILABS_OUT_DIR: fixtureOutDir(caseName, buildsDir),
+    MEILABS_GITHUB_FIXTURES: asGiven(path.join(caseDir, 'github')),
+    MEILABS_OUT_DIR: asGiven(fixtureOutDir(caseName, buildsDir)),
     ASTRO_TELEMETRY_DISABLED: '1',
   };
   // A folder of the caller's own gets its own Astro cache too.
   if (buildsDir === DEFAULT_BUILDS_DIR) delete env.MEILABS_CACHE_DIR;
-  else env.MEILABS_CACHE_DIR = path.join(buildsDir, '.astro-cache', caseName);
+  else env.MEILABS_CACHE_DIR = asGiven(path.join(buildsDir, '.astro-cache', caseName));
   // A fixture build never sees a token, like a fork PR.
   delete env.GITHUB_TOKEN;
   delete env.MEILABS_PRIVATE_TOKEN;
@@ -129,25 +140,22 @@ async function takeBuildLock(): Promise<() => Promise<void>> {
   }
 }
 
-export async function runFixtureBuild(
-  caseName: string,
-  opts: { echo?: boolean; buildsDir?: string } = {},
-): Promise<FixtureBuildRun> {
+export async function runFixtureBuild(caseName: string, opts: FixtureBuildOptions = {}): Promise<FixtureBuildRun> {
   const buildsDir = opts.buildsDir ?? DEFAULT_BUILDS_DIR;
   const release = await takeBuildLock();
   try {
     await prepareContentRoot(caseName, buildsDir);
-    return await astroBuild(caseName, buildsDir, opts.echo);
+    return await astroBuild(fixtureEnv(caseName, buildsDir, opts.relativePaths), opts.echo);
   } finally {
     await release();
   }
 }
 
-function astroBuild(caseName: string, buildsDir: string, echo?: boolean): Promise<FixtureBuildRun> {
+function astroBuild(env: NodeJS.ProcessEnv, echo?: boolean): Promise<FixtureBuildRun> {
   return new Promise((resolve, reject) => {
     const child = spawn(path.join(repoRoot, 'node_modules', '.bin', 'astro'), ['build'], {
       cwd: repoRoot,
-      env: fixtureEnv(caseName, buildsDir),
+      env,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';
