@@ -1,0 +1,169 @@
+// The Stub's `page:` block: how a Project page is presented. Presentation
+// lives in the Stub in meilabs.dev; facts live in the repo's meilabs file
+// (./model.ts). Only Projects take it; a Prototype Stub with `page:` fails
+// the build (./load.ts).
+//
+// One part per section of the page. Each later section adds its own fields
+// under its own heading here, and its own component under
+// src/components/project-page/.
+import { z } from 'astro/zod';
+
+const text = z.string().trim().min(1);
+const url = z.url({ protocol: /^https?$/ });
+/** A spec sheet row: "Runs on", "Raspberry Pi 5". */
+const specRow = z.strictObject({ key: text, value: text });
+/** A link with its label. */
+const labelledLink = z.strictObject({ label: text, url });
+
+/** How far along a part, Milestone or Roadmap item is. "Shipped" is reserved for a Project's status. */
+export const PART_STATES = ['Built', 'In progress', 'Planned'] as const;
+export type PartState = (typeof PART_STATES)[number];
+
+// --- Hero (#63) ---
+const hero = {
+  /** The small line above the name. Defaults to "PROJECT". */
+  kicker: text.optional(),
+  /** One line under the name. `*words*` are emphasised. */
+  tagline: text.optional(),
+  /** The Project's parts and how far along each is. */
+  chips: z.array(z.strictObject({ name: text, state: z.enum(PART_STATES) })).default([]),
+  /** Buttons after the repo's. */
+  links: z.array(labelledLink).default([]),
+};
+
+// --- Written sections (#64) ---
+const written = {
+  /** The spec sheet: key facts, as key and value rows. */
+  spec: z.array(specRow).default([]),
+  /** How it works: numbered steps, each with a title, body and footer label. */
+  steps: z.array(z.strictObject({ title: text, body: text, footer: text })).default([]),
+  /** Bench notes' text: a short quote and a paragraph on how the agents built it. Its stats are facts, in the meilabs file (./model.ts). */
+  bench: z
+    .strictObject({
+      quote: text.optional(),
+      paragraph: text.optional(),
+      /**
+       * The Decision records to list, by number, in this order (#68). Without
+       * it, the four newest. A number with no record fails the build (./load.ts).
+       */
+      featured: z.array(z.number().int().positive()).optional(),
+    })
+    .default({}),
+  /**
+   * "Rendered with it": things that use the Project. Each is a catalog item,
+   * `project: <id>` or `prototype: <id>`, linking to its page (an unknown id
+   * fails the build, ./load.ts), or an outside link with a label.
+   */
+  'rendered-with': z
+    .array(
+      z.union([
+        z.strictObject({ project: text }),
+        z.strictObject({ prototype: text }),
+        labelledLink,
+      ]),
+    )
+    .default([]),
+};
+
+// --- Images (#65) ---
+// Every image the block names is a file in the Project's image folder,
+// projects/<id>/ beside the Stub (./images.ts). Name it with `image:`, so the
+// build can find every one (pageImages below) and fail on a missing file.
+
+/** A file name in the image folder: no folders, a web image extension. */
+export const imageFile = z
+  .string()
+  .regex(/^[\w-][\w.-]*\.(png|jpe?g|webp|avif|gif|svg)$/i, 'must be a file name in the Project’s image folder, such as kiosk.png');
+
+/** A screenshot: one image, used in both themes, and its alt text. */
+export const screenshot = z.strictObject({ image: imageFile, alt: text });
+
+// --- Surfaces (#65) ---
+const surfaces = {
+  /** One card per way people use the Project. */
+  surfaces: z
+    .array(
+      z.strictObject({
+        name: text,
+        /** The kind label, such as "Web app" or "Hardware". */
+        kind: text,
+        body: text,
+        screenshot: screenshot.optional(),
+        /** A note in the card's margin. */
+        note: text.optional(),
+        /** A mini spec sheet. */
+        spec: z.array(specRow).default([]),
+        link: labelledLink.optional(),
+      }),
+    )
+    .default([]),
+};
+
+// --- Sketch (#66) ---
+/** The Sketch's frame: its SVG's viewBox is 0 0 SKETCH_FRAME.width SKETCH_FRAME.height. */
+export const SKETCH_FRAME = { width: 1000, height: 520 } as const;
+
+/** Where a screenshot sits on the Sketch's frame, in frame units. */
+const box = z
+  .strictObject({
+    x: z.number().min(0),
+    y: z.number().min(0),
+    w: z.number().positive(),
+    h: z.number().positive(),
+  })
+  .refine((b) => b.x + b.w <= SKETCH_FRAME.width && b.y + b.h <= SKETCH_FRAME.height, {
+    message: `must fit in the Sketch's ${SKETCH_FRAME.width}×${SKETCH_FRAME.height} frame`,
+  });
+
+const sketch = {
+  /**
+   * The hand-drawn Sketch of the Surfaces, an SVG in the image folder, and the
+   * 1–3 screenshots it wipes away to, each placed in its box on the frame.
+   * The SVG colours only with currentColor or the site's colour variables
+   * (./images.ts fixedColourSketch); the page inlines it so they follow the theme.
+   */
+  sketch: z
+    .strictObject({
+      image: imageFile.regex(/\.svg$/i, 'must be an SVG file'),
+      screenshots: z.array(screenshot.extend({ box })).min(1).max(3),
+    })
+    .optional(),
+};
+
+export const pageBlock = z.strictObject({
+  ...hero,
+  ...written,
+  ...surfaces,
+  ...sketch,
+});
+
+export type ProjectPage = z.infer<typeof pageBlock>;
+
+/** The page: block of a Project whose Stub writes none: every section's written part empty. */
+export const NOTHING_WRITTEN: ProjectPage = pageBlock.parse({});
+
+/** A line with `*emphasis*`, as runs of plain and emphasised text. */
+export function emphasisRuns(line: string): { text: string; em: boolean }[] {
+  return line
+    .split(/(\*[^*]+\*)/)
+    .filter((part) => part !== '')
+    .map((part) => (/^\*[^*]+\*$/.test(part) ? { text: part.slice(1, -1), em: true } : { text: part, em: false }));
+}
+
+/** An image the block names, with the field it's named in ("page.surfaces[0].screenshot.image"). */
+export interface NamedImage {
+  field: string;
+  file: string;
+}
+
+/** Every image the block names: each `image:` field, wherever it sits. */
+export function pageImages(page: ProjectPage): NamedImage[] {
+  const walk = (value: unknown, at: string): NamedImage[] => {
+    if (Array.isArray(value)) return value.flatMap((v, i) => walk(v, `${at}[${i}]`));
+    if (!value || typeof value !== 'object') return [];
+    return Object.entries(value).flatMap(([k, v]) =>
+      k === 'image' && typeof v === 'string' ? [{ field: `${at}.${k}`, file: v }] : walk(v, `${at}.${k}`),
+    );
+  };
+  return walk(page, 'page');
+}

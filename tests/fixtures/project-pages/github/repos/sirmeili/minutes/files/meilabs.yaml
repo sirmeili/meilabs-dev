@@ -1,0 +1,6 @@
+name: Minutes
+summary: A Project whose Decision records come from its ADR folder.
+status: active
+stats:
+  - value: 12
+    label: issues closed

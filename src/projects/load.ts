@@ -1,22 +1,33 @@
-// Loads Projects and Prototypes: reads each stub, fetches its repo's meilabs
-// file through the GitHub source, merges the stub over it and checks it.
+// Loads Projects and Prototypes: reads each Stub, fetches its repo's meilabs
+// file through the GitHub source, merges the Stub over it and checks it.
 // Problems come back as build rule findings, not exceptions, so the build
 // rule (src/build-rules/projects.ts) can print all of them at once.
 //
-// Per stub, in order:
-//   1. read the stub          stub-invalid
+// Per Stub, in order:
+//   1. read the Stub          Stub-invalid
 //   2. resolveAccess()        `private: true` vs GitHub's visibility:
 //                             visibility-mismatch, repo-unreadable
 //   3. fetch the meilabs file missing-meilabs-file, repo-unreadable
-//   4. merge, check fields    invalid-meilabs-file
+//   4. merge, check fields    page-on-prototype, page-in-meilabs-file,
+//                             invalid-page-block (the Stub's `page:` block,
+//                             ./page.ts), invalid-meilabs-file
+//   5. read from the repo     a Project's Decision records from its ADR folder,
+//                             unless `decisions:` is written (./decisions.ts),
+//                             and its Roadmap's items: repo-unreadable,
+//                             missing-roadmap
+//   6. the image folder       missing-image, sketch-fixed-colour, and
+//                             private-repo-leak for a private Sketch (./images.ts)
 // Then over the whole catalog:
-//   5. cross refs             broken-ref (grew-from-prototype)
-//   6. itemChecks             per-item checks, incl. the leak guard (private-repo-leak)
+//   7. cross refs             broken-ref (grew-from-prototype, page.rendered-with),
+//                             missing-decision-record (page.bench.featured)
+//   8. itemChecks             per-item checks, incl. the leak guard (private-repo-leak)
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
-import { RepoUnreadableError, type GitHubSource, type Visibility } from '../github/index.ts';
+import { missingImages, sketchFindings } from './images.ts';
+import { MissingIssueError, RepoUnreadableError, type GitHubSource, type Visibility } from '../github/index.ts';
 import type { Finding } from '../build-rules/index.ts';
+import { missingFeatured, readDecisionRecords } from './decisions.ts';
 import {
   ITEM_KINDS,
   MEILABS_FILE,
@@ -26,10 +37,13 @@ import {
   projectFields,
   prototypeFields,
   toProject,
+  linkIntoRepo,
+  stubFile,
   toPrototype,
   type Catalog,
   type Item,
   type ItemKind,
+  type Project,
 } from './model.ts';
 
 export interface LoadContext {
@@ -52,14 +66,14 @@ export interface Stub {
   fields: Record<string, unknown>;
 }
 
-/** How a stub's repo may be read and shown. */
+/** How a Stub's repo may be read and shown. */
 interface Access {
   private: boolean;
 }
 
 const REPO = /^[\w.-]+\/[\w.-]+$/;
 
-/** The ids of the stubs of one kind (the file names, without .yaml), sorted. */
+/** The ids of the Stubs of one kind (the file names, without .yaml), sorted. */
 export async function stubIds(contentRoot: string, kind: ItemKind): Promise<string[]> {
   const names = await readdir(path.join(contentRoot, STUB_FOLDERS[kind])).catch(() => [] as string[]);
   return names.filter((n) => n.endsWith('.yaml')).map((n) => n.slice(0, -'.yaml'.length)).sort();
@@ -68,7 +82,7 @@ export async function stubIds(contentRoot: string, kind: ItemKind): Promise<stri
 async function readStubs(contentRoot: string, kind: ItemKind, errors: Finding[]): Promise<Stub[]> {
   const stubs: Stub[] = [];
   for (const id of await stubIds(contentRoot, kind)) {
-    const file = `${STUB_FOLDERS[kind]}/${id}.yaml`;
+    const file = stubFile(id, kind);
     let data: unknown;
     try {
       data = parseYaml(await readFile(path.join(contentRoot, file), 'utf8'));
@@ -86,7 +100,7 @@ async function readStubs(contentRoot: string, kind: ItemKind, errors: Finding[])
   return stubs;
 }
 
-/** Every valid stub, projects then prototypes. Stub problems are reported by loadCatalog. */
+/** Every valid Stub, projects then prototypes. Stub problems are reported by loadCatalog. */
 export async function readAllStubs(contentRoot: string): Promise<Stub[]> {
   const stubs: Stub[] = [];
   for (const kind of ITEM_KINDS) stubs.push(...(await readStubs(contentRoot, kind, [])));
@@ -94,9 +108,9 @@ export async function readAllStubs(contentRoot: string): Promise<Stub[]> {
 }
 
 /**
- * The repos named by valid stubs of every kind, once each, with whether any
- * stub marks it `private: true`. For finders that only need the repos (Repo
- * skills); stub problems are reported by loadCatalog.
+ * The repos named by valid Stubs of every kind, once each, with whether any
+ * Stub marks it `private: true`. For finders that only need the repos (Repo
+ * skills); Stub problems are reported by loadCatalog.
  */
 export async function stubRepos(contentRoot: string): Promise<{ repo: string; markedPrivate: boolean }[]> {
   const repos = new Map<string, boolean>();
@@ -107,9 +121,9 @@ export async function stubRepos(contentRoot: string): Promise<{ repo: string; ma
 }
 
 /**
- * How the stub's repo may be read and shown. A stub marks a private repo
+ * How the Stub's repo may be read and shown. A Stub marks a private repo
  * with `private: true`; GitHub's word on the visibility is checked against
- * it, so a private repo is never treated as public. (A stub may mark a
+ * it, so a private repo is never treated as public. (A Stub may mark a
  * public repo private: that only hides more.)
  */
 async function resolveAccess(stub: Stub, github: GitHubSource, errors: Finding[]): Promise<Access | null> {
@@ -125,7 +139,7 @@ async function resolveAccess(stub: Stub, github: GitHubSource, errors: Finding[]
   if (visibility === 'private' && !markedPrivate) {
     errors.push({
       rule: 'visibility-mismatch',
-      message: `${stub.file}: GitHub says ${stub.repo} is private, but the stub doesn't say "private: true"`,
+      message: `${stub.file}: GitHub says ${stub.repo} is private, but the Stub doesn't say "private: true"`,
     });
     return null;
   }
@@ -160,19 +174,63 @@ async function fetchMeilabsFile(stub: Stub, github: GitHubSource, errors: Findin
   return data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>) : {};
 }
 
+/** A field as the Owner writes it: "page.chips[0].state". */
+const fieldPath = (at: readonly PropertyKey[]) =>
+  at.map((k, i) => (typeof k === 'number' ? `[${k}]` : `${i === 0 ? '' : '.'}${String(k)}`)).join('');
+
 function toItem(stub: Stub, access: Access, fetched: Record<string, unknown>, errors: Finding[]): Item | null {
+  if (stub.kind === 'prototype' && 'page' in stub.fields) {
+    errors.push({ rule: 'page-on-prototype', message: `${stub.file}: a Prototype Stub can't have a page: block (only Projects have one)` });
+    return null;
+  }
+  if ('page' in fetched) {
+    errors.push({
+      rule: 'page-in-meilabs-file',
+      message: `${stub.repo}/${MEILABS_FILE}: page: a page: block is presentation, so it belongs in the Stub, ${stub.file}, not the repo's meilabs file`,
+    });
+    return null;
+  }
   const merged = mergeStub(fetched, stub.fields);
   const parsed = stub.kind === 'project'
     ? projectFields.safeParse(merged)
     : prototypeFields.safeParse(merged);
   if (!parsed.success) {
-    const problems = parsed.error.issues.map((i) => `${i.path.join('.') || '(top)'}: ${i.message}`).join('; ');
-    errors.push({ rule: 'invalid-meilabs-file', message: `${stub.file} (with ${stub.repo}/${MEILABS_FILE}): ${problems}` });
+    const describe = (issues: typeof parsed.error.issues) =>
+      issues.map((i) => `${fieldPath(i.path) || '(top)'}: ${i.message}`).join('; ');
+    const inPage = parsed.error.issues.filter((i) => i.path[0] === 'page');
+    const rest = parsed.error.issues.filter((i) => i.path[0] !== 'page');
+    if (inPage.length > 0) errors.push({ rule: 'invalid-page-block', message: `${stub.file}: ${describe(inPage)}` });
+    if (rest.length > 0) {
+      errors.push({ rule: 'invalid-meilabs-file', message: `${stub.file} (with ${stub.repo}/${MEILABS_FILE}): ${describe(rest)}` });
+    }
     return null;
   }
   return 'question' in parsed.data
     ? toPrototype(stub.id, stub.repo, access.private, parsed.data)
     : toProject(stub.id, stub.repo, access.private, parsed.data);
+}
+
+/**
+ * What a Project's page reads from its repo's conventions, read here so a
+ * problem is a finding, not a failed page: its Decision records from the ADR
+ * folder (unless the meilabs file or Stub writes `decisions:`), and its
+ * Roadmap's items. False when the Project can't be shown.
+ */
+async function readFromRepo(project: Project, stub: Stub, github: GitHubSource, errors: Finding[]): Promise<boolean> {
+  try {
+    if (!project.decisionsWritten) project.decisions = await readDecisionRecords(github, stub.repo);
+    if (project.roadmap) project.roadmapItems = await github.listSubIssues(stub.repo, project.roadmap);
+    return true;
+  } catch (e) {
+    if (e instanceof RepoUnreadableError) errors.push(unreadable(stub, e, project.private));
+    else if (e instanceof MissingIssueError) {
+      errors.push({
+        rule: 'missing-roadmap',
+        message: `${stub.file} (with ${stub.repo}/${MEILABS_FILE}): roadmap: ${stub.repo} has no issue #${e.number} to read the Roadmap from`,
+      });
+    } else throw e;
+    return false;
+  }
 }
 
 /** Checks one loaded item against the whole catalog. */
@@ -182,26 +240,54 @@ const grewFromKnownPrototype: ItemCheck = (item, catalog) =>
   item.kind === 'project' && item.grewFromPrototype && !catalog.prototypes.some((p) => p.id === item.grewFromPrototype)
     ? [{
         rule: 'broken-ref',
-        message: `${STUB_FOLDERS.project}/${item.id}.yaml grew from prototype "${item.grewFromPrototype}", which doesn't exist`,
+        message: `${stubFile(item.id)} grew from prototype "${item.grewFromPrototype}", which doesn't exist`,
       }]
     : [];
 
-/** Every string an item shows, with the field it's in ("summary", "links.live"). The `repo` name itself isn't shown as a link. */
+/** Every catalog item a Project page's "Rendered with it" names must exist. */
+const renderedWithKnownItems: ItemCheck = (item, catalog) => {
+  if (item.kind !== 'project' || !item.page) return [];
+  return item.page['rendered-with'].flatMap((ref, i) => {
+    if ('url' in ref) return [];
+    const [kind, id] = 'project' in ref ? (['project', ref.project] as const) : (['prototype', ref.prototype] as const);
+    const known = kind === 'project' ? catalog.projects : catalog.prototypes;
+    return known.some((other) => other.id === id)
+      ? []
+      : [{
+          rule: 'broken-ref',
+          message: `${stubFile(item.id)}: page.rendered-with[${i}] names ${kind} "${id}", which doesn't exist`,
+        }];
+  });
+};
+
+/** Every Decision record a Project page features must exist. */
+const featuredDecisionRecordsExist: ItemCheck = (item) => {
+  if (item.kind !== 'project') return [];
+  return missingFeatured(item).map(({ index, number }) => ({
+    rule: 'missing-decision-record',
+    message: `${stubFile(item.id)}: page.bench.featured[${index}] names Decision record ${number}, which ${item.repo} doesn't have`,
+  }));
+};
+
+/** An item's fields that aren't written text: its repo's name, and what's read from the repo (its links are never shown for a private one). */
+const NOT_WRITTEN = new Set(['repo', 'roadmapItems']);
+
+/** An item's own fields under the name the Owner writes them with, where that differs. */
+const WRITTEN_NAMES: Record<string, string> = { grewFromPrototype: 'grew-from-prototype', buildLog: 'build-log' };
+
+/**
+ * Every string an item shows, with the field it's in as the Owner writes it
+ * ("summary", "links.live", "build-log[0].name").
+ */
 function shownText(value: unknown, at = ''): [string, string][] {
   if (typeof value === 'string') return [[at, value]];
   if (Array.isArray(value)) return value.flatMap((v, i) => shownText(v, `${at}[${i}]`));
   if (value && typeof value === 'object' && !(value instanceof Date)) {
-    return Object.entries(value).flatMap(([k, v]) => (at === '' && k === 'repo' ? [] : shownText(v, at ? `${at}.${k}` : k)));
+    return Object.entries(value).flatMap(([k, v]) =>
+      at === '' && NOT_WRITTEN.has(k) ? [] : shownText(v, at ? `${at}.${k}` : (WRITTEN_NAMES[k] ?? k)),
+    );
   }
   return [];
-}
-
-const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/** The first link in `text` into the repo (github.com/<owner>/<repo>, or anything under it), if any. */
-export function linkIntoRepo(text: string, repo: string): string | undefined {
-  const intoRepo = new RegExp(`(?:https?://)?(?:www\\.)?github\\.com/${escapeRegExp(repo)}(?![\\w.-])\\S*`, 'i');
-  return text.match(intoRepo)?.[0];
 }
 
 /**
@@ -215,14 +301,14 @@ const privateRepoNotLinked: ItemCheck = (item) => {
     linkIntoRepo(value, item.repo)
       ? [{
           rule: 'private-repo-leak',
-          message: `${STUB_FOLDERS[item.kind]}/${item.id}.yaml: ${field} (from the stub or ${item.repo}'s ${MEILABS_FILE}) links into the private repo ${item.repo}`,
+          message: `${stubFile(item.id, item.kind)}: ${field} (from the Stub or ${item.repo}'s ${MEILABS_FILE}) links into the private repo ${item.repo}`,
         }]
       : [],
   );
 };
 
 /** Every check run over each loaded item. Add new ones here. */
-export const itemChecks: ItemCheck[] = [grewFromKnownPrototype, privateRepoNotLinked];
+export const itemChecks: ItemCheck[] = [grewFromKnownPrototype, renderedWithKnownItems, featuredDecisionRecordsExist, privateRepoNotLinked];
 
 export async function loadCatalog({ contentRoot, github }: LoadContext): Promise<LoadResult> {
   const errors: Finding[] = [];
@@ -234,7 +320,11 @@ export async function loadCatalog({ contentRoot, github }: LoadContext): Promise
       const fetched = await fetchMeilabsFile(stub, github, errors);
       if (!fetched) continue;
       const item = toItem(stub, access, fetched, errors);
-      if (item?.kind === 'project') catalog.projects.push(item);
+      if (item?.kind === 'project') {
+        if (!(await readFromRepo(item, stub, github, errors))) continue;
+        errors.push(...(await missingImages(contentRoot, item)), ...(await sketchFindings(contentRoot, item)));
+        catalog.projects.push(item);
+      }
       else if (item?.kind === 'prototype') catalog.prototypes.push(item);
     }
   }

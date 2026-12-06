@@ -1,0 +1,49 @@
+---
+// The Project page's Surfaces: one card per way people use the Project, from
+// the Stub's `page:` block. Each card has a name, kind label and body, and
+// any of a screenshot (from the image folder, processed), a margin note, a
+// mini spec sheet and a link. Absent when the block names no Surfaces.
+import type { Project } from '../../projects/model.ts';
+import type { ProjectPage } from '../../projects/page.ts';
+import { siteImage } from '../../projects/site-images.ts';
+import SpecRow from './SpecRow.astro';
+
+interface Props {
+  project: Project;
+  page: ProjectPage;
+}
+
+const { project, page } = Astro.props;
+const cards = await Promise.all(
+  page.surfaces.map(async (surface) => ({
+    ...surface,
+    shot: surface.screenshot && { ...(await siteImage(project.id, surface.screenshot.image)), alt: surface.screenshot.alt },
+  })),
+);
+---
+{cards.length > 0 && (
+  <section class="block project-surfaces" aria-labelledby="project-surfaces-title">
+    <h2 class="section-title mono" id="project-surfaces-title">Surfaces</h2>
+    <div class="surface-cards">
+      {cards.map((surface) => (
+        <article class="surface-card">
+          {surface.shot && (
+            <img class="surface-shot" src={surface.shot.src} width={surface.shot.width} height={surface.shot.height} alt={surface.shot.alt} loading="lazy" decoding="async" />
+          )}
+          <div class="surface-text">
+            <div class="surface-kind mono">{surface.kind}</div>
+            <h3 class="surface-name">{surface.name}</h3>
+            <p class="surface-body">{surface.body}</p>
+            {surface.spec.length > 0 && (
+              <div class="spec surface-spec mono">
+                {surface.spec.map((row) => <SpecRow label={row.key} value={row.value} />)}
+              </div>
+            )}
+            {surface.link && <a class="link surface-link mono" href={surface.link.url}>{surface.link.label}</a>}
+          </div>
+          {surface.note && <aside class="surface-note hand">{surface.note}</aside>}
+        </article>
+      ))}
+    </div>
+  </section>
+)}

@@ -1,0 +1,5 @@
+# A private Project with a Roadmap: its Build log rows don't link (#69).
+repo: sirmeili/quietlog
+private: true
+page:
+  tagline: Kept quiet.

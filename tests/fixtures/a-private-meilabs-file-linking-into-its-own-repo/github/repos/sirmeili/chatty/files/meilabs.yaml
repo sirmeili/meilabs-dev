@@ -1,0 +1,16 @@
+name: Chatty
+summary: Talks too much.
+status: active
+history:
+  - code: M1
+    name: See https://github.com/sirmeili/chatty/issues/1
+    status: Built
+build-log:
+  - name: See https://github.com/sirmeili/chatty/issues/2
+    status: Planned
+decisions:
+  - number: 1
+    title: See https://github.com/sirmeili/chatty/blob/main/docs/adr/0001-talk.md
+stats:
+  - value: 3
+    label: see https://github.com/sirmeili/chatty/pulls

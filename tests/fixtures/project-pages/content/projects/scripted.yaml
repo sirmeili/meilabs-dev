@@ -1,0 +1,5 @@
+# A public Project whose meilabs file writes its Build log, over its
+# Roadmap and history (#69).
+repo: sirmeili/scripted
+page:
+  tagline: As written.

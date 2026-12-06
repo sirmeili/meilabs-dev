@@ -1,11 +1,13 @@
 // Projects and Prototypes as plain data, and the views derived from them.
-// No I/O here: ./load.ts reads the stubs and meilabs files and builds these.
+// No I/O here: ./load.ts reads the Stubs and meilabs files and builds these.
 //
-// A stub (projects/<id>.yaml or prototypes/<id>.yaml under the content root)
+// A Stub (projects/<id>.yaml or prototypes/<id>.yaml under the content root)
 // names `repo: owner/name`. The build fetches that repo's meilabs.yaml and
-// merges the stub over it (stub fields win), then checks the result against
+// merges the Stub over it (Stub fields win), then checks the result against
 // the schemas below.
 import { z } from 'astro/zod';
+import type { SubIssue } from '../github/types.ts';
+import { PART_STATES, pageBlock, type PartState, type ProjectPage } from './page.ts';
 
 export const PROJECT_STATUSES = ['idea', 'active', 'paused', 'shipped', 'abandoned'] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
@@ -13,10 +15,13 @@ export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 export const PROTOTYPE_VERDICTS = ['confirmed', 'refuted', 'inconclusive', 'open'] as const;
 export type PrototypeVerdict = (typeof PROTOTYPE_VERDICTS)[number];
 
-/** The kinds of item a stub can be, and the folder its stubs live in. */
+/** The kinds of item a Stub can be, and the folder its Stubs live in. */
 export const ITEM_KINDS = ['project', 'prototype'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 export const STUB_FOLDERS: Record<ItemKind, string> = { project: 'projects', prototype: 'prototypes' };
+
+/** A Stub's file, relative to the content root, as findings name it: "projects/<id>.yaml". */
+export const stubFile = (id: string, kind: ItemKind = 'project') => `${STUB_FOLDERS[kind]}/${id}.yaml`;
 
 /** The file each repo keeps its fields in. */
 export const MEILABS_FILE = 'meilabs.yaml';
@@ -26,13 +31,33 @@ const url = z.url({ protocol: /^https?$/ });
 
 const links = z.strictObject({ repo: url.optional(), live: url.optional() }).default({});
 
+/** A Milestone's code: M, digits, an optional letter ("M10", "M4b"). */
+const MILESTONE_CODE = /M\d+[A-Za-z]?/;
+const milestoneCode = z
+  .string()
+  .regex(new RegExp(`^${MILESTONE_CODE.source}$`), 'a Milestone code is M, digits and an optional letter, like M10 or M4b');
+
+/** The Milestone code a Roadmap item's title starts with, followed by a space ("M10 Print queue" → "M10"). */
+export function titleMilestoneCode(title: string): string | undefined {
+  return new RegExp(`^(${MILESTONE_CODE.source}) `).exec(title)?.[1];
+}
+
+/**
+ * A written Build log row: a Milestone (code, with or without a name) or
+ * another item (name only), with its `status` (the meilabs file's word; it's
+ * the row's state in code).
+ */
+const logRow = z
+  .strictObject({ code: milestoneCode.optional(), name: text.optional(), status: z.enum(PART_STATES) })
+  .refine((r) => r.code || r.name, 'a Build log row needs a code, a name or both');
+
 /** Why a failed item stopped, and what it taught me, for its stamp, box and banner. */
 const failure = {
   why: text.optional(),
   taught: text.optional(),
 };
 
-/** Fields a meilabs file (or a stub) may set that aren't the item's own. */
+/** Fields a meilabs file (or a Stub) may set that aren't the item's own. */
 const IGNORED = ['repo', 'private', 'skills'] as const;
 
 export const projectFields = z.object({
@@ -47,6 +72,23 @@ export const projectFields = z.object({
   track: text.optional(),
   area: text.optional(),
   ...failure,
+  /** Bench notes' numbers, as value and label pairs: written in the meilabs file, or the Stub, never guessed. */
+  stats: z.array(z.strictObject({ value: z.union([text, z.number()]).transform(String), label: text })).default([]),
+  /**
+   * Decision records, written in the meilabs file by a repo without an ADR
+   * folder. Written wins: when given, the folder isn't read (./decisions.ts).
+   */
+  decisions: z.array(z.strictObject({ number: z.number().int().positive(), title: text })).optional(),
+  /** Overrides of what the build works out from the repo (./facts.ts): its languages and latest release's tag. */
+  languages: z.array(text).optional(),
+  release: text.optional(),
+  /** The Build log (./build-log.ts): the Roadmap issue's number, Milestone names by code, Milestones from before the Roadmap, or a written log that replaces all of it. */
+  roadmap: z.number().int().positive().optional(),
+  milestones: z.record(milestoneCode, text).default({}),
+  history: z.array(z.strictObject({ code: milestoneCode, name: text, status: z.enum(PART_STATES) })).default([]),
+  'build-log': z.array(logRow).optional(),
+  /** How the Project page is presented (./page.ts). Written in the Stub. */
+  page: pageBlock.optional(),
 });
 
 export const prototypeFields = z.object({
@@ -61,9 +103,33 @@ export const prototypeFields = z.object({
   ...failure,
 });
 
+/** A written Build log row, as `history:` and `build-log:` give it. */
+export interface WrittenLogRow {
+  code?: string;
+  name?: string;
+  state: PartState;
+}
+
+/** A written row's `status`, as the meilabs file writes it, as its state. */
+const toLogRow = ({ code, name, status }: z.infer<typeof logRow>): WrittenLogRow => ({ code, name, state: status });
+
+/** One of Bench notes' numbers: "142", "issues closed". */
+export interface Stat {
+  value: string;
+  label: string;
+}
+
+/** A hard-to-reverse choice written down with its reason: "0003", "No deletes, only reversals". */
+export interface DecisionRecord {
+  number: number;
+  title: string;
+  /** Its file in the repo ("docs/adr/0003-no-deletes.md"), when it's read from the ADR folder. */
+  path?: string;
+}
+
 interface ItemBase {
   id: string;
-  /** "owner/name", from the stub. */
+  /** "owner/name", from the Stub. */
   repo: string;
   /** A private repo: its page shows "private repo", with no repo link and no commit history. */
   private: boolean;
@@ -82,6 +148,31 @@ export interface Project extends ItemBase {
   area?: string;
   why?: string;
   taught?: string;
+  /** Bench notes' stats, as written. */
+  stats: Stat[];
+  /**
+   * Its Decision records: the meilabs file's `decisions:`, else read from the
+   * repo's ADR folder (./decisions.ts). [] when there are none.
+   */
+  decisions: DecisionRecord[];
+  /** Whether `decisions` is written (the meilabs file's or Stub's `decisions:`), not read from the ADR folder. */
+  decisionsWritten: boolean;
+  /** Written languages, over the ones GitHub reports. */
+  languages?: string[];
+  /** A written latest release tag, over the repo's. */
+  release?: string;
+  /** The Roadmap issue's number in the repo. */
+  roadmap?: number;
+  /** The Roadmap's items, its sub-issues in order, read from the repo when `roadmap` is set; [] otherwise. */
+  roadmapItems: SubIssue[];
+  /** Milestone names, by code. */
+  milestones: Record<string, string>;
+  /** Milestones from before the Roadmap, first in the Build log. */
+  history: WrittenLogRow[];
+  /** A written Build log, in place of the one worked out from the Roadmap and history. */
+  buildLog?: WrittenLogRow[];
+  /** The Stub's `page:` block. Without it, the Project page is the plain one. */
+  page?: ProjectPage;
 }
 
 export interface Prototype extends ItemBase {
@@ -107,8 +198,8 @@ export interface Catalog {
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /**
- * A stub merged over its fetched meilabs file: stub fields win. `links` is
- * merged one level down, so a stub can set `links.live` and keep the
+ * A Stub merged over its fetched meilabs file: Stub fields win. `links` is
+ * merged one level down, so a Stub can set `links.live` and keep the
  * fetched `links.repo`.
  */
 export function mergeStub(fetched: Record<string, unknown>, stub: Record<string, unknown>): Record<string, unknown> {
@@ -118,6 +209,14 @@ export function mergeStub(fetched: Record<string, unknown>, stub: Record<string,
   }
   for (const key of IGNORED) delete merged[key];
   return merged;
+}
+
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** The first link in `text` into the repo (github.com/<owner>/<repo>, or anything under it), if any. */
+export function linkIntoRepo(text: string, repo: string): string | undefined {
+  const intoRepo = new RegExp(`(?:https?://)?(?:www\\.)?github\\.com/${escapeRegExp(repo)}(?![\\w.-])\\S*`, 'i');
+  return text.match(intoRepo)?.[0];
 }
 
 /** The address of a public repo on GitHub. */
@@ -141,6 +240,17 @@ export function toProject(id: string, repo: string, isPrivate: boolean, f: z.inf
     area: f.area,
     why: f.why,
     taught: f.taught,
+    stats: f.stats,
+    decisions: f.decisions ?? [],
+    decisionsWritten: f.decisions !== undefined,
+    languages: f.languages,
+    release: f.release,
+    roadmap: f.roadmap,
+    roadmapItems: [],
+    milestones: f.milestones,
+    history: f.history.map(toLogRow),
+    buildLog: f['build-log']?.map(toLogRow),
+    page: f.page,
   };
 }
 

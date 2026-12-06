@@ -1,0 +1,10 @@
+# A private Project whose Sketch links into its own repo.
+repo: sirmeili/sketchy
+private: true
+page:
+  sketch:
+    image: sketch.svg
+    screenshots:
+      - image: kiosk.png
+        alt: The only screenshot
+        box: { x: 0, y: 0, w: 1000, h: 520 }

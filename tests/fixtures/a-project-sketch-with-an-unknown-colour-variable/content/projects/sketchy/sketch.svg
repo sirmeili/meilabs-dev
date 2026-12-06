@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 520" fill="none">
+  <rect x="40" y="40" width="400" height="300" stroke="var(--text-primary)" />
+  <path d="M 500 40 L 900 300" style="stroke: var(--made-up)" />
+</svg>

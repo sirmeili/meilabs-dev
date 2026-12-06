@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- RollCall's Surfaces, drawn by hand: the kiosk and the badge scanner. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 520" fill="none">
+  <rect class="sketch-kiosk" x="40" y="52" width="560" height="364" rx="12" stroke="currentColor" stroke-width="3" />
+  <path d="M 70 100 L 570 100" stroke="currentColor" stroke-width="2" />
+  <circle cx="320" cy="260" r="60" style="stroke: var(--accent); stroke-width: 3" />
+  <rect x="640" y="104" width="320" height="312" rx="18" stroke="currentColor" stroke-width="3" />
+  <text x="660" y="460" font-size="28" fill="currentColor">scanner</text>
+</svg>

@@ -1,0 +1,7 @@
+{
+  "request": "GET /repos/cli/cli/languages",
+  "note": "Recorded 2026-12-01.",
+  "status": 200,
+  "headers": {},
+  "body": {"Go":9525635,"TypeScript":272497,"Shell":106585,"Makefile":4141,"PowerShell":2768,"Batchfile":26}
+}

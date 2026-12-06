@@ -1,0 +1,5 @@
+# A public Project with no ADR folder: its Decision records are written in
+# its meilabs file (#68).
+repo: sirmeili/scribbled
+page:
+  tagline: Notes in the margin.

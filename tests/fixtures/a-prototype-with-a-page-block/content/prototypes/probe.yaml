@@ -1,0 +1,4 @@
+# Prototype stubs don't take a page: block.
+repo: sirmeili/probe
+page:
+  tagline: A Prototype dressed as a Project.

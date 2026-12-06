@@ -1,0 +1,9 @@
+# A Sketch that colours a stroke with a fixed value instead of currentColor or a site colour variable.
+repo: sirmeili/inky
+page:
+  sketch:
+    image: sketch.svg
+    screenshots:
+      - image: kiosk.png
+        alt: The only screenshot
+        box: { x: 0, y: 0, w: 1000, h: 520 }

@@ -72,14 +72,25 @@ function describeRef(ref: unknown): string {
 
 export const entryRules: BuildRule = async ({ contentRoot, github }) => {
   const errors: Finding[] = [];
+  const warnings: Finding[] = [];
   const known = await knownItems(contentRoot, github);
   for (const { name, data } of await readEntryFiles(contentRoot)) {
     const file = `entries/${name}`;
     const about = Array.isArray(data.about) ? data.about : [];
     for (const ref of about) {
       const parsed = parseAboutRef(ref);
-      if (!parsed || !known[parsed.type].has(parsed.id)) {
+      if (!parsed) {
         errors.push({ rule: 'broken-ref', message: `${file} is about "${describeRef(ref)}", which doesn't exist` });
+      } else if (!known[parsed.type].has(parsed.id)) {
+        // A draft may name an item that doesn't exist yet (a pending ref); it can't be published until it does.
+        if (data.draft === true) {
+          warnings.push({
+            rule: 'pending-ref',
+            message: `${file} is about "${describeRef(ref)}", which doesn't exist yet, so it must stay a draft`,
+          });
+        } else {
+          errors.push({ rule: 'broken-ref', message: `${file} is about "${describeRef(ref)}", which doesn't exist` });
+        }
       }
     }
     const sources = Array.isArray(data.sources) ? data.sources : [];
@@ -117,5 +128,5 @@ export const entryRules: BuildRule = async ({ contentRoot, github }) => {
       });
     }
   }
-  return { errors };
+  return { errors, warnings };
 };

@@ -16,9 +16,11 @@
 // The built site lands in <builds>/<case>/, where <builds> is .fixture-builds/
 // by default. A caller can pass its own builds folder (the tests do, one per
 // run), which then also holds Astro's cache, so builds running at once never
-// share an output folder or a cache.
+// share an output folder or a cache. Astro still writes <repo>/.astro/ on every
+// build (it always sits under the project root), so builds in one checkout take
+// turns through a lock: <repo>/.fixture-builds/.build-lock/.
 import { execFileSync, spawn } from 'node:child_process';
-import { cp, readFile, rm } from 'node:fs/promises';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -95,12 +97,53 @@ export interface FixtureBuildRun {
   output: string;
 }
 
+const BUILD_LOCK = path.join(DEFAULT_BUILDS_DIR, '.build-lock');
+
+/** Whether a process with this pid is still running. */
+function alive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+/**
+ * Waits for the checkout's build lock (a folder, made atomically) and returns
+ * its release. A lock left by a process that's gone is taken over.
+ */
+async function takeBuildLock(): Promise<() => Promise<void>> {
+  await mkdir(DEFAULT_BUILDS_DIR, { recursive: true });
+  for (;;) {
+    try {
+      await mkdir(BUILD_LOCK);
+      await writeFile(path.join(BUILD_LOCK, 'pid'), String(process.pid));
+      return () => rm(BUILD_LOCK, { recursive: true, force: true });
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+      const holder = Number(await readFile(path.join(BUILD_LOCK, 'pid'), 'utf8').catch(() => ''));
+      if (holder && !alive(holder)) await rm(BUILD_LOCK, { recursive: true, force: true });
+      else await new Promise((r) => setTimeout(r, 100));
+    }
+  }
+}
+
 export async function runFixtureBuild(
   caseName: string,
   opts: { echo?: boolean; buildsDir?: string } = {},
 ): Promise<FixtureBuildRun> {
   const buildsDir = opts.buildsDir ?? DEFAULT_BUILDS_DIR;
-  await prepareContentRoot(caseName, buildsDir);
+  const release = await takeBuildLock();
+  try {
+    await prepareContentRoot(caseName, buildsDir);
+    return await astroBuild(caseName, buildsDir, opts.echo);
+  } finally {
+    await release();
+  }
+}
+
+function astroBuild(caseName: string, buildsDir: string, echo?: boolean): Promise<FixtureBuildRun> {
   return new Promise((resolve, reject) => {
     const child = spawn(path.join(repoRoot, 'node_modules', '.bin', 'astro'), ['build'], {
       cwd: repoRoot,
@@ -110,7 +153,7 @@ export async function runFixtureBuild(
     let output = '';
     const collect = (chunk: Buffer) => {
       output += chunk.toString();
-      if (opts.echo) process.stdout.write(chunk);
+      if (echo) process.stdout.write(chunk);
     };
     child.stdout.on('data', collect);
     child.stderr.on('data', collect);

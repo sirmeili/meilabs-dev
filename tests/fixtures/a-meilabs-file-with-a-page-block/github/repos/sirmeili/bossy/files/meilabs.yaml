@@ -1,0 +1,5 @@
+name: Bossy
+summary: Tells meilabs.dev how to lay out its page.
+status: active
+page:
+  tagline: Laid out by the repo.

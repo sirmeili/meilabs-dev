@@ -1,0 +1,8 @@
+name: Tallied
+summary: A Project whose stats come from its meilabs file.
+status: active
+stats:
+  - value: 142
+    label: issues closed
+  - value: 90%
+    label: coverage gate

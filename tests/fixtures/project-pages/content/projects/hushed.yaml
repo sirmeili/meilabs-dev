@@ -1,0 +1,12 @@
+# A private Project with a page: block: no repo button. Its spec sheet has
+# a written row before the ones worked out from the repo.
+repo: sirmeili/hushed
+private: true
+page:
+  tagline: Quiet work.
+  spec:
+    - key: Runs on
+      value: a home server
+  links:
+    - label: Write-up
+      url: https://example.com/hushed

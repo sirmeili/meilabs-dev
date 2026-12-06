@@ -75,6 +75,10 @@ _Avoid_: Citation, reference
 A group of related Sources that tell one story, such as a feature built, an approach dropped or a tool adopted. /journal proposes Entries one Thread at a time, and a Thread may become one Entry, several, or none. Threads aren't shown on the site; Visitors see only the Entries.
 _Avoid_: Story, topic
 
+**Batch**:
+A `journal/<date>` branch that collects /journal runs, one commit each, pushed after every run, until `/journal pr` opens one PR for all of them. A batch with a PR takes no more runs.
+_Avoid_: Run branch, journal branch
+
 **Course**:
 An outside learning resource the owner works through and tracks, such as a course, book or video series. It may link to one or more Tracks.
 _Avoid_: Resource, class
