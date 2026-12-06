@@ -33,36 +33,64 @@ export interface BuildConfig {
   github: GitHubSourceSetting;
 }
 
+/**
+ * The settings that name a folder, each with its environment variable and
+ * default (relative to the repo root; none means unset). Reading resolves
+ * these and pinning writes them back, so a folder setting added here is
+ * pinned too.
+ */
+const PATH_SETTINGS = {
+  contentRoot: { env: 'MEILABS_CONTENT_ROOT', default: '.' },
+  outDir: { env: 'MEILABS_OUT_DIR', default: 'dist' },
+  cacheDir: { env: 'MEILABS_CACHE_DIR' },
+  githubFixtures: { env: 'MEILABS_GITHUB_FIXTURES' },
+} as const satisfies Record<string, { env: string; default?: string }>;
+
+type PathSetting = keyof typeof PATH_SETTINGS;
+
+/** Each folder setting as an absolute path, or undefined when unset with no default. */
+function readPaths(env: NodeJS.ProcessEnv): Record<PathSetting, string | undefined> {
+  const entries = Object.entries(PATH_SETTINGS).map(([key, setting]) => {
+    const raw = env[setting.env];
+    // As before: a setting with a default takes any value given; one without
+    // counts an empty value as unset.
+    const given = 'default' in setting ? (raw ?? setting.default) : raw || undefined;
+    return [key, given === undefined ? undefined : path.resolve(repoRoot, given)];
+  });
+  return Object.fromEntries(entries) as Record<PathSetting, string | undefined>;
+}
+
 export function readBuildConfig(env: NodeJS.ProcessEnv = process.env): BuildConfig {
-  const fromRepo = (p: string) => path.resolve(repoRoot, p);
+  const paths = readPaths(env);
   const source = env.MEILABS_GITHUB_SOURCE ?? 'live';
   let github: GitHubSourceSetting;
   if (source === 'fixture') {
-    if (!env.MEILABS_GITHUB_FIXTURES) {
+    if (!paths.githubFixtures) {
       throw new Error('MEILABS_GITHUB_SOURCE=fixture needs MEILABS_GITHUB_FIXTURES set to a folder');
     }
-    github = { kind: 'fixture', dir: fromRepo(env.MEILABS_GITHUB_FIXTURES) };
+    github = { kind: 'fixture', dir: paths.githubFixtures };
   } else if (source === 'live') {
     github = { kind: 'live', token: env.GITHUB_TOKEN || undefined, privateToken: env.MEILABS_PRIVATE_TOKEN || undefined };
   } else {
     throw new Error(`MEILABS_GITHUB_SOURCE must be "live" or "fixture", not "${source}"`);
   }
   return {
-    contentRoot: fromRepo(env.MEILABS_CONTENT_ROOT ?? '.'),
-    outDir: fromRepo(env.MEILABS_OUT_DIR ?? 'dist'),
-    cacheDir: env.MEILABS_CACHE_DIR ? fromRepo(env.MEILABS_CACHE_DIR) : undefined,
+    contentRoot: paths.contentRoot!,
+    outDir: paths.outDir!,
+    cacheDir: paths.cacheDir,
     github,
   };
 }
 
 /**
- * Writes the settings back into the environment as absolute paths, the
- * defaults included, so a later readBuildConfig gets the same folders
+ * Writes every folder setting back into the environment as an absolute path,
+ * the defaults included, so a later readBuildConfig gets the same folders
  * wherever its code sits. Astro's config calls it before any page runs.
  */
-export function pinBuildConfig(config: BuildConfig, env: NodeJS.ProcessEnv = process.env): void {
-  env.MEILABS_CONTENT_ROOT = config.contentRoot;
-  env.MEILABS_OUT_DIR = config.outDir;
-  if (config.cacheDir) env.MEILABS_CACHE_DIR = config.cacheDir;
-  if (config.github.kind === 'fixture') env.MEILABS_GITHUB_FIXTURES = config.github.dir;
+export function pinBuildConfig(env: NodeJS.ProcessEnv = process.env): void {
+  const paths = readPaths(env);
+  for (const key of Object.keys(PATH_SETTINGS) as PathSetting[]) {
+    const value = paths[key];
+    if (value !== undefined) env[PATH_SETTINGS[key].env] = value;
+  }
 }
