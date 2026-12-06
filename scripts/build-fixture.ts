@@ -83,7 +83,10 @@ export interface FixtureBuildOptions {
   relativePaths?: boolean;
 }
 
-export function fixtureEnv(caseName: string, buildsDir = DEFAULT_BUILDS_DIR, relativePaths = false): NodeJS.ProcessEnv {
+export function fixtureEnv(
+  caseName: string,
+  { buildsDir = DEFAULT_BUILDS_DIR, relativePaths = false }: Pick<FixtureBuildOptions, 'buildsDir' | 'relativePaths'> = {},
+): NodeJS.ProcessEnv {
   const caseDir = caseDirOf(caseName);
   const asGiven = (p: string) => (relativePaths ? path.relative(repoRoot, p) : p);
   const env: NodeJS.ProcessEnv = {
@@ -145,7 +148,7 @@ export async function runFixtureBuild(caseName: string, opts: FixtureBuildOption
   const release = await takeBuildLock();
   try {
     await prepareContentRoot(caseName, buildsDir);
-    return await astroBuild(fixtureEnv(caseName, buildsDir, opts.relativePaths), opts.echo);
+    return await astroBuild(fixtureEnv(caseName, { buildsDir, relativePaths: opts.relativePaths }), opts.echo);
   } finally {
     await release();
   }
