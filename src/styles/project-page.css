@@ -21,6 +21,11 @@
   .project-hero:has(.hero-aside) { grid-template-columns: minmax(0, 1fr) minmax(0, 360px); }
   .hero-aside { align-self: start; }
 }
+/* The Wordmark (#82): as tall as the plain title's line, whatever size it
+   was exported at, and as wide as its proportions say. Where the column is
+   narrower, it shrinks to fit, in proportion. */
+.page-title .wordmark { display: block; height: 1lh; width: auto; max-width: 100%; }
+.page-title .wordmark[style*="--wordmark-ratio"] { width: min(100%, calc(1lh * var(--wordmark-ratio))); height: auto; aspect-ratio: var(--wordmark-ratio); }
 .project-hero .page-lead { margin-bottom: 16px; }
 .hero-tagline { font-size: clamp(1.15rem, 2.6vw, 1.4rem); line-height: 1.4; color: var(--text-primary); max-width: 52ch; margin-bottom: 12px; text-wrap: balance; }
 .hero-tagline em { font-style: italic; color: var(--accent); }

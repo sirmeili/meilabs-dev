@@ -5,8 +5,9 @@ test('the Projects bay’s drawer lists the Projects, each linking to its page',
   await page.getByRole('button', { name: 'Projects' }).click();
   const drawer = page.getByRole('dialog', { name: 'Projects' });
   await expect(drawer).toBeInViewport();
-  await expect(drawer.locator('.drawer-list li')).toHaveCount(1);
-  await expect(drawer.locator('.drawer-list li')).toContainText('active');
+  // Bench, then Banner (#82), the newer first.
+  await expect(drawer.locator('.drawer-list li')).toHaveCount(2);
+  await expect(drawer.locator('.drawer-list li')).toContainText([/Bench.*active/, /Banner.*active/]);
 
   await drawer.getByRole('link', { name: 'Bench' }).click();
 
