@@ -1,0 +1,4 @@
+# A Wordmark referring to ids it doesn't have: inlined, they'd be the page's, such as the Sketch's wobble filter.
+repo: sirmeili/borrowed
+page:
+  wordmark: wordmark.svg

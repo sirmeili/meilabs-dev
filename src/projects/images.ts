@@ -13,7 +13,8 @@ import path from 'node:path';
 import type { Finding } from '../build-rules/index.ts';
 import { STUB_FOLDERS, linkIntoRepo, stubFile, type Project } from './model.ts';
 import { pageImages } from './page.ts';
-import { animatedLinks, elementsNamed, eventAttributes, fixedColours, followsTheme, isSvg, outsideLinks, unfilledShapes } from './svg.ts';
+import { animatedLinks, elementsNamed, eventAttributes, fixedColours, followsTheme, isSvg, outsideLinks, prefixIds, unfilledShapes } from './svg.ts';
+import { WORDMARK_ID_PREFIX } from './wordmark.ts';
 
 /** The image folder as the Owner sees it, relative to the content root: "projects/<id>/". */
 export const imageFolder = (projectId: string) => `${STUB_FOLDERS.project}/${projectId}/`;
@@ -128,7 +129,8 @@ function unsafeWordmark({ svg, where }: InlinedSvg): Finding[] {
       message: `${where} has a <foreignObject>, which would put its HTML on the page; draw the name with SVG shapes or <text> instead`,
     });
   }
-  const links = outsideLinks(svg);
+  // Checked as the page inlines it, ids prefixed: a reference the prefix misses names no id it has.
+  const links = outsideLinks(prefixIds(svg, WORDMARK_ID_PREFIX));
   if (links.length > 0) {
     findings.push({
       rule: 'unsafe-wordmark',

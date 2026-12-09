@@ -101,6 +101,19 @@ describe('a Project page’s Wordmark (#82)', () => {
     // The Sketch keeps its own.
     expect(doc.querySelector('.sketch-ink rect')?.getAttribute('stroke')).toBe('url(#shade)');
   });
+
+  it('prefixes every reference to the Wordmark’s ids however it’s written: spaced, or url() quoted any way', async () => {
+    const wordmark = (await page('/projects/lettered/')).querySelector('.project-hero h1 svg')!;
+    // Each element's references, as a browser reads them: hrefs trimmed, url()s unquoted.
+    const references = [...wordmark.querySelectorAll('*')].flatMap((el) =>
+      [...el.attributes].flatMap(({ name, value }) =>
+        /href$/.test(name) ? [value.trim()] : [...value.matchAll(/url\(\s*["']?\s*([^"')]*?)\s*["']?\s*\)/g)].map((m) => m[1]),
+      ),
+    );
+
+    expect([...wordmark.querySelectorAll('[id]')].map((el) => el.id)).toEqual(['wordmark-shade', 'wordmark-ring']);
+    expect(references).toEqual(['#wordmark-ring', '#wordmark-shade', '#wordmark-ring', '#wordmark-shade', '#wordmark-shade']);
+  });
 });
 
 /** A section's rows, as [key, value]. */

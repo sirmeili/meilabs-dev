@@ -41,16 +41,23 @@ const ROOT = /<svg\b[^>]*>/i;
 const attribute = (tag: string, name: string) =>
   new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i').exec(tag)?.slice(1).find((v) => v !== undefined);
 
+/** A quote in a url(), as written in markup: ' or ", or one as an entity, as inside an attribute quoted the same way. */
+const URL_QUOTE = `["']|&quot;|&apos;|&#0*3[49];|&#x0*2[27];`;
+/** url(#…), spaced or quoted any of those ways. */
+const OWN_URL = new RegExp(`url\\(\\s*(${URL_QUOTE})?\\s*#([^\\s)"'&]+)\\s*\\1\\s*\\)`, 'gi');
+
 /**
  * Every id in the SVG, and every reference to one (url(#…), href="#…" and
- * xlink:href="#…"), with the prefix put in front, so they can't clash with
- * another SVG's on the same page.
+ * xlink:href="#…", spaced or quoted any way), with the prefix put in front,
+ * so they can't clash with another SVG's on the same page. A reference
+ * written some other way is left as it is, and then names no id the SVG has
+ * (outsideLinks, below).
  */
 export function prefixIds(svg: string, prefix: string): string {
   return svg
     .replace(/(\sid\s*=\s*)(["'])([^"']*)\2/gi, (_, at, q, id) => `${at}${q}${prefix}${id}${q}`)
-    .replace(/url\(\s*(["']?)#([^)"'\s]+)\1\s*\)/gi, (_, q, id) => `url(${q}#${prefix}${id}${q})`)
-    .replace(/(\s(?:xlink:)?href\s*=\s*)(["'])#([^"']*)\2/gi, (_, at, q, id) => `${at}${q}#${prefix}${id}${q}`);
+    .replace(OWN_URL, (_, q = '', id) => `url(${q}#${prefix}${id}${q})`)
+    .replace(/(\s(?:xlink:)?href\s*=\s*)(["'])\s*#([^"'\s]*)\s*\2/gi, (_, at, q, id) => `${at}${q}#${prefix}${id}${q}`);
 }
 
 /** The SVG's width over its height, from its viewBox, else its width and height. */
@@ -211,16 +218,18 @@ function linkTargets({ name, value }: Attr): string[] {
 }
 
 /**
- * The links in the SVG to anything but its own fragments ("#ring"): hrefs,
- * xlink:hrefs and url()s in any attribute, style included. Each once, by
- * element and attribute: "<image xlink:href>", "<text style>". Not the URLs
- * themselves, which may be a private repo's.
+ * The links in the SVG to anything but its own ids ("#ring"): hrefs,
+ * xlink:hrefs and url()s in any attribute, style included, to another
+ * address or to an id the SVG doesn't have, which inlined would be the
+ * page's. Each once, by element and attribute: "<image xlink:href>",
+ * "<text style>". Not the URLs themselves, which may be a private repo's.
  */
 export function outsideLinks(svg: string): string[] {
-  const links = [...parseSvg(svg).querySelectorAll('*')].flatMap((el) =>
-    [...el.attributes]
-      .filter((a) => linkTargets(a).some((target) => !target.startsWith('#')))
-      .map((a) => `<${el.localName} ${a.name}>`),
+  const elements = [...parseSvg(svg).querySelectorAll('*')];
+  const ids = new Set(elements.map((el) => el.getAttribute('id')).filter((id) => id !== null));
+  const own = (target: string) => target.startsWith('#') && ids.has(target.slice(1));
+  const links = elements.flatMap((el) =>
+    [...el.attributes].filter((a) => !linkTargets(a).every(own)).map((a) => `<${el.localName} ${a.name}>`),
   );
   return [...new Set(links)];
 }

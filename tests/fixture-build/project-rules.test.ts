@@ -180,6 +180,15 @@ describe('Project page build rules (#62)', () => {
     expect(error.message).not.toContain('example.com');
   });
 
+  it('fails the build when the Wordmark refers to an id it doesn’t have, which inlined would be the page’s (#83)', async () => {
+    const error = await expectBuildError('a-project-wordmark-linking-to-another-site', 'unsafe-wordmark', 'projects/borrowed.yaml');
+
+    expect(error.message).toContain('projects/borrowed.yaml: page.wordmark: projects/borrowed/wordmark.svg');
+    expect(error.message).toContain('<g filter>');
+    expect(error.message).toContain('<use href>');
+    expect(error.message).toContain('its own ids');
+  });
+
   it('builds a Wordmark that links only to its own ids and holds nothing unsafe, with no finding (#83)', async () => {
     const build = await buildFixture('project-pages');
 
