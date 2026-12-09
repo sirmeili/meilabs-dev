@@ -2,5 +2,7 @@
   { "number": 1, "title": "Roadmap", "state": "open", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z", "subIssues": [2, 3] },
   { "number": 2, "title": "Wire the lights", "state": "open", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z", "milestone": 2 },
   { "number": 3, "title": "Paint", "state": "open", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z" },
-  { "number": 4, "title": "Old thing", "state": "closed", "author": "sirmeili", "createdAt": "2026-08-01T09:00:00Z", "closedAt": "2026-08-02T09:00:00Z", "milestone": 1 }
+  { "number": 4, "title": "Old thing", "state": "closed", "author": "sirmeili", "createdAt": "2026-08-01T09:00:00Z", "closedAt": "2026-08-02T09:00:00Z", "milestone": 1 },
+  { "number": 5, "title": "Sketch the later bits", "state": "closed", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z", "closedAt": "2026-09-02T09:00:00Z", "milestone": 3 },
+  { "number": 6, "title": "Build the later bits", "state": "open", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z", "milestone": 3 }
 ]

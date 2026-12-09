@@ -42,7 +42,7 @@ const milestoneCode = z
  * requests, Phase 2" is M10, "Print requests, Phase 2" (a colon after the code
  * is dropped too). A title without a code is a name alone.
  */
-export function milestoneTitle(title: string): { code?: string; name?: string } {
+export function milestoneTitle(title: string): RowLabel {
   const match = new RegExp(`^(${MILESTONE_CODE.source}):?(?:\\s+(.*))?$`).exec(title.trim());
   if (!match) return { name: title.trim() };
   return { code: match[1], name: match[2]?.trim() || undefined };
@@ -116,15 +116,16 @@ export const prototypeFields = z.object({
   ...failure,
 });
 
+/** What a Build log row is called: a Milestone code, a name, or both, never neither. */
+export type RowLabel = { code: string; name?: string } | { code?: undefined; name: string };
+
 /** A written Build log row, as `history:` and `build-log:` give it. */
-export interface WrittenLogRow {
-  code?: string;
-  name?: string;
-  state: PartState;
-}
+export type WrittenLogRow = RowLabel & { state: PartState };
 
 /** A written row's `status`, as the meilabs file writes it, as its state. */
-const toLogRow = ({ code, name, status }: z.infer<typeof logRow>): WrittenLogRow => ({ code, name, state: status });
+const toLogRow = ({ code, name, status }: z.infer<typeof logRow>): WrittenLogRow =>
+  // logRow refuses a row with neither a code nor a name.
+  code ? { code, name, state: status } : { name: name!, state: status };
 
 /** One of Bench notes' numbers: "142", "issues closed". */
 export interface Stat {

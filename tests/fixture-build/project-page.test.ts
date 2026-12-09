@@ -446,7 +446,7 @@ describe('a Project page’s Build log (#69)', () => {
       ['M1', 'Written second', 'Built', null],
       ['M2', 'Lights', 'Planned', 'https://github.com/sirmeili/chronicle/milestone/2'],
       [null, 'Paint', 'Planned', 'https://github.com/sirmeili/chronicle/issues/3'],
-      ['M3', 'Later', 'Planned', 'https://github.com/sirmeili/chronicle/milestone/3'],
+      ['M3', 'Later', 'In progress', 'https://github.com/sirmeili/chronicle/milestone/3'],
     ]);
   });
 
@@ -514,6 +514,11 @@ describe('a Project page’s status badge: the Milestone in progress (#69)', () 
 
   it('shows the status when no Milestone is in progress', async () => {
     expect(await badge('quietlog')).toBe('Active');
+  });
+
+  it('takes the Milestone from the Roadmap’s rows only, not from an open milestone off the Roadmap (#75)', async () => {
+    // chronicle's M3 is In progress but has no Roadmap items; its Roadmap's M2 is Planned.
+    expect(await badge('chronicle')).toBe('Active');
   });
 
   it('takes the Milestone from GitHub milestones only, not from history', async () => {

@@ -22,80 +22,91 @@
 //   Built items under "More built".
 // - On public repos, milestone rows link to their GitHub milestone pages and
 //   other Roadmap rows to their issues.
+// - The hero badge's Milestone is the first milestone row on the Roadmap
+//   that's In progress: never a history row, a milestone off the Roadmap, or a
+//   row of a written `build-log`.
 //
 // No milestones, `roadmap`, `history` or `build-log`: no Build log.
 import type { Milestone, SubIssue } from '../github/types.ts';
 import type { PartState } from './page.ts';
 import { milestoneTitle, type Project, type WrittenLogRow } from './model.ts';
 
-export interface BuildLogRow extends WrittenLogRow {
-  /** The row's milestone page or issue; only on a public repo's worked-out rows. */
-  url?: string;
-}
+/** A Build log row, with its milestone page or issue on a public repo's worked-out rows. */
+export type BuildLogRow = WrittenLogRow & { url?: string };
 
 export interface BuildLog {
   shown: BuildLogRow[];
   morePlanned: BuildLogRow[];
   moreBuilt: BuildLogRow[];
+  /** The first milestone row on the Roadmap that's In progress, for the hero badge. */
+  milestoneInProgress?: BuildLogRow;
 }
 
 /** How many Planned items show before the rest fold away. */
 export const PLANNED_SHOWN = 3;
 
-/** A worked-out row, and whether it's a milestone's. */
-type Derived = BuildLogRow & { milestone: boolean };
+/** A row of the Roadmap part: a milestone's, or an item's in no milestone. */
+interface RoadmapRow {
+  row: BuildLogRow;
+  isMilestone: boolean;
+}
 
 /** The Project's Build log; undefined when there's nothing to log. */
 export function projectBuildLog(project: Project): BuildLog | undefined {
   if (project.buildLog) return { shown: [...project.buildLog], morePlanned: [], moreBuilt: [] };
 
-  const { history, roadmap, later } = derivedRows(project);
-  const log: BuildLog = { shown: project.history.length > 0 ? [...project.history] : history, morePlanned: [], moreBuilt: [] };
+  const { roadmap, onRoadmap } = roadmapRows(project);
+  const log: BuildLog = {
+    shown: project.history.length > 0 ? [...project.history] : milestonesOffRoadmap(project, 'closed', onRoadmap),
+    morePlanned: [],
+    moreBuilt: [],
+    milestoneInProgress: roadmap.find((r) => r.isMilestone && r.row.state === 'In progress')?.row,
+  };
   let plannedShown = 0;
-  for (const row of roadmap) {
-    const { milestone: _, ...shownRow } = row;
-    if (row.milestone || row.state === 'In progress') log.shown.push(shownRow);
-    else if (row.state === 'Built') log.moreBuilt.push(shownRow);
+  for (const { row, isMilestone } of roadmap) {
+    if (isMilestone || row.state === 'In progress') log.shown.push(row);
+    else if (row.state === 'Built') log.moreBuilt.push(row);
     else if (plannedShown < PLANNED_SHOWN) {
       plannedShown++;
-      log.shown.push(shownRow);
-    } else log.morePlanned.push(shownRow);
+      log.shown.push(row);
+    } else log.morePlanned.push(row);
   }
-  log.shown.push(...later.map(({ milestone: _, ...row }) => row));
+  log.shown.push(...milestonesOffRoadmap(project, 'open', onRoadmap));
   return log.shown.length + log.morePlanned.length + log.moreBuilt.length > 0 ? log : undefined;
 }
 
-/** The first GitHub milestone In progress, in Build log order: never a `history` or written `build-log` row. */
-export function roadmapMilestoneInProgress(project: Project): BuildLogRow | undefined {
-  if (project.buildLog) return undefined;
-  const { roadmap, later } = derivedRows(project);
-  return [...roadmap, ...later].find((row) => row.milestone && row.state === 'In progress');
-}
-
-/** The three worked-out parts: closed milestones off the Roadmap, the Roadmap's rows, and open milestones off it. */
-function derivedRows(project: Project): { history: Derived[]; roadmap: Derived[]; later: Derived[] } {
+/** The Roadmap's rows, and the numbers of the milestones they include. */
+function roadmapRows(project: Project): { roadmap: RoadmapRow[]; onRoadmap: Set<number> } {
   const byNumber = new Map(project.milestones.map((m) => [m.number, m]));
   const onRoadmap = new Set<number>();
-  const roadmap: Derived[] = [];
+  const roadmap: RoadmapRow[] = [];
   for (const item of project.roadmapItems) {
     const milestone = item.milestone === null ? undefined : byNumber.get(item.milestone);
-    if (!milestone) roadmap.push(itemRow(project, item));
+    if (!milestone) roadmap.push({ row: itemRow(project, item), isMilestone: false });
     else if (!onRoadmap.has(milestone.number)) {
       onRoadmap.add(milestone.number);
-      roadmap.push(milestoneRow(project, milestone));
+      roadmap.push({ row: milestoneRow(project, milestone), isMilestone: true });
     }
   }
-  const offRoadmap = (state: Milestone['state']) =>
-    project.milestones.filter((m) => m.state === state && !onRoadmap.has(m.number)).map((m) => milestoneRow(project, m));
-  return { history: offRoadmap('closed'), roadmap, later: offRoadmap('open') };
+  return { roadmap, onRoadmap };
 }
 
-function milestoneRow(project: Project, m: Milestone): Derived {
-  return { ...milestoneTitle(m.title), state: milestoneState(m), url: project.private ? undefined : m.url, milestone: true };
+/** The rows of the milestones in a state that have no Roadmap items, lowest number first. */
+function milestonesOffRoadmap(project: Project, state: Milestone['state'], onRoadmap: Set<number>): BuildLogRow[] {
+  return project.milestones.filter((m) => m.state === state && !onRoadmap.has(m.number)).map((m) => milestoneRow(project, m));
 }
 
-function itemRow(project: Project, item: SubIssue): Derived {
-  return { name: item.title, state: itemState(item), url: project.private ? undefined : item.url, milestone: false };
+function milestoneRow(project: Project, m: Milestone): BuildLogRow {
+  return { ...milestoneTitle(m.title), state: milestoneState(m), url: publicUrl(project, m.url) };
+}
+
+function itemRow(project: Project, item: SubIssue): BuildLogRow {
+  return { name: item.title, state: itemState(item), url: publicUrl(project, item.url) };
+}
+
+/** A link into the Project's repo; none for a private one. */
+function publicUrl(project: Project, url: string): string | undefined {
+  return project.private ? undefined : url;
 }
 
 function milestoneState(m: Milestone): PartState {
