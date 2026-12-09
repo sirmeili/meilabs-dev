@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 80">
+  <defs>
+    <linearGradient id="shade"><stop offset="0" stop-color="#d62828" /><stop offset="1" stop-color="#9d0208" /></linearGradient>
+  </defs>
+  <circle cx="40" cy="40" r="30" fill="none" stroke="url(#shade)" stroke-width="8" />
+  <text x="90" y="56" font-size="48" fill="#1a1a1a">sta</text>
+  <text x="180" y="56" font-size="48" style="fill: #d62828">rk</text>
+</svg>

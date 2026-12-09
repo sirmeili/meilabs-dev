@@ -1,6 +1,6 @@
 // Build rules for Projects and Prototypes (#31).
 import { describe, expect, it } from 'vitest';
-import { expectBuildError } from '../support/fixture-build.ts';
+import { buildFixture, expectBuildError, expectBuildWarning } from '../support/fixture-build.ts';
 
 describe('Project and Prototype build rules', () => {
   it('fails the build when a stubbed repo has no meilabs file', async () => {
@@ -118,6 +118,21 @@ describe('Project page build rules (#62)', () => {
 
     expect(error.message).toContain('projects/disguised.yaml: page.wordmark');
     expect(error.message).toContain('projects/disguised/logo.svg');
+  });
+
+  it('warns, without failing the build, when no colour in a Wordmark follows the theme (#84)', async () => {
+    const warning = await expectBuildWarning('a-project-wordmark-and-the-theme', 'wordmark-fixed-colours', 'projects/stark');
+
+    expect(warning.message).toContain('projects/stark.yaml: page.wordmark: projects/stark/wordmark.svg');
+    expect(warning.message).toContain('currentColor');
+  });
+
+  it('raises nothing for a Wordmark mixing currentColor, a site colour variable or light-dark() with a brand colour (#84)', async () => {
+    const build = await buildFixture('a-project-wordmark-and-the-theme');
+
+    expect(build.passed).toBe(true);
+    const findings = [...build.errors, ...build.warnings].map((f) => f.message).join('\n');
+    expect(findings).not.toMatch(/projects\/(inked|varied|shaded)/);
   });
 
   it('fails the build when the Sketch colours with fixed values, not currentColor or the site’s colour variables', async () => {

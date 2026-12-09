@@ -13,7 +13,7 @@ import path from 'node:path';
 import type { Finding } from '../build-rules/index.ts';
 import { STUB_FOLDERS, linkIntoRepo, stubFile, type Project } from './model.ts';
 import { pageImages } from './page.ts';
-import { fixedColours, isSvg, unfilledShapes } from './svg.ts';
+import { fixedColours, followsTheme, isSvg, unfilledShapes } from './svg.ts';
 
 /** The image folder as the Owner sees it, relative to the content root: "projects/<id>/". */
 export const imageFolder = (projectId: string) => `${STUB_FOLDERS.project}/${projectId}/`;
@@ -89,6 +89,21 @@ export async function wordmarkFindings(contentRoot: string, project: Project): P
     return [{ rule: 'invalid-wordmark', message: `${wordmark.where} isn't an SVG (its root element must be <svg>), so the hero can't inline it` }];
   }
   return [];
+}
+
+/**
+ * The Wordmark's warnings (#84). Unlike a Sketch, it may use fixed brand
+ * colours, but if none of its colours follows the theme it may vanish on one
+ * of them (wordmark-fixed-colours). A warning, not an error: a logo that
+ * already works on both backgrounds is fine.
+ */
+export async function wordmarkWarnings(contentRoot: string, project: Project): Promise<Finding[]> {
+  const wordmark = await readInlinedSvg(contentRoot, project, 'page.wordmark', project.page?.wordmark);
+  if (!wordmark || !isSvg(wordmark.svg) || followsTheme(wordmark.svg)) return [];
+  return [{
+    rule: 'wordmark-fixed-colours',
+    message: `${wordmark.where} has no colour that follows the theme, so it may vanish on the light or dark theme; colour its neutral parts with currentColor, a site colour variable such as var(--text-primary), or light-dark()`,
+  }];
 }
 
 /**

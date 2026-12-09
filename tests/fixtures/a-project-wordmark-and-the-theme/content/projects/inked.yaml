@@ -1,0 +1,4 @@
+# A Wordmark mixing currentColor with a fixed brand colour.
+repo: sirmeili/inked
+page:
+  wordmark: wordmark.svg
