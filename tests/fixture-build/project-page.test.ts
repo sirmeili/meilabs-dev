@@ -80,6 +80,15 @@ describe('a Project page’s spec sheet', () => {
     ]);
   });
 
+  it('sits beside the hero text, under the details table (#60)', async () => {
+    const aside = (await page('/projects/benchtop/')).querySelector('.hero-aside');
+    const [details, sheet] = [...(aside?.children ?? [])];
+
+    expect(details?.classList.contains('project-spec-sheet')).toBe(false);
+    expect(rows(details).map(([key]) => key)).toContain('Status');
+    expect(sheet?.classList.contains('project-spec-sheet')).toBe(true);
+  });
+
   it('is absent when the Stub writes no rows and the repo gives no facts', async () => {
     expect((await page('/projects/sprout/')).querySelector('.project-spec-sheet')).toBeNull();
   });
