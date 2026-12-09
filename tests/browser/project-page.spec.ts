@@ -77,3 +77,20 @@ test('the Project page has no horizontal scroll at phone width', async ({ page }
   }));
   expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
 });
+
+test('a phone-shaped Surface screenshot stays short beside its text; a wide one fills its column', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/projects/bench/');
+  const shot = (alt: string) => page.getByRole('img', { name: alt, exact: true }).and(page.locator('.surface-shot'));
+  await shot("The bench's phone app").scrollIntoViewIfNeeded();
+  await shot("The bench's dashboard").scrollIntoViewIfNeeded();
+
+  const phone = (await shot("The bench's phone app").boundingBox())!;
+  expect(phone.height).toBeGreaterThan(0);
+  expect(phone.height).toBeLessThanOrEqual(512);
+  expect(phone.height / phone.width).toBeCloseTo(845 / 390, 1);
+
+  const wide = (await shot("The bench's dashboard").boundingBox())!;
+  const card = (await page.locator('.surface-card').filter({ has: shot("The bench's dashboard") }).boundingBox())!;
+  expect(wide.width).toBeGreaterThan(card.width / 2);
+});

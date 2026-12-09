@@ -7,3 +7,17 @@ page:
       - image: bench.png
         alt: The bench's dashboard
         box: { x: 40, y: 52, w: 560, h: 364 }
+  # A wide screenshot and a phone-shaped one, for how Surface screenshots fit (#60).
+  surfaces:
+    - name: Dashboard
+      kind: Web app
+      body: The bench's readings.
+      screenshot:
+        image: bench.png
+        alt: The bench's dashboard
+    - name: Phone app
+      kind: Android
+      body: The readings in your pocket.
+      screenshot:
+        image: phone.png
+        alt: The bench's phone app
