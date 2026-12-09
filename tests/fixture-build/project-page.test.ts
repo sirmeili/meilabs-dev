@@ -56,6 +56,22 @@ describe('a Project page’s hero', () => {
   });
 });
 
+describe('a Project page’s Wordmark (#82)', () => {
+  it('shows the Wordmark inlined in the hero’s heading, named for the Project', async () => {
+    const doc = await page('/projects/branded/');
+    const h1 = doc.querySelector('.project-hero h1');
+    const svg = h1?.querySelector(':scope > svg');
+
+    expect(svg?.getAttribute('role')).toBe('img');
+    expect(svg?.getAttribute('aria-label')).toBe('Branded');
+    expect(svg?.querySelector('text[fill="#d62828"]')?.textContent).toBe('ded');
+    // Nothing else in the heading: its accessible name is the Wordmark's label.
+    expect([...h1!.childNodes].filter((n) => n !== svg && n.textContent?.trim())).toEqual([]);
+    expect(h1?.innerHTML).not.toContain('<?xml');
+    expect(h1?.innerHTML).not.toContain('<!--');
+  });
+});
+
 /** A section's rows, as [key, value]. */
 const rows = (el: Element | null | undefined) =>
   [...(el?.querySelectorAll('.spec-row') ?? [])].map((row) => [text(row.querySelector('.spec-key')), text(row.querySelector('.spec-val'))]);

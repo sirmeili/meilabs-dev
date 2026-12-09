@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- RollCall's name as its own branding: a ring, then "roll" in the theme's ink and "call" in its red. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 80" width="400" height="80">
+  <defs>
+    <linearGradient id="shade"><stop offset="0" stop-color="#d62828" /><stop offset="1" stop-color="#9d0208" /></linearGradient>
+    <circle id="ring" cx="40" cy="40" r="30" />
+  </defs>
+  <use class="wordmark-ring" href="#ring" fill="none" stroke="url(#shade)" stroke-width="8" />
+  <use xlink:href="#ring" fill="none" stroke="#d62828" stroke-width="2" />
+  <text class="wordmark-roll" x="90" y="56" font-size="48" fill="currentColor">roll</text>
+  <text x="200" y="56" font-size="48" fill="#d62828">call</text>
+</svg>

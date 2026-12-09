@@ -1,0 +1,10 @@
+# A Project with a Wordmark, and a Sketch that uses the same id as the Wordmark (#82).
+repo: sirmeili/branded
+page:
+  wordmark: wordmark.svg
+  sketch:
+    image: sketch.svg
+    screenshots:
+      - image: kiosk.png
+        alt: The kiosk
+        box: { x: 40, y: 52, w: 560, h: 364 }
