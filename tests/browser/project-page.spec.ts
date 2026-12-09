@@ -1,5 +1,6 @@
 // The Project page in the browser (#62): the Sketch figure's theme and motion,
-// and the page's fit at phone width. The site fixture's Bench has a Sketch.
+// the page's fit at phone width, and how Surface screenshots fit their cards
+// (#60). The site fixture's Bench has a Sketch and two Surfaces.
 import { expect, test, type Page } from '@playwright/test';
 
 const figure = (page: Page) => page.locator('.project-hero .sketch-figure');
@@ -85,10 +86,14 @@ test('a phone-shaped Surface screenshot stays short beside its text; a wide one 
   await shot("The bench's phone app").scrollIntoViewIfNeeded();
   await shot("The bench's dashboard").scrollIntoViewIfNeeded();
 
+  /** .surface-shot's max-height, 32rem, in pixels at the default font size. */
+  const MAX_SHOT_HEIGHT = 32 * 16;
+  /** bench/phone.png is 390 × 845. */
+  const PHONE_ASPECT = 845 / 390;
   const phone = (await shot("The bench's phone app").boundingBox())!;
   expect(phone.height).toBeGreaterThan(0);
-  expect(phone.height).toBeLessThanOrEqual(512);
-  expect(phone.height / phone.width).toBeCloseTo(845 / 390, 1);
+  expect(phone.height).toBeLessThanOrEqual(MAX_SHOT_HEIGHT);
+  expect(phone.height / phone.width).toBeCloseTo(PHONE_ASPECT, 1);
 
   const wide = (await shot("The bench's dashboard").boundingBox())!;
   const card = (await page.locator('.surface-card').filter({ has: shot("The bench's dashboard") }).boundingBox())!;

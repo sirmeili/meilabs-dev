@@ -47,7 +47,7 @@
 /* Surfaces (#65) */
 .surface-cards { display: grid; gap: 18px; }
 .surface-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; background: var(--bg-card); border: 1px solid var(--border-hairline); padding: 16px; }
-/* A wide screenshot fills its column; a phone-shaped one stops at 32rem tall, centred. */
+/* A wide screenshot fills its column; a phone-shaped one stops at 32rem tall, centred (#60). */
 .surface-shot { display: block; width: auto; max-width: 100%; height: auto; max-height: 32rem; justify-self: center; border: 1px solid var(--border-hairline); background: var(--bg-pill); }
 .surface-kind { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
 .surface-name { font-size: 1.15rem; margin: 0 0 6px; color: var(--text-primary); }
