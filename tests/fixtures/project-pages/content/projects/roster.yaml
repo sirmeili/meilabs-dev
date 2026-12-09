@@ -1,6 +1,7 @@
-# A public Project whose meilabs file points at its Roadmap issue, names its
-# Milestones and lists one from before the Roadmap (#69). No releases, so
-# its badge is the Milestone in progress.
+# A public Project shaped like RollCall (#75): GitHub milestones, some on its
+# Roadmap issue (whose items are titled "M3a: …", "M10 2.1: …"), some closed
+# before it (one empty), one open with no Roadmap items, and loose items. No
+# releases, so its badge is the Milestone in progress.
 repo: sirmeili/roster
 page:
   tagline: Who's here, and what's next.

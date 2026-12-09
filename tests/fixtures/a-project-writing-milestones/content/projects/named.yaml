@@ -1,0 +1,3 @@
+# A Project whose meilabs file still names its Milestones in `milestones:`,
+# which GitHub milestones replaced (#75).
+repo: sirmeili/named

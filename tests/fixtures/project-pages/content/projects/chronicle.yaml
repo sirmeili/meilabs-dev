@@ -1,0 +1,6 @@
+# A public Project whose meilabs file writes its history over GitHub
+# milestones (#75): the written history replaces the closed milestones off
+# the Roadmap, and the rest of the Build log is still worked out.
+repo: sirmeili/chronicle
+page:
+  tagline: Written, then worked out.

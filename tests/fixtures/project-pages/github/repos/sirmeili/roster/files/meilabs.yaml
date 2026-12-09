@@ -1,12 +1,5 @@
 name: Roster
-summary: A Project whose Build log comes from its Roadmap issue.
+summary: A Project whose Build log comes from its GitHub milestones and its Roadmap issue.
 status: active
 started: 2026-09-01
 roadmap: 1
-milestones:
-  M1: Sign-in
-  M2: The kiosk
-history:
-  - code: M0
-    name: Paper sheets
-    status: Built

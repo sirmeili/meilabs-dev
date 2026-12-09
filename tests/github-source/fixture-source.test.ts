@@ -169,10 +169,10 @@ describe('fixture GitHub source', () => {
     await expect(github.firstCommitDate('sirmeili/unreadable')).rejects.toBeInstanceOf(RepoUnreadableError);
   });
 
-  it('lists an issue’s sub-issues in the order its issues.json entry links them, with how far along their own are', async () => {
+  it('lists an issue’s sub-issues in the order its issues.json entry links them, with how far along their own are and their milestone', async () => {
     expect(await github.listSubIssues('sirmeili/gizmo', 1)).toEqual([
-      { number: 3, title: 'M1 Wiring', state: 'closed', url: 'https://github.com/sirmeili/gizmo/issues/3', subIssues: { total: 0, completed: 0 } },
-      { number: 2, title: 'Dark mode', state: 'open', url: 'https://github.com/sirmeili/gizmo/issues/2', subIssues: { total: 2, completed: 1 } },
+      { number: 3, title: 'M1 Wiring', state: 'closed', url: 'https://github.com/sirmeili/gizmo/issues/3', subIssues: { total: 0, completed: 0 }, milestone: 1 },
+      { number: 2, title: 'Dark mode', state: 'open', url: 'https://github.com/sirmeili/gizmo/issues/2', subIssues: { total: 2, completed: 1 }, milestone: null },
     ]);
   });
 
@@ -186,5 +186,20 @@ describe('fixture GitHub source', () => {
 
   it('refuses sub-issues on a repo it can’t read', async () => {
     await expect(github.listSubIssues('sirmeili/unreadable', 1)).rejects.toBeInstanceOf(RepoUnreadableError);
+  });
+
+  it('lists a repo’s milestones, open and closed, lowest number first, counting the issues and pull requests in issues.json each holds, as GitHub does', async () => {
+    expect(await github.listMilestones('sirmeili/gizmo')).toEqual([
+      { number: 1, title: 'M1 First light', state: 'open', openIssues: 2, closedIssues: 2, url: 'https://github.com/sirmeili/gizmo/milestone/1' },
+      { number: 2, title: 'M0 Breadboard', state: 'closed', openIssues: 0, closedIssues: 1, url: 'https://github.com/sirmeili/gizmo/milestone/2' },
+    ]);
+  });
+
+  it('lists no milestones for a repo without a milestones.json', async () => {
+    expect(await github.listMilestones('sirmeili/widget')).toEqual([]);
+  });
+
+  it('refuses milestones on a repo it can’t read', async () => {
+    await expect(github.listMilestones('sirmeili/unreadable')).rejects.toBeInstanceOf(RepoUnreadableError);
   });
 });

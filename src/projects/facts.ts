@@ -8,7 +8,7 @@
 // failed the build on any Project whose repo can't be read, so a failure here
 // is a bug.
 import type { GitHubSource } from '../github/types.ts';
-import { projectBuildLog, roadmapMilestoneInProgress, type BuildLog } from './build-log.ts';
+import { projectBuildLog, type BuildLog } from './build-log.ts';
 import type { Project } from './model.ts';
 
 export interface ProjectRelease {
@@ -65,12 +65,12 @@ export function hasPageFacts(project: Project, facts: ProjectFacts): boolean {
 
 /**
  * The hero's status badge: the latest release ("v0.3.0 released"), else the
- * Roadmap's first Milestone in progress ("M10 in progress"), else the
- * Project's status ("Active").
+ * first In progress Milestone in Roadmap order ("M10 in progress"), else
+ * the Project's status ("Active").
  */
 export function heroBadge(project: Project, facts: ProjectFacts): string {
   if (facts.release) return `${facts.release.tag} released`;
-  const milestone = roadmapMilestoneInProgress(project);
-  if (milestone) return `${milestone.code} in progress`;
+  const milestone = facts.buildLog?.milestoneInProgress;
+  if (milestone) return `${milestone.code ?? milestone.name} in progress`;
   return project.status[0].toUpperCase() + project.status.slice(1);
 }

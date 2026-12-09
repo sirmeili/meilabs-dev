@@ -1,0 +1,5 @@
+[
+  { "number": 1, "title": "Roadmap", "state": "open", "author": "sirmeili", "createdAt": "2026-01-01T09:00:00Z", "subIssues": [2, 3] },
+  { "number": 2, "title": "M5 The new way", "state": "closed", "author": "sirmeili", "createdAt": "2026-01-01T09:00:00Z", "closedAt": "2026-01-05T09:00:00Z" },
+  { "number": 3, "title": "M5 The newer way", "state": "open", "author": "sirmeili", "createdAt": "2026-01-01T09:00:00Z" }
+]

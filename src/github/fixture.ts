@@ -9,9 +9,13 @@
 //   repos/<owner>/<name>/issues.json    [{number, title, body?, state, stateReason?, labels?,
 //                                         author, url?, createdAt, closedAt?, isPullRequest?,
 //                                         comments?: [{author, body, createdAt}],
-//                                         subIssues?: [number, ...]}]
+//                                         subIssues?: [number, ...], milestone?: number}]
 //                                       subIssues links an issue's sub-issues, in order,
-//                                       to other issues in the same file
+//                                       to other issues in the same file; milestone puts
+//                                       it in a milestone in milestones.json
+//   repos/<owner>/<name>/milestones.json [{number, title, state, url?}] (any order); each
+//                                       one's issue counts are the issues.json entries in it,
+//                                       pull requests included, as GitHub counts them
 //   repos/<owner>/<name>/pulls.json     [{number, title, state, headRef, url?, files?: [path, ...]}]
 //   repos/<owner>/<name>/branches/<branch>/<path>
 //                                       a file as it is on a branch (readFile with a ref)
@@ -28,6 +32,7 @@ import {
   type Commit,
   type GitHubSource,
   type Issue,
+  type Milestone,
   type PullRequest,
   type Release,
   type SubIssue,
@@ -43,7 +48,11 @@ type FixtureIssue = Partial<Issue> & Pick<Issue, 'number' | 'title' | 'state' | 
   isPullRequest?: boolean;
   /** Numbers of its sub-issues, in order, in the same file. */
   subIssues?: number[];
+  /** The number of the milestone it's in, in milestones.json. */
+  milestone?: number;
 };
+
+type FixtureMilestone = Pick<Milestone, 'number' | 'title' | 'state'> & { url?: string };
 
 type FixtureRelease = Omit<Release, 'url'> & { url?: string; draft?: boolean };
 
@@ -194,8 +203,27 @@ export function createFixtureGitHubSource(dir: string): GitHubSource {
           state: i.state,
           url: i.url ?? `https://github.com/${repo}/issues/${i.number}`,
           subIssues: { total: own.length, completed: own.filter((s) => s.state === 'closed').length },
+          milestone: i.milestone ?? null,
         };
       });
+    },
+
+    async listMilestones(repo) {
+      await visibility(repo);
+      const milestones = await readJson<FixtureMilestone[]>(path.join(repoDir(repo), 'milestones.json'), []);
+      const issues = await readJson<FixtureIssue[]>(path.join(repoDir(repo), 'issues.json'), []);
+      const count = (number: number, state: 'open' | 'closed') =>
+        issues.filter((i) => i.milestone === number && i.state === state).length;
+      return milestones
+        .map((m): Milestone => ({
+          number: m.number,
+          title: m.title,
+          state: m.state,
+          openIssues: count(m.number, 'open'),
+          closedIssues: count(m.number, 'closed'),
+          url: m.url ?? `https://github.com/${repo}/milestone/${m.number}`,
+        }))
+        .sort((a, b) => a.number - b.number);
     },
 
     async listIssues(repo, opts = {}) {

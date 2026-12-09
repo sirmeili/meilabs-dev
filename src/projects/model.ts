@@ -6,7 +6,7 @@
 // merges the Stub over it (Stub fields win), then checks the result against
 // the schemas below.
 import { z } from 'astro/zod';
-import type { SubIssue } from '../github/types.ts';
+import type { Milestone, SubIssue } from '../github/types.ts';
 import { PART_STATES, pageBlock, type PartState, type ProjectPage } from './page.ts';
 
 export const PROJECT_STATUSES = ['idea', 'active', 'paused', 'shipped', 'abandoned'] as const;
@@ -37,9 +37,15 @@ const milestoneCode = z
   .string()
   .regex(new RegExp(`^${MILESTONE_CODE.source}$`), 'a Milestone code is M, digits and an optional letter, like M10 or M4b');
 
-/** The Milestone code a Roadmap item's title starts with, followed by a space ("M10 Print queue" → "M10"). */
-export function titleMilestoneCode(title: string): string | undefined {
-  return new RegExp(`^(${MILESTONE_CODE.source}) `).exec(title)?.[1];
+/**
+ * A GitHub milestone's title as a Milestone's code and name: "M10 Print
+ * requests, Phase 2" is M10, "Print requests, Phase 2" (a colon after the code
+ * is dropped too). A title without a code is a name alone.
+ */
+export function milestoneTitle(title: string): RowLabel {
+  const match = new RegExp(`^(${MILESTONE_CODE.source}):?(?:\\s+(.*))?$`).exec(title.trim());
+  if (!match) return { name: title.trim() };
+  return { code: match[1], name: match[2]?.trim() || undefined };
 }
 
 /**
@@ -82,10 +88,17 @@ export const projectFields = z.object({
   /** Overrides of what the build works out from the repo (./facts.ts): its languages and latest release's tag. */
   languages: z.array(text).optional(),
   release: text.optional(),
-  /** The Build log (./build-log.ts): the Roadmap issue's number, Milestone names by code, Milestones from before the Roadmap, or a written log that replaces all of it. */
+  /**
+   * The Build log (./build-log.ts): the Roadmap issue's number, Milestones
+   * from before the Roadmap (in place of the closed GitHub milestones off it),
+   * or a written log that replaces all of it. Milestones are GitHub milestones
+   * (docs/adr/0001), so `milestones:` is refused rather than ignored.
+   */
   roadmap: z.number().int().positive().optional(),
-  milestones: z.record(milestoneCode, text).default({}),
-  history: z.array(z.strictObject({ code: milestoneCode, name: text, status: z.enum(PART_STATES) })).default([]),
+  milestones: z
+    .never({ error: 'Milestones are GitHub milestones in the repo now (docs/adr/0001); remove milestones: and name them on GitHub' })
+    .optional(),
+  history: z.array(z.strictObject({ code: milestoneCode, name: text, status: z.enum(PART_STATES) })).optional(),
   'build-log': z.array(logRow).optional(),
   /** How the Project page is presented (./page.ts). Written in the Stub. */
   page: pageBlock.optional(),
@@ -103,15 +116,16 @@ export const prototypeFields = z.object({
   ...failure,
 });
 
+/** What a Build log row is called: a Milestone code, a name, or both, never neither. */
+export type RowLabel = { code: string; name?: string } | { code?: undefined; name: string };
+
 /** A written Build log row, as `history:` and `build-log:` give it. */
-export interface WrittenLogRow {
-  code?: string;
-  name?: string;
-  state: PartState;
-}
+export type WrittenLogRow = RowLabel & { state: PartState };
 
 /** A written row's `status`, as the meilabs file writes it, as its state. */
-const toLogRow = ({ code, name, status }: z.infer<typeof logRow>): WrittenLogRow => ({ code, name, state: status });
+const toLogRow = ({ code, name, status }: z.infer<typeof logRow>): WrittenLogRow =>
+  // logRow refuses a row with neither a code nor a name.
+  code ? { code, name, state: status } : { name: name!, state: status };
 
 /** One of Bench notes' numbers: "142", "issues closed". */
 export interface Stat {
@@ -165,10 +179,10 @@ export interface Project extends ItemBase {
   roadmap?: number;
   /** The Roadmap's items, its sub-issues in order, read from the repo when `roadmap` is set; [] otherwise. */
   roadmapItems: SubIssue[];
-  /** Milestone names, by code. */
-  milestones: Record<string, string>;
-  /** Milestones from before the Roadmap, first in the Build log. */
-  history: WrittenLogRow[];
+  /** The repo's GitHub milestones, read when the catalog loads unless `buildLog` is written; [] otherwise. */
+  milestones: Milestone[];
+  /** Milestones from before the Roadmap, first in the Build log, in place of the closed milestones off the Roadmap; absent when not written (written as [], it hides them). */
+  history?: WrittenLogRow[];
   /** A written Build log, in place of the one worked out from the Roadmap and history. */
   buildLog?: WrittenLogRow[];
   /** The Stub's `page:` block. Without it, the Project page is the plain one. */
@@ -247,8 +261,8 @@ export function toProject(id: string, repo: string, isPrivate: boolean, f: z.inf
     release: f.release,
     roadmap: f.roadmap,
     roadmapItems: [],
-    milestones: f.milestones,
-    history: f.history.map(toLogRow),
+    milestones: [],
+    history: f.history?.map(toLogRow),
     buildLog: f['build-log']?.map(toLogRow),
     page: f.page,
   };

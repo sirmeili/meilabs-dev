@@ -42,6 +42,19 @@ describe('Project page build rules (#62)', () => {
     expect(error.message).toContain('#99');
   });
 
+  it('fails the build when a meilabs file still writes milestones:, naming the file and the field (#75)', async () => {
+    const error = await expectBuildError('a-project-writing-milestones', 'invalid-meilabs-file', 'projects/named.yaml');
+
+    expect(error.message).toContain('sirmeili/named/meilabs.yaml');
+    expect(error.message).toContain('meilabs.yaml): milestones:');
+  });
+
+  it('fails the build when a Stub still writes milestones:, naming the file and the field (#75)', async () => {
+    const error = await expectBuildError('a-project-writing-milestones', 'invalid-meilabs-file', 'projects/stubbed.yaml');
+
+    expect(error.message).toMatch(/^\S*projects\/stubbed\.yaml \(with sirmeili\/stubbed\/meilabs\.yaml\): milestones: /);
+  });
+
   it('fails the build when a Prototype stub has a page: block', async () => {
     const error = await expectBuildError('a-prototype-with-a-page-block', 'page-on-prototype');
 

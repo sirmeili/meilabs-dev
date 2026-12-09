@@ -1,0 +1,5 @@
+# A Project whose Stub still names its Milestones in `milestones:`, which
+# GitHub milestones replaced (#75).
+repo: sirmeili/stubbed
+milestones:
+  M1: Sign-in

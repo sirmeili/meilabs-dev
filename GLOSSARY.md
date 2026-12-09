@@ -51,10 +51,10 @@ _Avoid_: Wireframe, mockup
 The one issue in a Project's repo that lists its planned work, in order.
 
 **Milestone**:
-A named stage of a Project's work, such as "M10 Print requests". The Roadmap items that belong to it carry its code at the start of their titles.
+A named stage of a Project's work, such as "M10 Print requests", kept as a GitHub milestone in the Project's repo. The issues that belong to it are assigned to that milestone, whether or not they are on the Roadmap.
 
 **Build log**:
-A Project's Milestones and other Roadmap items, each with how far along it is.
+A Project's Milestones, on the Roadmap or not, and its other Roadmap items, each with how far along it is.
 
 **Decision record**:
 A hard-to-reverse choice made in a Project's repo, written down with its reason.

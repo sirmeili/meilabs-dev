@@ -1,0 +1,5 @@
+[
+  { "number": 1, "title": "M1 Derived, not shown", "state": "closed" },
+  { "number": 2, "title": "M2 Lights", "state": "open" },
+  { "number": 3, "title": "M3 Later", "state": "open" }
+]

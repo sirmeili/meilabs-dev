@@ -1,6 +1,7 @@
-# A public Project whose meilabs file lists a Milestone from before the
-# Roadmap as still In progress, and has no Roadmap (#69). Its badge is its
-# status: the badge's Milestone comes from the Roadmap only.
+# A public Project whose repo has no GitHub milestones (#75): its meilabs
+# file lists a Milestone from before the Roadmap as still In progress, and its
+# Roadmap items, though titled with codes, are rows of their own. Its badge is
+# its status: the badge's Milestone comes from GitHub milestones only.
 repo: sirmeili/olden
 page:
   tagline: Older than its Roadmap.

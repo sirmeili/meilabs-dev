@@ -1,0 +1,5 @@
+# A public Project whose meilabs file writes an empty history (#75): its
+# closed milestones off the Roadmap don't show, and the rest is worked out.
+repo: sirmeili/cleared
+page:
+  tagline: A clean slate.

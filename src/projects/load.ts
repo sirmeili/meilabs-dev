@@ -13,7 +13,8 @@
 //                             ./page.ts), invalid-meilabs-file
 //   5. read from the repo     a Project's Decision records from its ADR folder,
 //                             unless `decisions:` is written (./decisions.ts),
-//                             and its Roadmap's items: repo-unreadable,
+//                             its Roadmap's items, and its GitHub milestones
+//                             unless `build-log:` is written: repo-unreadable,
 //                             missing-roadmap
 //   6. the image folder       missing-image, sketch-fixed-colour, and
 //                             private-repo-leak for a private Sketch (./images.ts)
@@ -213,13 +214,15 @@ function toItem(stub: Stub, access: Access, fetched: Record<string, unknown>, er
 /**
  * What a Project's page reads from its repo's conventions, read here so a
  * problem is a finding, not a failed page: its Decision records from the ADR
- * folder (unless the meilabs file or Stub writes `decisions:`), and its
- * Roadmap's items. False when the Project can't be shown.
+ * folder (unless the meilabs file or Stub writes `decisions:`), its
+ * Roadmap's items and its GitHub milestones (unless it writes `build-log:`).
+ * False when the Project can't be shown.
  */
 async function readFromRepo(project: Project, stub: Stub, github: GitHubSource, errors: Finding[]): Promise<boolean> {
   try {
     if (!project.decisionsWritten) project.decisions = await readDecisionRecords(github, stub.repo);
     if (project.roadmap) project.roadmapItems = await github.listSubIssues(stub.repo, project.roadmap);
+    if (!project.buildLog) project.milestones = await github.listMilestones(stub.repo);
     return true;
   } catch (e) {
     if (e instanceof RepoUnreadableError) errors.push(unreadable(stub, e, project.private));
@@ -270,7 +273,7 @@ const featuredDecisionRecordsExist: ItemCheck = (item) => {
 };
 
 /** An item's fields that aren't written text: its repo's name, and what's read from the repo (its links are never shown for a private one). */
-const NOT_WRITTEN = new Set(['repo', 'roadmapItems']);
+const NOT_WRITTEN = new Set(['repo', 'roadmapItems', 'milestones']);
 
 /** An item's own fields under the name the Owner writes them with, where that differs. */
 const WRITTEN_NAMES: Record<string, string> = { grewFromPrototype: 'grew-from-prototype', buildLog: 'build-log' };
