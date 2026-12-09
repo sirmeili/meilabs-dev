@@ -11,4 +11,4 @@ A Project's Milestones are read from the GitHub milestones in its repo: the mile
 
 - GitHub milestones have no order, so the Build log takes its order from the Roadmap. Closed milestones with no Roadmap items come first, in creation order. Open ones with no Roadmap items come last.
 - Each Project repo needs its milestones set up once. `/project-page` proposes them and hands the repo a script, since meilabs agents never change another repo.
-- A repo without milestones can still write `history:` or a whole `build-log:` in its meilabs file.
+- A meilabs file can still write `history:`, which replaces the closed milestones off the Roadmap even when the repo has milestones (written as `[]`, it hides them), or a whole `build-log:`, which replaces everything. A repo without milestones uses these to show what came before.
