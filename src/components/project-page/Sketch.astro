@@ -13,6 +13,7 @@ import { readBuildConfig } from '../../config.ts';
 import { readProjectImage } from '../../projects/images.ts';
 import { SKETCH_FRAME, type ProjectPage } from '../../projects/page.ts';
 import { siteImage } from '../../projects/site-images.ts';
+import { inlineSvg } from '../../projects/svg.ts';
 
 interface Props {
   project: Project;
@@ -25,18 +26,9 @@ const RESTING_WIPE = 66;
 const { project, page } = Astro.props;
 const sketch = page.sketch;
 
-/** The SVG as markup to inline: no XML prolog, doctype, comments or scripts. */
-const inline = (svg: string) =>
-  svg
-    .replace(/<\?xml[\s\S]*?\?>/g, '')
-    .replace(/<!DOCTYPE[\s\S]*?>/gi, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .trim();
-
 const pct = (value: number, of: number) => Number(((value / of) * 100).toFixed(4));
 
-const ink = sketch && inline((await readProjectImage(readBuildConfig().contentRoot, project.id, sketch.image)).toString('utf8'));
+const ink = sketch && inlineSvg((await readProjectImage(readBuildConfig().contentRoot, project.id, sketch.image)).toString('utf8'));
 const shots =
   sketch &&
   (await Promise.all(

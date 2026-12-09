@@ -130,7 +130,7 @@ const sketch = {
    * The hand-drawn Sketch of the Surfaces, an SVG in the image folder, and the
    * 1–3 screenshots it wipes away to, each placed in its box on the frame.
    * The SVG colours only with currentColor or the site's colour variables
-   * (./images.ts fixedColourSketch); the page inlines it so they follow the theme.
+   * (./images.ts sketchFindings); the page inlines it so they follow the theme.
    */
   sketch: z
     .strictObject({
