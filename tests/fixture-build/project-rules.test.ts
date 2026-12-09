@@ -196,6 +196,16 @@ describe('Project page build rules (#62)', () => {
     expect([...build.errors, ...build.warnings].filter((f) => f.message.includes('page.wordmark'))).toEqual([]);
   });
 
+  it('builds RollCall’s own Wordmark with no error or warning (#85)', async () => {
+    // The project-pages fixture's RollCall names the site's own projects/rollcall/wordmark.svg (it's a link to it).
+    const build = await buildFixture('project-pages');
+
+    expect(build.passed).toBe(true);
+    expect([...build.errors, ...build.warnings].filter((f) => f.message.includes('projects/rollcall'))).toEqual([]);
+    // It was checked: the Stub names it, and the hero shows it.
+    expect((await build.page('/projects/rollcall/')).querySelector('.project-hero h1 > svg[aria-label="RollCall"]')).not.toBeNull();
+  });
+
   it('warns, without failing the build, when no colour in a Wordmark follows the theme (#84)', async () => {
     const warning = await expectBuildWarning('a-project-wordmark-and-the-theme', 'wordmark-fixed-colours', 'projects/stark');
 

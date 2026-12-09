@@ -3,6 +3,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { repoRoot } from '../../scripts/build-fixture.ts';
 import { buildFixture } from '../support/fixture-build.ts';
 
 const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
@@ -21,7 +22,8 @@ describe('a Project page’s hero', () => {
     const hero = doc.querySelector('.project-hero');
 
     expect(text(hero?.querySelector('.page-kicker'))).toBe('Club tools');
-    expect(text(hero?.querySelector('h1'))).toBe('RollCall');
+    // RollCall's name is its Wordmark (#85), which reads as its name.
+    expect(hero?.querySelector('h1 > svg')?.getAttribute('aria-label')).toBe('RollCall');
     expect(text(hero?.querySelector('.hero-tagline'))).toBe('Check in with a badge, not a clipboard.');
     expect(text(hero?.querySelector('.hero-tagline em'))).toBe('badge');
   });
@@ -72,9 +74,23 @@ describe('a Project page’s Wordmark (#82)', () => {
   });
 
   it('leaves the plain name in the hero’s heading when the Stub names no Wordmark', async () => {
-    const h1 = (await page('/projects/rollcall/')).querySelector('.project-hero h1');
+    const h1 = (await page('/projects/benchtop/')).querySelector('.project-hero h1');
 
-    expect(h1?.innerHTML).toBe('RollCall');
+    expect(h1?.innerHTML).toBe('Benchtop');
+  });
+
+  // The fixture's RollCall has the site's own RollCall Wordmark (#85): its
+  // wordmark.svg is a link to projects/rollcall/wordmark.svg.
+  it('shows RollCall’s own Wordmark in its hero’s heading, read as "RollCall" and nothing else (#85)', async () => {
+    const h1 = (await page('/projects/rollcall/')).querySelector('.project-hero h1')!;
+    const svg = h1.querySelector(':scope > svg');
+    const own = await readFile(path.join(repoRoot, 'projects/rollcall/wordmark.svg'), 'utf8');
+
+    expect(svg?.getAttribute('role')).toBe('img');
+    expect(svg?.getAttribute('aria-label')).toBe('RollCall');
+    expect([...h1.childNodes].filter((n) => n !== svg && n.textContent?.trim())).toEqual([]);
+    // It's the real one: the same drawing, path for path.
+    expect([...svg!.querySelectorAll('path')].map((p) => p.getAttribute('d'))).toEqual([...own.matchAll(/\sd="([^"]*)"/g)].map((m) => m[1]));
   });
 
   it('leaves the plain name in the tab title, the breadcrumb and the Projects list', async () => {
