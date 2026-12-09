@@ -27,7 +27,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
-import { missingImages, sketchFindings, wordmarkFindings } from './images.ts';
+import { missingImages, sketchFindings, wordmarkFindings, wordmarkWarnings } from './images.ts';
 import { MissingIssueError, RepoUnreadableError, type GitHubSource, type Visibility } from '../github/index.ts';
 import type { Finding } from '../build-rules/index.ts';
 import { missingFeatured, readDecisionRecords } from './decisions.ts';
@@ -58,6 +58,8 @@ export interface LoadResult {
   /** Each list newest first. */
   catalog: Catalog;
   errors: Finding[];
+  /** Findings that don't fail the build, such as a Wordmark that may vanish on one theme. */
+  warnings: Finding[];
 }
 
 export interface Stub {
@@ -317,6 +319,7 @@ export const itemChecks: ItemCheck[] = [grewFromKnownPrototype, renderedWithKnow
 
 export async function loadCatalog({ contentRoot, github }: LoadContext): Promise<LoadResult> {
   const errors: Finding[] = [];
+  const warnings: Finding[] = [];
   const catalog: Catalog = { projects: [], prototypes: [] };
   for (const kind of ITEM_KINDS) {
     for (const stub of await readStubs(contentRoot, kind, errors)) {
@@ -332,6 +335,7 @@ export async function loadCatalog({ contentRoot, github }: LoadContext): Promise
           ...(await sketchFindings(contentRoot, item)),
           ...(await wordmarkFindings(contentRoot, item)),
         );
+        warnings.push(...(await wordmarkWarnings(contentRoot, item)));
         catalog.projects.push(item);
       }
       else if (item?.kind === 'prototype') catalog.prototypes.push(item);
@@ -340,5 +344,5 @@ export async function loadCatalog({ contentRoot, github }: LoadContext): Promise
   for (const item of [...catalog.projects, ...catalog.prototypes]) {
     for (const check of itemChecks) errors.push(...check(item, catalog));
   }
-  return { catalog: { projects: newestFirst(catalog.projects), prototypes: newestFirst(catalog.prototypes) }, errors };
+  return { catalog: { projects: newestFirst(catalog.projects), prototypes: newestFirst(catalog.prototypes) }, errors, warnings };
 }

@@ -1,0 +1,4 @@
+# A Wordmark mixing a site colour variable with a fixed brand colour.
+repo: sirmeili/varied
+page:
+  wordmark: wordmark.svg

@@ -1,0 +1,4 @@
+# A Wordmark whose colours are all fixed, so nothing in it follows the theme.
+repo: sirmeili/stark
+page:
+  wordmark: wordmark.svg

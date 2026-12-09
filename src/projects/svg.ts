@@ -109,12 +109,30 @@ function siteColourVariables(): Set<string> {
   return siteColours;
 }
 
-/** The fixed colour values an SVG colours with: anything not currentColor, a site colour variable or none. */
-export function fixedColours(svg: string): string[] {
-  const values = [
+/** Every colour value an SVG sets, as an attribute or in CSS. */
+const colourValues = (svg: string): string[] =>
+  [
     ...[...svg.matchAll(COLOUR_ATTR)].map((m) => m[1] ?? m[2]),
     ...[...svg.matchAll(COLOUR_CSS)].map((m) => m[1]),
   ].map((v) => v.replace(/!important/i, '').trim());
+
+/**
+ * Whether any colour in an SVG follows the theme: currentColor, a site colour
+ * variable or light-dark(), anywhere in a value (#84). none, transparent and
+ * the like colour nothing, so they don't count.
+ */
+export function followsTheme(svg: string): boolean {
+  return colourValues(svg).some(
+    (v) =>
+      /\bcurrentcolor\b/i.test(v) ||
+      /\blight-dark\(/i.test(v) ||
+      [...v.matchAll(/var\(\s*(--[\w-]+)/g)].some(([, name]) => siteColourVariables().has(name)),
+  );
+}
+
+/** The fixed colour values an SVG colours with: anything not currentColor, a site colour variable or none. */
+export function fixedColours(svg: string): string[] {
+  const values = colourValues(svg);
   const themed = (v: string) => {
     const variable = VARIABLE.exec(v)?.[1];
     return variable ? siteColourVariables().has(variable) : THEMED.some((ok) => ok.test(v));
