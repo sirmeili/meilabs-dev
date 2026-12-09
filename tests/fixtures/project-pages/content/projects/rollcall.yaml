@@ -31,6 +31,7 @@ page:
       screenshot:
         image: kiosk.png
         alt: The kiosk's check-in screen with three members in
+        frame: browser
       note: Works offline; syncs when the club's wifi is back.
       spec:
         - key: runs on
@@ -43,3 +44,9 @@ page:
     - name: Badge scanner
       kind: Hardware
       body: A small reader on the wall.
+    - name: Door tablet
+      kind: Hardware
+      body: The tablet itself.
+      screenshot:
+        image: kiosk.png
+        alt: The tablet by the door

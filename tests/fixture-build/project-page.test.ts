@@ -289,6 +289,14 @@ describe('a Project page’s Surfaces', () => {
     expect(Number(img.getAttribute('width')) / Number(img.getAttribute('height'))).toBeCloseTo(1.6, 2);
   });
 
+  it('frames a screenshot as its frame: says, and leaves one without frame: bare (#60)', async () => {
+    const [kiosk, , tablet] = surfaceCards(await page('/projects/rollcall/'));
+
+    expect(kiosk.querySelector('.surface-frame.frame-browser img')?.getAttribute('alt')).toBe("The kiosk's check-in screen with three members in");
+    expect(tablet.querySelector('img')?.getAttribute('alt')).toBe('The tablet by the door');
+    expect(tablet.querySelector('.surface-frame')).toBeNull();
+  });
+
   it('has no Surfaces section when the page: block names none', async () => {
     const doc = await page('/projects/hushed/');
 

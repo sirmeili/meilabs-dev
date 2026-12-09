@@ -7,7 +7,8 @@ page:
       - image: bench.png
         alt: The bench's dashboard
         box: { x: 40, y: 52, w: 560, h: 364 }
-  # A wide screenshot and a phone-shaped one, for how Surface screenshots fit (#60).
+  # A wide screenshot, a phone-shaped one, and a tall one beside a spec sheet,
+  # for how Surface screenshots fit (#60).
   surfaces:
     - name: Dashboard
       kind: Web app
@@ -21,3 +22,14 @@ page:
       screenshot:
         image: phone.png
         alt: The bench's phone app
+    - name: Wall unit
+      kind: Hardware
+      body: A box on the wall.
+      screenshot:
+        image: phone.png
+        alt: The bench's wall unit
+      spec:
+        - key: Board
+          value: ESP32
+        - key: Reader
+          value: PN532

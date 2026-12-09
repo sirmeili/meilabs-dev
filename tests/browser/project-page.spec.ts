@@ -129,3 +129,38 @@ test('left of the wipe, the Sketch is hidden, even where no screenshot covers it
   await slider.fill('100');
   expect((await scannerEdge()).equals(await withoutInk())).toBe(true);
 });
+
+test('a Surface with a wide screenshot spans the row, its screenshot beside its text; ones with tall screenshots share a row (#60)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/projects/bench/');
+  const card = (name: string) => page.locator('.surface-card').filter({ has: page.getByRole('heading', { name, exact: true }) });
+  const box = async (name: string) => (await card(name).boundingBox())!;
+  const list = (await page.locator('.surface-cards').boundingBox())!;
+
+  const wide = await box('Dashboard');
+  expect(wide.width).toBeCloseTo(list.width, 0);
+  const text = (await card('Dashboard').locator('.surface-text').boundingBox())!;
+  const shot = (await card('Dashboard').locator('.surface-shot').boundingBox())!;
+  expect(shot.x).toBeGreaterThanOrEqual(text.x + text.width);
+  expect(shot.width).toBeGreaterThan(text.width);
+
+  const phone = await box('Phone app');
+  const wall = await box('Wall unit');
+  expect(phone.y).toBeCloseTo(wall.y, 0);
+  expect(wall.x).toBeGreaterThan(phone.x + phone.width - 1);
+  const phoneText = (await card('Phone app').locator('.surface-text').boundingBox())!;
+  const phoneShot = (await card('Phone app').locator('.surface-shot').boundingBox())!;
+  expect(phoneShot.y).toBeGreaterThanOrEqual(phoneText.y + phoneText.height);
+});
+
+test('a Surface with a tall screenshot and a spec sheet shows the screenshot beside the sheet (#60)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/projects/bench/');
+  const wall = page.locator('.surface-card').filter({ has: page.getByRole('heading', { name: 'Wall unit', exact: true }) });
+  await wall.scrollIntoViewIfNeeded();
+
+  const spec = (await wall.locator('.surface-spec').boundingBox())!;
+  const shot = (await wall.getByRole('img', { name: "The bench's wall unit", exact: true }).boundingBox())!;
+  expect(shot.x).toBeGreaterThanOrEqual(spec.x + spec.width);
+  expect(shot.y).toBeLessThan(spec.y + spec.height);
+});

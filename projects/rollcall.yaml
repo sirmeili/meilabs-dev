@@ -73,6 +73,7 @@ page:
       screenshot:
         image: shopping-list.png
         alt: RollCall web app, Shopping list page
+        frame: browser
       note: the shopping list fills itself in ↘
     - name: Phone app
       kind: Android
@@ -83,6 +84,7 @@ page:
       screenshot:
         image: spools.png
         alt: Phone app, Spools list
+        frame: phone
     - name: Wall scanner
       kind: Hardware
       body: >-

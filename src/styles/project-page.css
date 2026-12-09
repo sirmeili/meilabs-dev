@@ -66,22 +66,36 @@
 /* Rendered with it (#64) */
 .rendered-with-list { display: flex; flex-wrap: wrap; gap: 8px 18px; list-style: none; padding: 0; margin: 0; }
 
-/* Surfaces (#65) */
-.surface-cards { display: grid; gap: 18px; }
-.surface-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; background: var(--bg-card); border: 1px solid var(--border-hairline); padding: 16px; }
+/* Surfaces (#65). Each card takes its shape from its screenshot (#60): a
+   wide one spans the row, text left and screenshot right; a tall one (or
+   none) is half a row, screenshot under the text, and a half-row card left
+   alone grows to fill its row. */
+.surface-cards { display: flex; flex-wrap: wrap; gap: 18px; }
+.surface-card { flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; background: var(--bg-card); border: 1px solid var(--border-hairline); padding: clamp(16px, 3vw, 28px); }
+.surface-tall { flex: 1 1 400px; }
+.surface-tall .surface-shot { max-height: 26rem; }
+.surface-tall:has(.surface-spec) .surface-shot { max-height: 20rem; }
 /* A wide screenshot fills its column; a phone-shaped one stops at 32rem tall, centred (#60). */
-.surface-shot { display: block; width: auto; max-width: 100%; height: auto; max-height: 32rem; justify-self: center; border: 1px solid var(--border-hairline); background: var(--bg-pill); }
+.surface-shot { display: block; width: auto; max-width: 100%; height: auto; max-height: 32rem; justify-self: center; border: 1px solid var(--border-strong); background: var(--bg-pill); }
+.surface-card .surface-frame { max-height: none; padding: 0; }
+.surface-frame img { display: block; width: 100%; height: auto; }
+.frame-browser { width: 100%; border-radius: 8px; overflow: hidden; }
+.frame-bar { display: flex; gap: 6px; padding: 9px 12px; background: var(--bg-card); border-bottom: 1px solid var(--border-hairline); }
+.frame-bar i { width: 9px; height: 9px; border-radius: 50%; background: var(--border-strong); }
+.surface-card .frame-phone { width: fit-content; padding: 9px; border: 0; border-radius: 30px; background: #141413; box-shadow: 0 0 0 1px var(--border-strong); }
+.frame-phone img { width: auto; max-width: 100%; max-height: 24rem; border-radius: 22px; }
 .surface-kind { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
-.surface-name { font-size: 1.15rem; margin: 0 0 6px; color: var(--text-primary); }
-.surface-body { font-size: 14px; line-height: 1.55; color: var(--text-secondary); margin: 0 0 12px; max-width: 60ch; }
+.surface-name { font-size: 1.35rem; margin: 0 0 8px; color: var(--text-primary); }
+.surface-body { font-size: 14.5px; line-height: 1.6; color: var(--text-secondary); margin: 0 0 12px; max-width: 60ch; }
 .surface-spec { margin-bottom: 12px; }
 .surface-link { font-size: 12px; }
-.surface-note { font-size: 1.2rem; line-height: 1.3; color: var(--text-muted); transform: rotate(-1deg); }
+.surface-note { font-size: 1.2rem; line-height: 1.3; color: var(--accent); transform: rotate(-1deg); }
 @media (min-width: 760px) {
-  .surface-card { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
-  .surface-card:not(:has(.surface-shot)) { grid-template-columns: minmax(0, 1fr) minmax(0, 14rem); }
-  .surface-note { grid-column: 1 / -1; }
-  .surface-card:not(:has(.surface-shot)) .surface-note { grid-column: auto; }
+  .surface-wide { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: center; column-gap: 40px; }
+  .surface-wide .surface-shot { grid-column: 2; grid-row: 1 / span 2; width: 100%; max-height: none; }
+  .surface-wide .surface-note { grid-column: 1; grid-row: 2; align-self: start; }
+  .surface-tall:has(.surface-spec) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; }
+  .surface-tall:has(.surface-spec) .surface-shot { grid-column: 2; grid-row: 1; }
 }
 
 /* Build log (#69), laid out as the canvas draws it (#60): a heading with a
