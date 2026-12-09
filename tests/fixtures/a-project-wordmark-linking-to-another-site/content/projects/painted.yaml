@@ -1,0 +1,4 @@
+# A Wordmark painting with url()s to another site, in a fill attribute and in a style attribute, which inlining would load; its url(#ink) is its own.
+repo: sirmeili/painted
+page:
+  wordmark: wordmark.svg

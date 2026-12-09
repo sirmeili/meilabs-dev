@@ -189,15 +189,22 @@ export function eventAttributes(svg: string): string[] {
   return [...new Set(names.filter((name) => /^on/.test(name)))];
 }
 
+/** What an attribute links to: an href's value, or every url(…) in any other value (fill="url(#shade)", style="stroke: url(…)"). */
+function linkTargets({ name, value }: Attr): string[] {
+  if (/^(?:xlink:)?href$/i.test(name)) return [value.trim()];
+  return [...value.matchAll(/url\(\s*(["']?)(.*?)\1\s*\)/gi)].map(([, , target]) => target.trim());
+}
+
 /**
- * The links (href and xlink:href) in the SVG to anything but its own
- * fragments ("#ring"), each once, by element and attribute: "<image xlink:href>".
- * Not the URLs themselves, which may be a private repo's.
+ * The links in the SVG to anything but its own fragments ("#ring"): hrefs,
+ * xlink:hrefs and url()s in any attribute, style included. Each once, by
+ * element and attribute: "<image xlink:href>", "<text style>". Not the URLs
+ * themselves, which may be a private repo's.
  */
 export function outsideLinks(svg: string): string[] {
   const links = [...parseSvg(svg).querySelectorAll('*')].flatMap((el) =>
     [...el.attributes]
-      .filter((a) => /^(?:xlink:)?href$/i.test(a.name) && !a.value.trim().startsWith('#'))
+      .filter((a) => linkTargets(a).some((target) => !target.startsWith('#')))
       .map((a) => `<${el.localName} ${a.name}>`),
   );
   return [...new Set(links)];

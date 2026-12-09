@@ -150,11 +150,22 @@ describe('Project page build rules (#62)', () => {
   });
 
   it('fails the build when the Wordmark links to anything but its own fragments, so inlining it would load another site (#83)', async () => {
-    const error = await expectBuildError('a-project-wordmark-linking-to-another-site', 'unsafe-wordmark');
+    const error = await expectBuildError('a-project-wordmark-linking-to-another-site', 'unsafe-wordmark', 'projects/outlinked.yaml');
 
     expect(error.message).toContain('projects/outlinked.yaml: page.wordmark: projects/outlinked/wordmark.svg');
     expect(error.message).toContain('<image xlink:href>');
     expect(error.message).not.toContain('<use');
+  });
+
+  it('fails the build when the Wordmark paints with a url() outside itself, in an attribute or a style attribute (#83)', async () => {
+    const error = await expectBuildError('a-project-wordmark-linking-to-another-site', 'unsafe-wordmark', 'projects/painted.yaml');
+
+    expect(error.message).toContain('projects/painted.yaml: page.wordmark: projects/painted/wordmark.svg');
+    expect(error.message).toContain('<text fill>');
+    expect(error.message).toContain('<text style>');
+    // Its own url(#ink) is fine, and the outside URL isn't quoted.
+    expect(error.message).not.toContain('<rect');
+    expect(error.message).not.toContain('example.com');
   });
 
   it('builds a Wordmark that links only to its own ids and holds nothing unsafe, with no finding (#83)', async () => {
