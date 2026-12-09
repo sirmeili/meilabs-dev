@@ -78,6 +78,13 @@ export const imageFile = z
 /** A screenshot: one image, used in both themes, and its alt text. */
 export const screenshot = z.strictObject({ image: imageFile, alt: text });
 
+/**
+ * How a Surface's screenshot is shown: in a browser window, in a phone, or
+ * bare. Written in the Stub, since only the Owner knows whether a tall image
+ * is a phone screen or a photo of hardware.
+ */
+export const frame = z.enum(['browser', 'phone']);
+
 // --- Surfaces (#65) ---
 const surfaces = {
   /** One card per way people use the Project. */
@@ -88,7 +95,7 @@ const surfaces = {
         /** The kind label, such as "Web app" or "Hardware". */
         kind: text,
         body: text,
-        screenshot: screenshot.optional(),
+        screenshot: screenshot.extend({ frame: frame.optional() }).optional(),
         /** A note in the card's margin. */
         note: text.optional(),
         /** A mini spec sheet. */

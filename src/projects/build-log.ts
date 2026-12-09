@@ -23,6 +23,9 @@
 //   Built items under "More built".
 // - On public repos, milestone rows link to their GitHub milestone pages and
 //   other Roadmap rows to their issues.
+// - The heading counts the Built milestone rows of all of them (#60). A
+//   worked-out milestone row is a milestone, with a code or not; a written
+//   row (history or build-log) is one when it has a code.
 // - The hero badge's Milestone is the first milestone row on the Roadmap
 //   that's In progress: never a history row, a milestone off the Roadmap, or a
 //   row of a written `build-log`.
@@ -32,8 +35,11 @@ import type { Milestone, SubIssue } from '../github/types.ts';
 import type { PartState } from './page.ts';
 import { milestoneTitle, type Project, type WrittenLogRow } from './model.ts';
 
-/** A Build log row, with its milestone page or issue on a public repo's worked-out rows. */
-export type BuildLogRow = WrittenLogRow & { url?: string };
+/**
+ * A Build log row, with its milestone page or issue on a public repo's
+ * worked-out rows, and whether it's a milestone's.
+ */
+export type BuildLogRow = WrittenLogRow & { url?: string; milestone: boolean };
 
 export interface BuildLog {
   shown: BuildLogRow[];
@@ -42,6 +48,15 @@ export interface BuildLog {
   /** The first milestone row on the Roadmap that's In progress, for the hero badge. */
   milestoneInProgress?: BuildLogRow;
 }
+
+/** How many of a Build log's milestone rows are Built, of how many. */
+export function milestoneCount(log: BuildLog): { built: number; total: number } {
+  const milestones = [...log.shown, ...log.morePlanned, ...log.moreBuilt].filter((row) => row.milestone);
+  return { built: milestones.filter((row) => row.state === 'Built').length, total: milestones.length };
+}
+
+/** A written row: a milestone's when it has a code. */
+const writtenRow = (row: WrittenLogRow): BuildLogRow => ({ ...row, milestone: row.code !== undefined });
 
 /** How many Planned items show before the rest fold away. */
 export const PLANNED_SHOWN = 3;
@@ -54,11 +69,11 @@ interface RoadmapRow {
 
 /** The Project's Build log; undefined when there's nothing to log. */
 export function projectBuildLog(project: Project): BuildLog | undefined {
-  if (project.buildLog) return { shown: [...project.buildLog], morePlanned: [], moreBuilt: [] };
+  if (project.buildLog) return { shown: project.buildLog.map(writtenRow), morePlanned: [], moreBuilt: [] };
 
   const { roadmap, onRoadmap } = roadmapRows(project);
   const log: BuildLog = {
-    shown: project.history ? [...project.history] : milestonesOffRoadmap(project, 'closed', onRoadmap),
+    shown: project.history ? project.history.map(writtenRow) : milestonesOffRoadmap(project, 'closed', onRoadmap),
     morePlanned: [],
     moreBuilt: [],
     milestoneInProgress: roadmap.find((r) => r.isMilestone && r.row.state === 'In progress')?.row,
@@ -98,11 +113,11 @@ function milestonesOffRoadmap(project: Project, state: Milestone['state'], onRoa
 }
 
 function milestoneRow(project: Project, m: Milestone): BuildLogRow {
-  return { ...milestoneTitle(m.title), state: milestoneState(m), url: publicUrl(project, m.url) };
+  return { ...milestoneTitle(m.title), state: milestoneState(m), url: publicUrl(project, m.url), milestone: true };
 }
 
 function itemRow(project: Project, item: SubIssue): BuildLogRow {
-  return { name: item.title, state: itemState(item), url: publicUrl(project, item.url) };
+  return { name: item.title, state: itemState(item), url: publicUrl(project, item.url), milestone: false };
 }
 
 /** A link into the Project's repo; none for a private one. */

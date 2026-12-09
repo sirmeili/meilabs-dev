@@ -80,6 +80,15 @@ describe('a Project page’s spec sheet', () => {
     ]);
   });
 
+  it('sits beside the hero text, under the details table (#60)', async () => {
+    const aside = (await page('/projects/benchtop/')).querySelector('.hero-aside');
+    const [details, sheet] = [...(aside?.children ?? [])];
+
+    expect(details?.classList.contains('project-spec-sheet')).toBe(false);
+    expect(rows(details).map(([key]) => key)).toContain('Status');
+    expect(sheet?.classList.contains('project-spec-sheet')).toBe(true);
+  });
+
   it('is absent when the Stub writes no rows and the repo gives no facts', async () => {
     expect((await page('/projects/sprout/')).querySelector('.project-spec-sheet')).toBeNull();
   });
@@ -287,6 +296,14 @@ describe('a Project page’s Surfaces', () => {
     expect(served.subarray(8, 12).toString('latin1')).toBe('WEBP');
     expect(Number(img.getAttribute('width'))).toBeLessThan(1600);
     expect(Number(img.getAttribute('width')) / Number(img.getAttribute('height'))).toBeCloseTo(1.6, 2);
+  });
+
+  it('frames a screenshot as its frame: says, and leaves one without frame: bare (#60)', async () => {
+    const [kiosk, , tablet] = surfaceCards(await page('/projects/rollcall/'));
+
+    expect(kiosk.querySelector('.surface-frame.frame-browser img')?.getAttribute('alt')).toBe("The kiosk's check-in screen with three members in");
+    expect(tablet.querySelector('img')?.getAttribute('alt')).toBe('The tablet by the door');
+    expect(tablet.querySelector('.surface-frame')).toBeNull();
   });
 
   it('has no Surfaces section when the page: block names none', async () => {
@@ -508,6 +525,24 @@ describe('a Project page’s Build log (#69)', () => {
 
   it('is absent with no roadmap, history or build-log', async () => {
     expect((await page('/projects/sprout/')).querySelector('.project-build-log')).toBeNull();
+  });
+
+  describe('counts its Built milestones in its heading, as the canvas does (#60)', () => {
+    const count = async (id: string) => text((await page(`/projects/${id}/`)).querySelector('.project-build-log .log-count'));
+
+    it('counts every milestone row, with a code or not, shown or folded', async () => {
+      // roster: M0, M2, M1 Built; M3a, M10 In progress; Phone app, M11 Planned.
+      expect(await count('roster')).toBe('3 of 7 milestones');
+    });
+
+    it('counts a written row as a milestone when it has a code', async () => {
+      expect(await count('scripted')).toBe('1 of 2 milestones');
+      expect(await count('chronicle')).toBe('2 of 4 milestones');
+    });
+
+    it('shows no count when there are no milestones', async () => {
+      expect(await count('cleared')).toBeUndefined();
+    });
   });
 });
 

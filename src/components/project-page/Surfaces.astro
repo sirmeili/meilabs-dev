@@ -3,6 +3,11 @@
 // the Stub's `page:` block. Each card has a name, kind label and body, and
 // any of a screenshot (from the image folder, processed), a margin note, a
 // mini spec sheet and a link. Absent when the block names no Surfaces.
+//
+// Each card takes its shape from its screenshot (#60): a wide one spans the
+// row with the screenshot beside the text; a tall one, or a card without
+// one, is half a row with the screenshot under the text, sharing the row
+// with the next half-row card.
 import type { Project } from '../../projects/model.ts';
 import type { ProjectPage } from '../../projects/page.ts';
 import { siteImage } from '../../projects/site-images.ts';
@@ -17,19 +22,18 @@ const { project, page } = Astro.props;
 const cards = await Promise.all(
   page.surfaces.map(async (surface) => ({
     ...surface,
-    shot: surface.screenshot && { ...(await siteImage(project.id, surface.screenshot.image)), alt: surface.screenshot.alt },
+    shot: surface.screenshot && { ...(await siteImage(project.id, surface.screenshot.image)), alt: surface.screenshot.alt, frame: surface.screenshot.frame },
   })),
 );
+/** A card's shape: wide when its screenshot is at least as wide as it is tall. */
+const shape = (card: (typeof cards)[number]) => (card.shot && card.shot.width >= card.shot.height ? 'surface-wide' : 'surface-tall');
 ---
 {cards.length > 0 && (
   <section class="block project-surfaces" aria-labelledby="project-surfaces-title">
     <h2 class="section-title mono" id="project-surfaces-title">Surfaces</h2>
     <div class="surface-cards">
       {cards.map((surface) => (
-        <article class="surface-card">
-          {surface.shot && (
-            <img class="surface-shot" src={surface.shot.src} width={surface.shot.width} height={surface.shot.height} alt={surface.shot.alt} loading="lazy" decoding="async" />
-          )}
+        <article class:list={['surface-card', shape(surface)]}>
           <div class="surface-text">
             <div class="surface-kind mono">{surface.kind}</div>
             <h3 class="surface-name">{surface.name}</h3>
@@ -41,6 +45,15 @@ const cards = await Promise.all(
             )}
             {surface.link && <a class="link surface-link mono" href={surface.link.url}>{surface.link.label}</a>}
           </div>
+          {surface.shot && !surface.shot.frame && (
+            <img class="surface-shot" src={surface.shot.src} width={surface.shot.width} height={surface.shot.height} alt={surface.shot.alt} loading="lazy" decoding="async" />
+          )}
+          {surface.shot?.frame && (
+            <div class:list={['surface-shot', 'surface-frame', `frame-${surface.shot.frame}`]}>
+              {surface.shot.frame === 'browser' && <span class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></span>}
+              <img src={surface.shot.src} width={surface.shot.width} height={surface.shot.height} alt={surface.shot.alt} loading="lazy" decoding="async" />
+            </div>
+          )}
           {surface.note && <aside class="surface-note hand">{surface.note}</aside>}
         </article>
       ))}

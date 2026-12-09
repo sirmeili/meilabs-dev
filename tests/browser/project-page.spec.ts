@@ -1,5 +1,6 @@
 // The Project page in the browser (#62): the Sketch figure's theme and motion,
-// and the page's fit at phone width. The site fixture's Bench has a Sketch.
+// the page's fit at phone width, and how Surface screenshots fit their cards
+// (#60). The site fixture's Bench has a Sketch and two Surfaces.
 import { expect, test, type Page } from '@playwright/test';
 
 const figure = (page: Page) => page.locator('.project-hero .sketch-figure');
@@ -76,4 +77,90 @@ test('the Project page has no horizontal scroll at phone width', async ({ page }
     clientWidth: document.documentElement.clientWidth,
   }));
   expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+});
+
+test('a phone-shaped Surface screenshot stays short beside its text; a wide one fills its column', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/projects/bench/');
+  const shot = (alt: string) => page.getByRole('img', { name: alt, exact: true }).and(page.locator('.surface-shot'));
+  await shot("The bench's phone app").scrollIntoViewIfNeeded();
+  await shot("The bench's dashboard").scrollIntoViewIfNeeded();
+
+  /** .surface-shot's max-height, 32rem, in pixels at the default font size. */
+  const MAX_SHOT_HEIGHT = 32 * 16;
+  /** bench/phone.png is 390 × 845. */
+  const PHONE_ASPECT = 845 / 390;
+  const phone = (await shot("The bench's phone app").boundingBox())!;
+  expect(phone.height).toBeGreaterThan(0);
+  expect(phone.height).toBeLessThanOrEqual(MAX_SHOT_HEIGHT);
+  expect(phone.height / phone.width).toBeCloseTo(PHONE_ASPECT, 1);
+
+  const wide = (await shot("The bench's dashboard").boundingBox())!;
+  const card = (await page.locator('.surface-card').filter({ has: shot("The bench's dashboard") }).boundingBox())!;
+  expect(wide.width).toBeGreaterThan(card.width / 2);
+});
+
+test('left of the wipe, the Sketch is hidden, even where no screenshot covers it (#60)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/projects/bench/');
+  const slider = page.getByRole('slider', { name: 'Sketch to screenshots' });
+  const ink = figure(page).locator('.sketch-ink');
+  /** A capture of a strip across the fixture's scanner outline's top edge (x 650–950, y 94–114 of 1000 × 520), outside every screenshot's box. */
+  const scannerEdge = async () => {
+    await figure(page).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    // Let the filtered Sketch repaint after the wipe or its visibility changes.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const frame = (await figure(page).locator('.sketch-frame').boundingBox())!;
+    const x = frame.x + (frame.width * 650) / 1000;
+    const y = frame.y + (frame.height * 94) / 520;
+    return page.screenshot({ clip: { x, y, width: (frame.width * 300) / 1000, height: (frame.height * 20) / 520 } });
+  };
+  /** The same capture with the Sketch's ink taken away. */
+  const withoutInk = async () => {
+    await ink.evaluate((el) => (el.style.visibility = 'hidden'));
+    const shot = await scannerEdge();
+    await ink.evaluate((el) => (el.style.visibility = ''));
+    return shot;
+  };
+
+  await slider.fill('20');
+  expect((await scannerEdge()).equals(await withoutInk())).toBe(false);
+
+  await slider.fill('100');
+  expect((await scannerEdge()).equals(await withoutInk())).toBe(true);
+});
+
+test('a Surface with a wide screenshot spans the row, its screenshot beside its text; ones with tall screenshots share a row (#60)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/projects/bench/');
+  const card = (name: string) => page.locator('.surface-card').filter({ has: page.getByRole('heading', { name, exact: true }) });
+  const box = async (name: string) => (await card(name).boundingBox())!;
+  const list = (await page.locator('.surface-cards').boundingBox())!;
+
+  const wide = await box('Dashboard');
+  expect(wide.width).toBeCloseTo(list.width, 0);
+  const text = (await card('Dashboard').locator('.surface-text').boundingBox())!;
+  const shot = (await card('Dashboard').locator('.surface-shot').boundingBox())!;
+  expect(shot.x).toBeGreaterThanOrEqual(text.x + text.width);
+  expect(shot.width).toBeGreaterThan(text.width);
+
+  const phone = await box('Phone app');
+  const wall = await box('Wall unit');
+  expect(phone.y).toBeCloseTo(wall.y, 0);
+  expect(wall.x).toBeGreaterThan(phone.x + phone.width - 1);
+  const phoneText = (await card('Phone app').locator('.surface-text').boundingBox())!;
+  const phoneShot = (await card('Phone app').locator('.surface-shot').boundingBox())!;
+  expect(phoneShot.y).toBeGreaterThanOrEqual(phoneText.y + phoneText.height);
+});
+
+test('a Surface with a tall screenshot and a spec sheet shows the screenshot beside the sheet (#60)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/projects/bench/');
+  const wall = page.locator('.surface-card').filter({ has: page.getByRole('heading', { name: 'Wall unit', exact: true }) });
+  await wall.scrollIntoViewIfNeeded();
+
+  const spec = (await wall.locator('.surface-spec').boundingBox())!;
+  const shot = (await wall.getByRole('img', { name: "The bench's wall unit", exact: true }).boundingBox())!;
+  expect(shot.x).toBeGreaterThanOrEqual(spec.x + spec.width);
+  expect(shot.y).toBeLessThan(spec.y + spec.height);
 });
