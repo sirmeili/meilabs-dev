@@ -60,11 +60,13 @@ const page = project.page ?? (hasPageFacts(project, facts) ? NOTHING_WRITTEN : u
       <article class="page project-page">
         <Hero project={project} page={page}>
           <p slot="badge" class="hero-badge mono">{heroBadge(project, facts)}</p>
+          <aside slot="aside" class="hero-aside" aria-label="Spec sheet and details">
+            <SpecSheet page={page} facts={facts} />
+            <Details project={project} origin={origin} />
+          </aside>
           <Sketch slot="figure" project={project} page={page} />
         </Hero>
         {stamp && <FailureBanner label={stamp} why={project.why} taught={project.taught} />}
-        <Details project={project} origin={origin} />
-        <SpecSheet page={page} facts={facts} />
         <HowItWorks page={page} />
         <Surfaces project={project} page={page} />
         <BuildLog log={facts.buildLog} />

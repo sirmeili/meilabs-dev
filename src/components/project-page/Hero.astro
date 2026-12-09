@@ -1,8 +1,9 @@
 ---
 // The Project page's hero, from the Stub's `page:` block: kicker, name,
 // tagline, part chips, then a button to the repo (public repos only) and one
-// per extra link. The `badge` slot holds the status badge; the `figure` slot,
-// at its end, the Sketch.
+// per extra link. The `badge` slot holds the status badge; the `aside` slot,
+// beside the text on a wide screen, the spec sheet and details (#60); the
+// `figure` slot, at its end and full width, the Sketch.
 import { emphasisRuns, type ProjectPage } from '../../projects/page.ts';
 import type { Project } from '../../projects/model.ts';
 
@@ -19,26 +20,29 @@ const buttons = [
 const stateClass = (state: string) => state.toLowerCase().replace(/\s+/g, '-');
 ---
 <header class="project-hero">
-  <div class="page-kicker mono"><span class="rule" aria-hidden="true"></span><span>{page.kicker ?? 'PROJECT'}</span></div>
-  <slot name="badge" />
-  <h1 class="page-title">{project.name}</h1>
-  {page.tagline && (
-    <p class="hero-tagline">{emphasisRuns(page.tagline).map((run) => (run.em ? <em>{run.text}</em> : run.text))}</p>
-  )}
-  <p class="page-lead">{project.summary}</p>
-  {page.chips.length > 0 && (
-    <ul class="part-chips mono" aria-label="Parts">
-      {page.chips.map((chip) => (
-        <li class:list={['part-chip', stateClass(chip.state)]}>
-          <span class="chip-name">{chip.name}</span><span class="chip-sep" aria-hidden="true"> · </span><span class="chip-state">{chip.state}</span>
-        </li>
-      ))}
-    </ul>
-  )}
-  {buttons.length > 0 && (
-    <div class="hero-links mono">
-      {buttons.map((b) => <a class="hero-button" href={b.url}>{b.label}</a>)}
-    </div>
-  )}
+  <div class="hero-text">
+    <div class="page-kicker mono"><span class="rule" aria-hidden="true"></span><span>{page.kicker ?? 'PROJECT'}</span></div>
+    <slot name="badge" />
+    <h1 class="page-title">{project.name}</h1>
+    {page.tagline && (
+      <p class="hero-tagline">{emphasisRuns(page.tagline).map((run) => (run.em ? <em>{run.text}</em> : run.text))}</p>
+    )}
+    <p class="page-lead">{project.summary}</p>
+    {page.chips.length > 0 && (
+      <ul class="part-chips mono" aria-label="Parts">
+        {page.chips.map((chip) => (
+          <li class:list={['part-chip', stateClass(chip.state)]}>
+            <span class="chip-name">{chip.name}</span><span class="chip-sep" aria-hidden="true"> · </span><span class="chip-state">{chip.state}</span>
+          </li>
+        ))}
+      </ul>
+    )}
+    {buttons.length > 0 && (
+      <div class="hero-links mono">
+        {buttons.map((b) => <a class="hero-button" href={b.url}>{b.label}</a>)}
+      </div>
+    )}
+  </div>
+  <slot name="aside" />
   <slot name="figure" />
 </header>

@@ -23,10 +23,10 @@ const folds = log
 ---
 {log && (
   <section class="block project-build-log" aria-labelledby="build-log-title">
-    <div class="log-head">
+    <div class="section-head">
       <h2 class="section-title mono" id="build-log-title">Build log</h2>
-      <span class="log-rule" aria-hidden="true"></span>
-      {count && count.total > 0 && <span class="log-count mono">{count.built} of {count.total} milestones</span>}
+      <span class="section-rule" aria-hidden="true"></span>
+      {count && count.total > 0 && <span class="section-note log-count mono">{count.built} of {count.total} milestones</span>}
     </div>
     <ol class="log-rows log-shown">
       {log.shown.map((row) => (

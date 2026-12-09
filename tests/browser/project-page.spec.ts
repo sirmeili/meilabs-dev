@@ -99,3 +99,33 @@ test('a phone-shaped Surface screenshot stays short beside its text; a wide one 
   const card = (await page.locator('.surface-card').filter({ has: shot("The bench's dashboard") }).boundingBox())!;
   expect(wide.width).toBeGreaterThan(card.width / 2);
 });
+
+test('left of the wipe, the Sketch is hidden, even where no screenshot covers it (#60)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/projects/bench/');
+  const slider = page.getByRole('slider', { name: 'Sketch to screenshots' });
+  const ink = figure(page).locator('.sketch-ink');
+  /** A capture of a strip across the fixture's scanner outline's top edge (x 650–950, y 94–114 of 1000 × 520), outside every screenshot's box. */
+  const scannerEdge = async () => {
+    await figure(page).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    // Let the filtered Sketch repaint after the wipe or its visibility changes.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const frame = (await figure(page).locator('.sketch-frame').boundingBox())!;
+    const x = frame.x + (frame.width * 650) / 1000;
+    const y = frame.y + (frame.height * 94) / 520;
+    return page.screenshot({ clip: { x, y, width: (frame.width * 300) / 1000, height: (frame.height * 20) / 520 } });
+  };
+  /** The same capture with the Sketch's ink taken away. */
+  const withoutInk = async () => {
+    await ink.evaluate((el) => (el.style.visibility = 'hidden'));
+    const shot = await scannerEdge();
+    await ink.evaluate((el) => (el.style.visibility = ''));
+    return shot;
+  };
+
+  await slider.fill('20');
+  expect((await scannerEdge()).equals(await withoutInk())).toBe(false);
+
+  await slider.fill('100');
+  expect((await scannerEdge()).equals(await withoutInk())).toBe(true);
+});

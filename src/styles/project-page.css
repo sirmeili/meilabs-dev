@@ -1,8 +1,26 @@
 /* The Project page built from a Stub's `page:` block (#62). One block of
    rules per section, in page order; each later section adds its own block. */
 
-/* Hero (#63) */
-.project-hero { margin-bottom: 8px; }
+/* A section heading with a rule to a note at its right, as the canvas draws
+   them (#60). */
+.section-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.section-head .section-title { margin: 0; white-space: nowrap; }
+.section-rule { flex: 1; height: 1px; background: var(--border-hairline); }
+.section-note { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; }
+
+/* Hero (#63). On a wide screen the spec sheet and details sit beside the
+   text, and the Sketch runs full width below both (#60). */
+.project-hero { margin-bottom: 8px; display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 48px; }
+.hero-aside { display: flex; flex-direction: column; gap: 14px; margin-bottom: 22px; }
+.hero-aside .block { margin: 0; }
+.hero-aside .spec { max-width: none; margin: 0; font-family: inherit; font-size: 13px; }
+.hero-aside .spec .spec-row { padding: 7px 0; }
+.hero-aside .section-title { margin-bottom: 6px; }
+.project-hero .sketch-figure { grid-column: 1 / -1; }
+@media (min-width: 900px) {
+  .project-hero:has(.hero-aside) { grid-template-columns: minmax(0, 1fr) minmax(0, 360px); }
+  .hero-aside { align-self: start; }
+}
 .project-hero .page-lead { margin-bottom: 16px; }
 .hero-tagline { font-size: clamp(1.15rem, 2.6vw, 1.4rem); line-height: 1.4; color: var(--text-primary); max-width: 52ch; margin-bottom: 12px; text-wrap: balance; }
 .hero-tagline em { font-style: italic; color: var(--accent); }
@@ -25,18 +43,22 @@
 .how-step .step-body { margin: 0; flex: 1; color: var(--text-secondary); font-size: 0.92rem; line-height: 1.5; }
 .how-step .step-footer { font-size: 11px; color: var(--text-muted); }
 
-/* Bench notes (#64; Decision records #68) */
-.bench-quote { margin: 0 0 12px; padding-left: 14px; border-left: 2px solid var(--accent); font-size: 1.1rem; font-style: italic; color: var(--text-primary); max-width: 60ch; }
-.bench-paragraph { margin: 0 0 16px; color: var(--text-secondary); max-width: 68ch; line-height: 1.55; }
-.bench-stats { display: flex; flex-wrap: wrap; gap: 10px 28px; list-style: none; padding: 0; margin: 0; }
-.bench-stat { display: flex; flex-direction: column; }
-.bench-stat .stat-value { font-size: 1.5rem; color: var(--text-primary); }
-.bench-stat .stat-label { font-size: 11px; color: var(--text-muted); }
-.decision-records { margin-top: 20px; }
-.decision-records-title { margin: 0 0 8px; font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
-.decision-record-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
-.decision-record, .decision-record a { display: flex; gap: 10px; align-items: baseline; min-width: 0; }
-.decision-record .record-number { font-size: 11.5px; color: var(--accent); flex: none; }
+/* Bench notes (#64; Decision records #68), laid out as the canvas draws it
+   (#60): the quote by hand and the paragraph beside the stats, then the
+   Decision records in columns. */
+.bench-top { display: flex; flex-wrap: wrap; gap: 20px 40px; align-items: flex-start; }
+.bench-text { flex: 1 1 300px; min-width: 0; }
+.bench-quote { margin: 0 0 14px; font-size: clamp(1.6rem, 3vw, 1.9rem); font-weight: 700; line-height: 1.15; color: var(--accent); max-width: 32ch; }
+.bench-paragraph { margin: 0; color: var(--text-secondary); max-width: 60ch; font-size: 14.5px; line-height: 1.65; }
+.bench-stats { flex: 1.4 1 380px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--border-hairline); border: 1px solid var(--border-hairline); list-style: none; padding: 0; margin: 0; }
+.bench-stat { display: flex; flex-direction: column; gap: 8px; padding: 18px; background: var(--bg-card); }
+.bench-stat .stat-value { font-size: 30px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; color: var(--text-primary); }
+.bench-stat .stat-label { font-size: 13px; color: var(--text-secondary); }
+.decision-records { margin-top: 24px; }
+.decision-record-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 40px; }
+.decision-record { padding: 11px 0; border-bottom: 1px dashed var(--border-hairline); font-size: 14px; }
+.decision-record, .decision-record a { display: flex; gap: 14px; align-items: baseline; min-width: 0; }
+.decision-record .record-number { font-size: 12px; font-weight: 500; color: var(--accent); flex: none; }
 .decision-record .record-title { color: var(--text-primary); overflow-wrap: anywhere; }
 .decision-record a { text-decoration: none; }
 .decision-record a:hover .record-title { text-decoration: underline; }
@@ -65,10 +87,6 @@
 /* Build log (#69), laid out as the canvas draws it (#60): a heading with a
    rule and the milestone count, then a grid of cells, each with the code in a
    column of its own, the name and a status chip. */
-.log-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
-.log-head .section-title { margin: 0; white-space: nowrap; }
-.log-rule { flex: 1; height: 1px; background: var(--border-hairline); }
-.log-count { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; }
 .log-rows { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); border-top: 1px solid var(--border-hairline); border-left: 1px solid var(--border-hairline); background: var(--bg-card); }
 .log-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 44px; padding: 12px 16px; border-right: 1px solid var(--border-hairline); border-bottom: 1px solid var(--border-hairline); }
 .log-label { display: contents; }
@@ -97,7 +115,8 @@ a.log-code:hover, a.log-name:hover { text-decoration: underline; }
 .sketch-figure { margin: 4px 0 24px; max-width: 100%; }
 .sketch-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 .sketch-frame { position: relative; width: 100%; aspect-ratio: 1000 / 520; background: var(--bg-card); border: 1px solid var(--border-hairline); overflow: hidden; }
-.sketch-ink { position: absolute; inset: 0; color: var(--text-primary); }
+/* The ink shows only right of the wipe, so none of it shows through or around the screenshots (#60). */
+.sketch-ink { position: absolute; inset: 0; color: var(--text-primary); clip-path: inset(0 0 0 var(--wipe)); }
 .sketch-ink svg { display: block; width: 100%; height: 100%; filter: url(#sketch-wobble); overflow: visible; }
 .sketch-shots { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--wipe)) 0 0); }
 .sketch-shot { position: absolute; display: block; object-fit: cover; border: 1px solid var(--border-strong); background: var(--bg-pill); }

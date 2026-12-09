@@ -4,6 +4,9 @@
 // src/projects/decisions.ts benchStats. The Decision records listed are the
 // Stub's `page.bench.featured`, else the four newest; on a public repo each
 // links to its file. Absent when there's nothing to show.
+//
+// Laid out as the canvas draws it (#60): a ruled heading, the quote by hand
+// and the paragraph beside the stats, then the Decision records in columns.
 import type { Project } from '../../projects/model.ts';
 import type { ProjectPage } from '../../projects/page.ts';
 import { benchStats, decisionRecordUrl, recordNumber, shownDecisionRecords } from '../../projects/decisions.ts';
@@ -21,19 +24,29 @@ const hasContent = !!quote || !!paragraph || stats.length > 0 || records.length 
 ---
 {hasContent && (
   <section class="block bench-notes" aria-labelledby="bench-notes-title">
-    <h2 class="section-title mono" id="bench-notes-title">Bench notes</h2>
-    {quote && <blockquote class="bench-quote">{quote}</blockquote>}
-    {paragraph && <p class="bench-paragraph">{paragraph}</p>}
-    {stats.length > 0 && (
-      <ul class="bench-stats" aria-label="Stats">
-        {stats.map((stat) => (
-          <li class="bench-stat"><span class="stat-value">{stat.value}</span><span class="stat-label mono">{stat.label}</span></li>
-        ))}
-      </ul>
-    )}
+    <div class="section-head">
+      <h2 class="section-title mono" id="bench-notes-title">Bench notes</h2>
+      <span class="section-rule" aria-hidden="true"></span>
+      <span class="section-note mono">How the agents built it</span>
+    </div>
+    <div class="bench-top">
+      {(quote || paragraph) && (
+        <div class="bench-text">
+          {quote && <blockquote class="bench-quote hand">{quote}</blockquote>}
+          {paragraph && <p class="bench-paragraph">{paragraph}</p>}
+        </div>
+      )}
+      {stats.length > 0 && (
+        <ul class="bench-stats" aria-label="Stats">
+          {stats.map((stat) => (
+            <li class="bench-stat"><span class="stat-value mono">{stat.value}</span><span class="stat-label">{stat.label}</span></li>
+          ))}
+        </ul>
+      )}
+    </div>
     {records.length > 0 && (
       <div class="decision-records">
-        <h3 class="decision-records-title mono">Decision records</h3>
+        <h3 class="decision-records-title visually-hidden">Decision records</h3>
         <ul class="decision-record-list">
           {records.map((record) => {
             const href = decisionRecordUrl(project, record);
