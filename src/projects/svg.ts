@@ -3,8 +3,9 @@
 // part of the page, so the page's CSS reaches it and it follows the theme.
 //
 // This module only reads markup: it cleans and rewrites it for inlining, and
-// finds what an SVG colours with. The rules on what an inlined SVG may hold
-// are in ./images.ts, which reads it with these.
+// finds what an SVG colours with and holds. The rules on what an inlined SVG
+// may hold, which read it with these, are the Sketch's in ./images.ts and the
+// Wordmark's in ./wordmark.ts.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { DOMParser } from 'linkedom';
@@ -24,13 +25,14 @@ export function parseSvg(svg: string): Document {
   return new DOMParser().parseFromString(svg, 'image/svg+xml') as unknown as Document;
 }
 
-/** Whether the file is an SVG: its root element is <svg>. */
-export function isSvg(svg: string): boolean {
-  if (!/^<svg[\s>]/i.test(inlineSvg(svg))) return false;
+/** The file parsed, if it's an SVG: its root element is <svg>. */
+export function svgDocument(svg: string): Document | undefined {
+  if (!/^<svg[\s>]/i.test(inlineSvg(svg))) return undefined;
   try {
-    return parseSvg(svg).documentElement?.localName === 'svg';
+    const doc = parseSvg(svg);
+    return doc.documentElement?.localName === 'svg' ? doc : undefined;
   } catch {
-    return false;
+    return undefined;
   }
 }
 
@@ -181,18 +183,19 @@ export function unfilledShapes(svg: string): string[] {
   return [...new Set(unfilled.map((shape) => `<${shape.localName}>`))];
 }
 
-// --- What an inlined SVG holds (#83) ---
+// --- What an inlined SVG holds (#83), read from it parsed ---
 
-/** The elements of the given names the SVG has, each once, as written: ["<style>"]. Names match whatever their case. */
-export function elementsNamed(svg: string, names: string[]): string[] {
-  const wanted = new Set(names.map((name) => name.toLowerCase()));
-  const found = [...parseSvg(svg).querySelectorAll('*')].filter((el) => wanted.has(el.localName.toLowerCase()));
+const allElements = (doc: Document) => [...doc.querySelectorAll('*')];
+
+/** The elements of the given name the SVG has, whatever their case, each once, as written: ["<foreignObject>"]. */
+export function elementsNamed(doc: Document, name: string): string[] {
+  const found = allElements(doc).filter((el) => el.localName.toLowerCase() === name.toLowerCase());
   return [...new Set(found.map((el) => `<${el.localName}>`))];
 }
 
 /** The event-handler attributes (onclick, onload, …) on the SVG's elements, each once. */
-export function eventAttributes(svg: string): string[] {
-  const names = [...parseSvg(svg).querySelectorAll('*')].flatMap((el) => [...el.attributes].map((a) => a.name.toLowerCase()));
+export function eventAttributes(doc: Document): string[] {
+  const names = allElements(doc).flatMap((el) => [...el.attributes].map((a) => a.name.toLowerCase()));
   return [...new Set(names.filter((name) => /^on/.test(name)))];
 }
 
@@ -203,8 +206,8 @@ const ANIMATIONS = new Set(['set', 'animate', 'animatetransform', 'animatemotion
  * The animations in the SVG that set an href, an xlink:href or an on… event
  * attribute, each once, as written: '<set attributeName="href">'.
  */
-export function animatedLinks(svg: string): string[] {
-  const found = [...parseSvg(svg).querySelectorAll('*')]
+export function animatedLinks(doc: Document): string[] {
+  const found = allElements(doc)
     .filter((el) => ANIMATIONS.has(el.localName.toLowerCase()))
     .map((el) => [el.localName, (el.getAttribute('attributeName') ?? '').trim()])
     .filter(([, name]) => /^(?:(?:xlink:)?href|on.*)$/i.test(name));
@@ -224,8 +227,8 @@ function linkTargets({ name, value }: Attr): string[] {
  * page's. Each once, by element and attribute: "<image xlink:href>",
  * "<text style>". Not the URLs themselves, which may be a private repo's.
  */
-export function outsideLinks(svg: string): string[] {
-  const elements = [...parseSvg(svg).querySelectorAll('*')];
+export function outsideLinks(doc: Document): string[] {
+  const elements = allElements(doc);
   const ids = new Set(elements.map((el) => el.getAttribute('id')).filter((id) => id !== null));
   const own = (target: string) => target.startsWith('#') && ids.has(target.slice(1));
   const links = elements.flatMap((el) =>

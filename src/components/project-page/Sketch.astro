@@ -9,8 +9,7 @@
 // is built at the resting state, so without script or with reduced motion
 // that's what shows.
 import type { Project } from '../../projects/model.ts';
-import { readBuildConfig } from '../../config.ts';
-import { readProjectImage } from '../../projects/images.ts';
+import { readPageSvg } from '../../projects/images.ts';
 import { SKETCH_FRAME, type ProjectPage } from '../../projects/page.ts';
 import { siteImage } from '../../projects/site-images.ts';
 import { inlineSvg } from '../../projects/svg.ts';
@@ -28,7 +27,7 @@ const sketch = page.sketch;
 
 const pct = (value: number, of: number) => Number(((value / of) * 100).toFixed(4));
 
-const ink = sketch && inlineSvg((await readProjectImage(readBuildConfig().contentRoot, project.id, sketch.image)).toString('utf8'));
+const ink = sketch && inlineSvg(await readPageSvg(project.id, sketch.image));
 const shots =
   sketch &&
   (await Promise.all(

@@ -16,10 +16,11 @@
 //                             its Roadmap's items, and its GitHub milestones
 //                             unless `build-log:` is written: repo-unreadable,
 //                             missing-roadmap
-//   6. the image folder       missing-image, sketch-fixed-colour,
-//                             invalid-wordmark, unsafe-wordmark, and
+//   6. the image folder       missing-image, sketch-fixed-colour (./images.ts);
+//                             invalid-wordmark, unsafe-wordmark, and the
+//                             wordmark-fixed-colours warning (./wordmark.ts);
 //                             private-repo-leak for a private Sketch or
-//                             Wordmark (./images.ts)
+//                             Wordmark
 // Then over the whole catalog:
 //   7. cross refs             broken-ref (grew-from-prototype, page.rendered-with),
 //                             missing-decision-record (page.bench.featured)
@@ -27,7 +28,8 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
-import { missingImages, sketchFindings, wordmarkFindings, wordmarkWarnings } from './images.ts';
+import { missingImages, sketchFindings } from './images.ts';
+import { wordmarkFindings } from './wordmark.ts';
 import { MissingIssueError, RepoUnreadableError, type GitHubSource, type Visibility } from '../github/index.ts';
 import type { Finding } from '../build-rules/index.ts';
 import { missingFeatured, readDecisionRecords } from './decisions.ts';
@@ -330,12 +332,9 @@ export async function loadCatalog({ contentRoot, github }: LoadContext): Promise
       const item = toItem(stub, access, fetched, errors);
       if (item?.kind === 'project') {
         if (!(await readFromRepo(item, stub, github, errors))) continue;
-        errors.push(
-          ...(await missingImages(contentRoot, item)),
-          ...(await sketchFindings(contentRoot, item)),
-          ...(await wordmarkFindings(contentRoot, item)),
-        );
-        warnings.push(...(await wordmarkWarnings(contentRoot, item)));
+        const wordmark = await wordmarkFindings(contentRoot, item);
+        errors.push(...(await missingImages(contentRoot, item)), ...(await sketchFindings(contentRoot, item)), ...wordmark.errors);
+        warnings.push(...wordmark.warnings);
         catalog.projects.push(item);
       }
       else if (item?.kind === 'prototype') catalog.prototypes.push(item);

@@ -149,7 +149,7 @@ const wordmark = {
    * Inlined, it may not hold a <style> element (colour with fill, stroke or
    * style attributes), a <script>, an on… attribute, an animation of an
    * href or on… attribute, or a <foreignObject>, and may link only to its
-   * own ids, with href or url() (#83).
+   * own ids, with href or url() (#83). Its rules are in ./wordmark.ts.
    */
   wordmark: svgFile.optional(),
 };
