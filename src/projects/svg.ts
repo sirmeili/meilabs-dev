@@ -79,9 +79,11 @@ const escapeAttribute = (value: string) => value.replace(/&/g, '&amp;').replace(
  */
 export function asNamedImage(svg: string, { label, className, style }: { label: string; className: string; style?: string }): string {
   return svg.replace(ROOT, (tag) => {
-    // The SVG's own class and style are kept, as written, after the site's.
-    const classes = [escapeAttribute(className), attribute(tag, 'class')?.replace(/"/g, '&quot;')].filter(Boolean).join(' ');
-    const styles = [style && escapeAttribute(style), attribute(tag, 'style')?.replace(/"/g, '&quot;')].filter(Boolean).join('; ');
+    // The SVG's own class and style are kept, after the site's: read from the tag parsed, so entities are decoded once and escaped once.
+    const root = parseSvg(`${tag}</svg>`).documentElement;
+    const own = (name: string) => root?.getAttribute(name) || undefined;
+    const classes = [className, own('class')].filter(Boolean).map((v) => escapeAttribute(v!)).join(' ');
+    const styles = [style, own('style')].filter(Boolean).map((v) => escapeAttribute(v!)).join('; ');
     const kept = tag.replace(/\s(?:role|class|style|aria-[\w-]+)\s*=\s*(?:"[^"]*"|'[^']*')/gi, '').replace(/^<svg\b/i, '');
     const added = [`class="${classes}"`, 'role="img"', `aria-label="${escapeAttribute(label)}"`, ...(styles ? [`style="${styles}"`] : [])].join(' ');
     return `<svg ${added}${kept}`;
