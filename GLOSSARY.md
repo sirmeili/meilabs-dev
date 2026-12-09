@@ -39,6 +39,10 @@ _Avoid_: Entry file
 **Project page**:
 The detail page of one Project. Each of its sections shows what is written for it, else what can be worked out from the repo, else nothing.
 
+**Wordmark**:
+A Project's name drawn as the Project's own branding, with its logo, lettering and colours rather than meilabs.dev's. It is optional and appears only at the top of the Project page. Everywhere else, the name is plain text.
+_Avoid_: Logo, title, brand
+
 **Surface**:
 One way people use a Project, such as a web app, a phone app, a command-line tool or a piece of hardware.
 _Avoid_: Platform, client, component
