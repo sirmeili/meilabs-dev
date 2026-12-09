@@ -155,3 +155,32 @@ export function unfilledShapes(svg: string): string[] {
   const unfilled = [...doc.querySelectorAll(FILLED_SHAPES)].filter((shape) => !shape.closest(UNPAINTED) && !filled(shape));
   return [...new Set(unfilled.map((shape) => `<${shape.localName}>`))];
 }
+
+// --- What an inlined SVG holds (#83) ---
+
+/** The elements of the given names the SVG has, each once, as written: ["<style>"]. Names match whatever their case. */
+export function elementsNamed(svg: string, names: string[]): string[] {
+  const wanted = new Set(names.map((name) => name.toLowerCase()));
+  const found = [...parseSvg(svg).querySelectorAll('*')].filter((el) => wanted.has(el.localName.toLowerCase()));
+  return [...new Set(found.map((el) => `<${el.localName}>`))];
+}
+
+/** The event-handler attributes (onclick, onload, …) on the SVG's elements, each once. */
+export function eventAttributes(svg: string): string[] {
+  const names = [...parseSvg(svg).querySelectorAll('*')].flatMap((el) => [...el.attributes].map((a) => a.name.toLowerCase()));
+  return [...new Set(names.filter((name) => /^on/.test(name)))];
+}
+
+/**
+ * The links (href and xlink:href) in the SVG to anything but its own
+ * fragments ("#ring"), each once, by element and attribute: "<image xlink:href>".
+ * Not the URLs themselves, which may be a private repo's.
+ */
+export function outsideLinks(svg: string): string[] {
+  const links = [...parseSvg(svg).querySelectorAll('*')].flatMap((el) =>
+    [...el.attributes]
+      .filter((a) => /^(?:xlink:)?href$/i.test(a.name) && !a.value.trim().startsWith('#'))
+      .map((a) => `<${el.localName} ${a.name}>`),
+  );
+  return [...new Set(links)];
+}

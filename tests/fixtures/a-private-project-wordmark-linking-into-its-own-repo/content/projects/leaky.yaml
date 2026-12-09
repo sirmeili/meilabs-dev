@@ -1,0 +1,5 @@
+# A private Project whose Wordmark links into its own repo.
+repo: sirmeili/leaky
+private: true
+page:
+  wordmark: wordmark.svg

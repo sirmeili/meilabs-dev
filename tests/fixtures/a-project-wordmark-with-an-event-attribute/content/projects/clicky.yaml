@@ -1,0 +1,4 @@
+# A Wordmark with an onclick attribute, which inlining would run on the page.
+repo: sirmeili/clicky
+page:
+  wordmark: wordmark.svg

@@ -1,6 +1,6 @@
 // Build rules for Projects and Prototypes (#31).
 import { describe, expect, it } from 'vitest';
-import { expectBuildError } from '../support/fixture-build.ts';
+import { buildFixture, expectBuildError } from '../support/fixture-build.ts';
 
 describe('Project and Prototype build rules', () => {
   it('fails the build when a stubbed repo has no meilabs file', async () => {
@@ -120,6 +120,50 @@ describe('Project page build rules (#62)', () => {
     expect(error.message).toContain('projects/disguised/logo.svg');
   });
 
+  it('fails the build when the Wordmark has a <style> element, whose rules would restyle the page’s other SVGs (#83)', async () => {
+    const error = await expectBuildError('a-project-wordmark-with-a-style-element', 'unsafe-wordmark');
+
+    expect(error.message).toContain('projects/stylish.yaml: page.wordmark: projects/stylish/wordmark.svg');
+    expect(error.message).toContain('<style>');
+    expect(error.message).toContain('fill');
+  });
+
+  it('fails the build when the Wordmark has a <script>, which the page would run (#83)', async () => {
+    const error = await expectBuildError('a-project-wordmark-with-a-script', 'unsafe-wordmark');
+
+    expect(error.message).toContain('projects/scripted.yaml: page.wordmark: projects/scripted/wordmark.svg');
+    expect(error.message).toContain('<script>');
+  });
+
+  it('fails the build when the Wordmark has an on… event attribute, which the page would run (#83)', async () => {
+    const error = await expectBuildError('a-project-wordmark-with-an-event-attribute', 'unsafe-wordmark');
+
+    expect(error.message).toContain('projects/clicky.yaml: page.wordmark: projects/clicky/wordmark.svg');
+    expect(error.message).toContain('onclick');
+  });
+
+  it('fails the build when the Wordmark has a <foreignObject>, which would put other markup on the page (#83)', async () => {
+    const error = await expectBuildError('a-project-wordmark-with-a-foreign-object', 'unsafe-wordmark');
+
+    expect(error.message).toContain('projects/foreign.yaml: page.wordmark: projects/foreign/wordmark.svg');
+    expect(error.message).toContain('<foreignObject>');
+  });
+
+  it('fails the build when the Wordmark links to anything but its own fragments, so inlining it would load another site (#83)', async () => {
+    const error = await expectBuildError('a-project-wordmark-linking-to-another-site', 'unsafe-wordmark');
+
+    expect(error.message).toContain('projects/outlinked.yaml: page.wordmark: projects/outlinked/wordmark.svg');
+    expect(error.message).toContain('<image xlink:href>');
+    expect(error.message).not.toContain('<use');
+  });
+
+  it('builds a Wordmark that links only to its own ids and holds nothing unsafe, with no finding (#83)', async () => {
+    const build = await buildFixture('project-pages');
+
+    expect(build.passed).toBe(true);
+    expect([...build.errors, ...build.warnings].filter((f) => f.message.includes('page.wordmark'))).toEqual([]);
+  });
+
   it('fails the build when the Sketch colours with fixed values, not currentColor or the site’s colour variables', async () => {
     const error = await expectBuildError('a-project-sketch-with-fixed-colours', 'sketch-fixed-colour');
 
@@ -187,6 +231,14 @@ describe('private repo build rules (#32)', () => {
     expect(error.message).toContain('projects/sketchy.yaml');
     expect(error.message).toContain('page.sketch.image');
     expect(error.message).not.toContain('issues/4');
+  });
+
+  it('fails the build when a private Project’s Wordmark links into its own repo, naming no link (#83)', async () => {
+    const build = await buildFixture('a-private-project-wordmark-linking-into-its-own-repo');
+    const error = await expectBuildError('a-private-project-wordmark-linking-into-its-own-repo', 'private-repo-leak');
+
+    expect(error.message).toContain('projects/leaky.yaml: page.wordmark: projects/leaky/wordmark.svg');
+    expect(build.output).not.toContain('issues/5');
   });
 
   it.each([

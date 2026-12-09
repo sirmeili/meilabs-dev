@@ -13,7 +13,7 @@ import path from 'node:path';
 import type { Finding } from '../build-rules/index.ts';
 import { STUB_FOLDERS, linkIntoRepo, stubFile, type Project } from './model.ts';
 import { pageImages } from './page.ts';
-import { fixedColours, isSvg, unfilledShapes } from './svg.ts';
+import { elementsNamed, eventAttributes, fixedColours, isSvg, outsideLinks, unfilledShapes } from './svg.ts';
 
 /** The image folder as the Owner sees it, relative to the content root: "projects/<id>/". */
 export const imageFolder = (projectId: string) => `${STUB_FOLDERS.project}/${projectId}/`;
@@ -80,7 +80,9 @@ export async function sketchFindings(contentRoot: string, project: Project): Pro
 
 /**
  * The Wordmark's rules (#82). The hero inlines it, so it must be an SVG
- * inside, not only by name (invalid-wordmark).
+ * inside, not only by name (invalid-wordmark), may hold nothing that reaches
+ * beyond it (unsafe-wordmark), and a private Project's may not link into the
+ * repo, as its Sketch may not (private-repo-leak).
  */
 export async function wordmarkFindings(contentRoot: string, project: Project): Promise<Finding[]> {
   const wordmark = await readInlinedSvg(contentRoot, project, 'page.wordmark', project.page?.wordmark);
@@ -88,7 +90,45 @@ export async function wordmarkFindings(contentRoot: string, project: Project): P
   if (!isSvg(wordmark.svg)) {
     return [{ rule: 'invalid-wordmark', message: `${wordmark.where} isn't an SVG (its root element must be <svg>), so the hero can't inline it` }];
   }
-  return [];
+  return [...unsafeWordmark(wordmark), ...privateRepoLeak(project, wordmark)];
+}
+
+/**
+ * What an inlined Wordmark may not hold (#83), since it becomes part of the
+ * page: a <style> element, whose rules aren't scoped to it; a <script>, an
+ * on… event attribute or a <foreignObject>, which would run code or put
+ * other markup on the page; or a link to anything but its own ids, which the
+ * page would load or follow (unsafe-wordmark).
+ */
+function unsafeWordmark({ svg, where }: InlinedSvg): Finding[] {
+  const findings: Finding[] = [];
+  if (elementsNamed(svg, ['style']).length > 0) {
+    findings.push({
+      rule: 'unsafe-wordmark',
+      message: `${where} has a <style> element, whose rules would restyle every SVG on the page; colour with fill, stroke or style attributes instead`,
+    });
+  }
+  const active = [...elementsNamed(svg, ['script']), ...eventAttributes(svg)];
+  if (active.length > 0) {
+    findings.push({
+      rule: 'unsafe-wordmark',
+      message: `${where} has ${active.join(', ')}, which would run on the page; a Wordmark may only draw, so remove it`,
+    });
+  }
+  if (elementsNamed(svg, ['foreignObject']).length > 0) {
+    findings.push({
+      rule: 'unsafe-wordmark',
+      message: `${where} has a <foreignObject>, which would put its HTML on the page; draw the name with SVG shapes or <text> instead`,
+    });
+  }
+  const links = outsideLinks(svg);
+  if (links.length > 0) {
+    findings.push({
+      rule: 'unsafe-wordmark',
+      message: `${where} links outside itself (${links.join(', ')}), which the page would load or follow; link only to its own ids ("#…"), and draw anything else into the SVG`,
+    });
+  }
+  return findings;
 }
 
 /**

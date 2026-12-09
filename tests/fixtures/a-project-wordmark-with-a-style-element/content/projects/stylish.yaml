@@ -1,0 +1,4 @@
+# A Wordmark with a <style> element, whose rules would restyle every SVG on the page.
+repo: sirmeili/stylish
+page:
+  wordmark: wordmark.svg

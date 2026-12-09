@@ -146,6 +146,9 @@ const wordmark = {
    * The Wordmark: an SVG in the image folder that draws the name as the
    * Project's own branding. The hero inlines it in place of the plain name,
    * named for the Project; everywhere else the name stays plain text.
+   * Inlined, it may not hold a <style> element (colour with fill, stroke or
+   * style attributes), a <script>, an on… attribute or a <foreignObject>,
+   * and may link only to its own ids (#83).
    */
   wordmark: svgFile.optional(),
 };

@@ -17,8 +17,9 @@
 //                             unless `build-log:` is written: repo-unreadable,
 //                             missing-roadmap
 //   6. the image folder       missing-image, sketch-fixed-colour,
-//                             invalid-wordmark, and private-repo-leak for
-//                             a private Sketch (./images.ts)
+//                             invalid-wordmark, unsafe-wordmark, and
+//                             private-repo-leak for a private Sketch or
+//                             Wordmark (./images.ts)
 // Then over the whole catalog:
 //   7. cross refs             broken-ref (grew-from-prototype, page.rendered-with),
 //                             missing-decision-record (page.bench.featured)
