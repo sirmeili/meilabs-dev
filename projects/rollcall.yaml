@@ -1,2 +1,114 @@
-# RollCall: its fields come from sirmeili/rollcall/meilabs.yaml.
+# RollCall: its fields come from sirmeili/rollcall/meilabs.yaml. The page:
+# block is how its Project page is presented; its images are in projects/rollcall/.
 repo: sirmeili/rollcall
+page:
+  kicker: Project // 01 · Hardware + software
+  tagline: Every Bambu Lab spool, *from delivery to empty*.
+  chips:
+    - name: server
+      state: Built
+    - name: web app
+      state: Built
+    - name: android
+      state: Built
+    - name: scanner hw
+      state: Planned
+  links:
+    - label: Releases
+      url: https://github.com/sirmeili/rollcall/releases
+    - label: 3D case mockup
+      url: https://sirmeili.github.io/3d-mockup-viewer/openscad/viewer.html?manifest=https://raw.githubusercontent.com/sirmeili/rollcall/main/hardware/enclosure/manifest.json
+
+  sketch:
+    image: sketch.svg
+    screenshots:
+      - image: requests.png
+        alt: RollCall web app, Requests page
+        box: { x: 20, y: 40, w: 620, h: 414 }
+      - image: spools.png
+        alt: RollCall phone app, Spools list
+        box: { x: 590, y: 60, w: 200, h: 433 }
+      - image: scanner-case.png
+        alt: RollCall scanner case, 3D render
+        box: { x: 820, y: 224, w: 170, h: 265 }
+
+  spec:
+    - key: Kind
+      value: Self-hosted, LAN-first
+    - key: Server
+      value: Python 3.12 · FastAPI · SQLite
+    - key: Web
+      value: SvelteKit
+    - key: Phone
+      value: Capacitor + Kotlin NFC
+    - key: Scanner
+      value: ESP32 CYD · PN532
+    - key: Talks to
+      value: Bambu P1S · Home Assistant
+
+  steps:
+    - title: Tap
+      body: >-
+        The scanner or the phone reads the spool's Bambu tag and asks the server
+        what it knows. Either of the two tags works: the tray UID is the spool's identity.
+      footer: 'Input: MIFARE Classic tag'
+    - title: Confirm
+      body: >-
+        The screen shows the product, a colour swatch and its state, with the
+        likely action already highlighted. One button press and it's done.
+      footer: 'Actions: New · Opened · Empty'
+    - title: Record
+      body: >-
+        The server logs an immutable event and re-derives the inventory.
+        Offline? The scanner queues the event and retries until the server answers.
+      footer: 'Store: append-only event log'
+
+  surfaces:
+    - name: Web app
+      kind: Browser
+      body: >-
+        Inventory, spools, the Bambu catalog, print requests and a shopping list
+        that works itself out from low stock and filament on hold. Viewer, Editor
+        and Admin roles; reachable from outside through your own HTTPS proxy.
+      screenshot:
+        image: shopping-list.png
+        alt: RollCall web app, Shopping list page
+      note: the shopping list fills itself in ↘
+    - name: Phone app
+      kind: Android
+      body: >-
+        The full web app plus an NFC scanner, with an offline queue and a Delivery
+        mode for unpacking a box of spools. Ships in two flavors, google and foss,
+        through GitHub Releases.
+      screenshot:
+        image: spools.png
+        alt: Phone app, Spools list
+    - name: Wall scanner
+      kind: Hardware
+      body: >-
+        A cheap touchscreen scanner by the printer: tap zone over the antenna,
+        three soft keys, a speaker. The case is a parametric OpenSCAD model; the
+        firmware is next on the bench.
+      screenshot:
+        image: scanner-case.png
+        alt: Scanner case, 3D render
+      spec:
+        - key: Board
+          value: ESP32 “CYD” 2.8″
+        - key: Reader
+          value: PN532 over I2C
+        - key: Case
+          value: ~120 g PLA/PETG
+        - key: Parts
+          value: ≈ $34 / unit
+      link:
+        label: Open in 3D ↗
+        url: https://sirmeili.github.io/3d-mockup-viewer/openscad/viewer.html?manifest=https://raw.githubusercontent.com/sirmeili/rollcall/main/hardware/enclosure/manifest.json
+
+  bench:
+    quote: the issue is the contract — agents build what it says, and only that.
+    paragraph: >-
+      Each change starts as a GitHub issue, goes through a branch and a pull
+      request, and has to clear a 90% coverage gate in CI. Hard-to-reverse choices
+      are written down as decision records so the next agent knows why.
+    featured: [1, 2, 3, 10]

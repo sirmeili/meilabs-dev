@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 520" fill="none">
+  <!-- RollCall's Surfaces, drawn by hand: the web app's Requests page, the phone app's Spools list and the wall scanner. From the design canvas's sketch-to-shipped figure. -->
+  <g fill="none" stroke="var(--loop-ink)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Web app: Requests -->
+    <rect x="20" y="40" width="620" height="414" rx="10" fill="var(--bg-card)" />
+    <g opacity=".45" transform="translate(1.4 1)"><rect x="20" y="40" width="620" height="414" rx="10" /></g>
+    <path d="M20 66 L640 66" />
+    <circle cx="36" cy="53" r="3" />
+    <circle cx="48" cy="53" r="3" />
+    <circle cx="60" cy="53" r="3" />
+    <rect x="220" y="47" width="220" height="12" rx="6" />
+    <circle cx="52" cy="90" r="8" />
+    <path d="M48 90 l3 3 l5 -6" />
+    <path d="M75 90 q4 -1.6 8 0 t8 0 t8 0" />
+    <path d="M120 90 q4 -1.6 8 0 t8 0 t8 0" />
+    <path d="M165 90 q4 -1.6 8 0 t8 0 t8 0 t8 0" />
+    <path d="M255 90 q4 -1.6 8 0 t8 0 t8 0" />
+    <path d="M300 90 q4 -1.6 8 0 t8 0 t8 0 t8 0" />
+    <rect x="210" y="80" width="38" height="20" rx="5" />
+    <path d="M58 162 q4 -1.6 8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0" />
+    <rect x="520" y="126" width="92" height="26" rx="6" />
+    <rect x="60" y="180" width="540" height="250" rx="8" />
+    <path d="M60 205 L600 205" />
+    <path d="M72 193 q3.5 -1.2 7 0 t7 0 t7 0 t7 0" />
+    <path d="M130 193 q3.5 -1.2 7 0 t7 0 t7 0 t7 0 t7 0 t7 0" />
+    <path d="M300 193 q3.5 -1.2 7 0 t7 0 t7 0 t7 0 t7 0" />
+    <path d="M400 193 q3.5 -1.2 7 0 t7 0 t7 0 t7 0 t7 0" />
+    <path d="M500 193 q3.5 -1.2 7 0 t7 0 t7 0 t7 0 t7 0" />
+    <rect x="72" y="216" width="40" height="14" rx="7" />
+    <path d="M130 219 q4.5 -2 9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0" />
+    <g opacity=".6"><path d="M130 230 q3.5 -1.2 7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0" /></g>
+    <path d="M300 223 q4 -1.4 8 0 t8 0 t8 0 t8 0 t8 0 t8 0" />
+    <circle cx="410" cy="223" r="6.5" />
+    <circle cx="410" cy="223" r="2" />
+    <rect x="500" y="216" width="56" height="14" rx="3" />
+    <path d="M60 242 L600 242" opacity=".5" />
+    <rect x="72" y="253" width="40" height="14" rx="7" />
+    <path d="M130 256 q4.5 -2 9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0" />
+    <g opacity=".6"><path d="M130 267 q3.5 -1.2 7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0" /></g>
+    <path d="M300 260 q4 -1.4 8 0 t8 0 t8 0 t8 0 t8 0 t8 0" />
+    <circle cx="410" cy="260" r="6.5" />
+    <circle cx="410" cy="260" r="2" />
+    <circle cx="425" cy="260" r="6.5" />
+    <circle cx="425" cy="260" r="2" />
+    <rect x="500" y="253" width="56" height="14" rx="3" />
+    <path d="M60 279 L600 279" opacity=".5" />
+    <rect x="72" y="290" width="40" height="14" rx="7" />
+    <path d="M130 293 q4.5 -2 9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0" />
+    <g opacity=".6"><path d="M130 304 q3.5 -1.2 7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0" /></g>
+    <path d="M300 297 q4 -1.4 8 0 t8 0 t8 0 t8 0 t8 0 t8 0" />
+    <circle cx="410" cy="297" r="6.5" />
+    <circle cx="410" cy="297" r="2" />
+    <rect x="500" y="290" width="56" height="14" rx="3" />
+    <path d="M60 316 L600 316" opacity=".5" />
+    <rect x="72" y="327" width="40" height="14" rx="7" />
+    <path d="M130 330 q4.5 -2 9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0" />
+    <g opacity=".6"><path d="M130 341 q3.5 -1.2 7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0" /></g>
+    <path d="M300 334 q4 -1.4 8 0 t8 0 t8 0 t8 0 t8 0 t8 0" />
+    <circle cx="410" cy="334" r="6.5" />
+    <circle cx="410" cy="334" r="2" />
+    <circle cx="425" cy="334" r="6.5" />
+    <circle cx="425" cy="334" r="2" />
+    <circle cx="440" cy="334" r="6.5" />
+    <circle cx="440" cy="334" r="2" />
+    <circle cx="455" cy="334" r="6.5" />
+    <circle cx="455" cy="334" r="2" />
+    <rect x="500" y="327" width="56" height="14" rx="3" />
+    <path d="M60 353 L600 353" opacity=".5" />
+    <rect x="72" y="364" width="40" height="14" rx="7" />
+    <path d="M130 367 q4.5 -2 9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0" />
+    <g opacity=".6"><path d="M130 378 q3.5 -1.2 7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0" /></g>
+    <path d="M300 371 q4 -1.4 8 0 t8 0 t8 0 t8 0 t8 0 t8 0" />
+    <circle cx="410" cy="371" r="6.5" />
+    <circle cx="410" cy="371" r="2" />
+    <rect x="500" y="364" width="56" height="14" rx="3" />
+    <path d="M60 390 L600 390" opacity=".5" />
+    <rect x="72" y="401" width="40" height="14" rx="7" />
+    <path d="M130 404 q4.5 -2 9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0" />
+    <g opacity=".6"><path d="M130 415 q3.5 -1.2 7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0" /></g>
+    <path d="M300 408 q4 -1.4 8 0 t8 0 t8 0 t8 0 t8 0 t8 0" />
+    <circle cx="410" cy="408" r="6.5" />
+    <circle cx="410" cy="408" r="2" />
+    <circle cx="425" cy="408" r="6.5" />
+    <circle cx="425" cy="408" r="2" />
+    <rect x="500" y="401" width="56" height="14" rx="3" />
+
+    <!-- Phone app: Spools -->
+    <rect x="590" y="60" width="200" height="433" rx="26" fill="var(--bg-card)" />
+    <g opacity=".45" transform="translate(1.2 1.2)"><rect x="590" y="60" width="200" height="433" rx="26" /></g>
+    <rect x="598" y="68" width="184" height="417" rx="19" />
+    <rect x="608" y="128" width="160" height="22" rx="6" />
+    <circle cx="619" cy="139" r="4" />
+    <circle cx="622" cy="172" r="9" />
+    <circle cx="622" cy="172" r="3" />
+    <path d="M640 168 q4 -2 8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0" />
+    <g opacity=".6"><path d="M640 180 q3.5 -1.2 7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0" /></g>
+    <rect x="725" y="165" width="44" height="14" rx="3" />
+    <path d="M606 192 L774 192" opacity=".35" />
+    <circle cx="622" cy="212" r="9" />
+    <circle cx="622" cy="212" r="3" />
+    <path d="M640 208 q4 -2 8 0 t8 0 t8 0 t8 0 t8 0 t8 0" />
+    <g opacity=".6"><path d="M640 220 q3.5 -1.2 7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0" /></g>
+    <rect x="725" y="205" width="44" height="14" rx="3" />
+    <path d="M606 232 L774 232" opacity=".35" />
+    <circle cx="622" cy="252" r="9" />
+    <circle cx="622" cy="252" r="3" />
+    <path d="M640 248 q4 -2 8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0" />
+    <g opacity=".6"><path d="M640 260 q3.5 -1.2 7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0" /></g>
+    <rect x="725" y="245" width="44" height="14" rx="3" />
+    <path d="M606 272 L774 272" opacity=".35" />
+    <circle cx="622" cy="292" r="9" />
+    <circle cx="622" cy="292" r="3" />
+    <path d="M640 288 q4 -2 8 0 t8 0 t8 0 t8 0 t8 0 t8 0" />
+    <g opacity=".6"><path d="M640 300 q3.5 -1.2 7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0" /></g>
+    <rect x="725" y="285" width="44" height="14" rx="3" />
+    <path d="M606 312 L774 312" opacity=".35" />
+    <circle cx="622" cy="332" r="9" />
+    <circle cx="622" cy="332" r="3" />
+    <path d="M640 328 q4 -2 8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0" />
+    <g opacity=".6"><path d="M640 340 q3.5 -1.2 7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0" /></g>
+    <rect x="725" y="325" width="44" height="14" rx="3" />
+    <path d="M606 352 L774 352" opacity=".35" />
+    <circle cx="622" cy="372" r="9" />
+    <circle cx="622" cy="372" r="3" />
+    <path d="M640 368 q4 -2 8 0 t8 0 t8 0 t8 0 t8 0 t8 0" />
+    <path d="M640 381 L708 381" opacity=".5" />
+    <path d="M640 381 L676 381" stroke-width="3.2" />
+    <rect x="725" y="365" width="44" height="14" rx="3" />
+    <path d="M606 392 L774 392" opacity=".35" />
+    <circle cx="622" cy="412" r="9" />
+    <circle cx="622" cy="412" r="3" />
+    <path d="M640 408 q4 -2 8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0" />
+    <g opacity=".6"><path d="M640 420 q3.5 -1.2 7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0" /></g>
+    <rect x="725" y="405" width="44" height="14" rx="3" />
+    <path d="M606 432 L774 432" opacity=".35" />
+    <circle cx="622" cy="452" r="9" />
+    <circle cx="622" cy="452" r="3" />
+    <path d="M640 448 q4 -2 8 0 t8 0 t8 0 t8 0 t8 0 t8 0" />
+    <path d="M640 461 L708 461" opacity=".5" />
+    <path d="M640 461 L648 461" stroke-width="3.2" />
+    <rect x="725" y="445" width="44" height="14" rx="3" />
+
+    <!-- Wall scanner -->
+    <rect x="830" y="230" width="150" height="250" rx="14" fill="var(--bg-card)" />
+    <g opacity=".45" transform="translate(1.2 1)"><rect x="830" y="230" width="150" height="250" rx="14" /></g>
+    <circle cx="905" cy="276" r="21" />
+    <circle cx="905" cy="276" r="17" />
+    <rect x="863" y="318" width="84" height="62" rx="2" />
+    <path d="M872 336 q3.5 -1.4 7 0 t7 0 t7 0 t7 0 t7 0 t7 0" />
+    <circle cx="930" cy="352" r="7" />
+    <g opacity=".6"><path d="M872 352 q3.5 -1.2 7 0 t7 0 t7 0 t7 0" /></g>
+    <rect x="872" y="362" width="66" height="10" rx="2" />
+    <circle cx="880" cy="410" r="8" />
+    <circle cx="905" cy="410" r="8" />
+    <circle cx="930" cy="410" r="8" />
+  </g>
+
+  <!-- Hand-written labels and the speaker grille -->
+  <g fill="var(--loop-ink)" stroke="none">
+    <text x="56" y="148" style="font: 700 30px Caveat, cursive">Requests</text>
+    <text x="532" y="145" style="font: 700 17px Caveat, cursive">+ new</text>
+    <text x="612" y="118" style="font: 700 26px Caveat, cursive">Spools</text>
+    <circle cx="897" cy="445" r="1.6" />
+    <circle cx="905" cy="445" r="1.6" />
+    <circle cx="913" cy="445" r="1.6" />
+    <circle cx="901" cy="453" r="1.6" />
+    <circle cx="909" cy="453" r="1.6" />
+    <circle cx="905" cy="461" r="1.6" />
+  </g>
+
+  <!-- Margin notes in the accent colour -->
+  <g fill="var(--accent)" stroke="none" style="font: 700 19px Caveat, cursive">
+    <text x="438" y="132">spool swatches</text>
+    <text x="853" y="206">tap a spool here</text>
+    <text x="420" y="510">% left, straight from the AMS</text>
+    <text x="896" y="34" style="font-size: 21px">fig. 2</text>
+  </g>
+  <g fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round">
+    <path d="M470 140 C 455 160, 432 180, 420 214" />
+    <path d="M414 205 l6 9 l4 -10" />
+    <path d="M905 212 C 912 226, 910 240, 906 252" />
+    <path d="M900 245 l6 8 l5 -8" />
+    <path d="M590 500 C 625 496, 640 488, 652 467" />
+    <path d="M644 470 l8 -4 l1 9" />
+    <path d="M926 40 c 6 2 10 7 9 14" />
+  </g>
+</svg>
