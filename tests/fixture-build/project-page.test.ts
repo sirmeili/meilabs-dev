@@ -421,19 +421,42 @@ describe('a Project page’s Build log (#69)', () => {
     return { summary: text(more?.querySelector('summary')), rows: logRows(more) };
   };
 
-  it('shows history first, then the Roadmap: one row per Milestone, named from the meilabs file, with its state worked out from its issues', async () => {
+  it('shows closed milestones off the Roadmap first, then the Roadmap with one row per milestone where its first item sits, then open milestones off the Roadmap (#75)', async () => {
     const doc = await page('/projects/roster/');
 
     expect(text(doc.querySelector('.project-build-log h2'))).toBe('Build log');
     expect(shown(doc)).toEqual([
-      ['M0', 'Paper sheets', 'Built', null],
-      ['M1', 'Sign-in', 'Built', 'https://github.com/sirmeili/roster/issues/2'],
-      ['M2', 'The kiosk', 'In progress', 'https://github.com/sirmeili/roster/issues/4'],
+      ['M0', 'Paper sheets', 'Built', 'https://github.com/sirmeili/roster/milestone/1'],
+      ['M2', 'Planning', 'Built', 'https://github.com/sirmeili/roster/milestone/3'],
+      ['M1', 'Sign-in', 'Built', 'https://github.com/sirmeili/roster/milestone/2'],
+      ['M3a', 'The kiosk', 'In progress', 'https://github.com/sirmeili/roster/milestone/4'],
       [null, 'Dark mode', 'In progress', 'https://github.com/sirmeili/roster/issues/8'],
-      ['M3', null, 'Planned', 'https://github.com/sirmeili/roster/issues/6'],
+      ['M10', 'Print requests, Phase 2', 'In progress', 'https://github.com/sirmeili/roster/milestone/5'],
+      [null, 'Phone app', 'Planned', 'https://github.com/sirmeili/roster/milestone/6'],
       [null, 'Export to CSV', 'Planned', 'https://github.com/sirmeili/roster/issues/9'],
       [null, 'Guest passes', 'Planned', 'https://github.com/sirmeili/roster/issues/10'],
       [null, 'Club logo', 'Planned', 'https://github.com/sirmeili/roster/issues/11'],
+      ['M11', 'Badges', 'Planned', 'https://github.com/sirmeili/roster/milestone/7'],
+    ]);
+  });
+
+  it('shows a written history in place of the closed milestones off the Roadmap, and still works out the rest (#75)', async () => {
+    expect(shown(await page('/projects/chronicle/'))).toEqual([
+      ['M0', 'Written first', 'Built', null],
+      ['M1', 'Written second', 'Built', null],
+      ['M2', 'Lights', 'Planned', 'https://github.com/sirmeili/chronicle/milestone/2'],
+      [null, 'Paint', 'Planned', 'https://github.com/sirmeili/chronicle/issues/3'],
+      ['M3', 'Later', 'Planned', 'https://github.com/sirmeili/chronicle/milestone/3'],
+    ]);
+  });
+
+  it('shows history, then the Roadmap’s items as rows of their own, for a repo with no milestones (#75)', async () => {
+    expect(shown(await page('/projects/olden/'))).toEqual([
+      ['M4', 'The old way', 'In progress', null],
+      [null, 'M5 The newer way', 'Planned', 'https://github.com/sirmeili/olden/issues/3'],
+    ]);
+    expect(folded(await page('/projects/olden/'), 'built').rows).toEqual([
+      [null, 'M5 The new way', 'Built', 'https://github.com/sirmeili/olden/issues/2'],
     ]);
   });
 
@@ -466,7 +489,7 @@ describe('a Project page’s Build log (#69)', () => {
     expect(doc.documentElement.outerHTML).not.toContain('github.com/sirmeili/quietlog');
   });
 
-  it('shows a written build-log in place of the Roadmap and history, as written', async () => {
+  it('shows a written build-log in place of the milestones, Roadmap and history, as written', async () => {
     const doc = await page('/projects/scripted/');
 
     expect(shown(doc)).toEqual([
@@ -486,19 +509,19 @@ describe('a Project page’s status badge: the Milestone in progress (#69)', () 
   const badge = async (id: string) => text((await page(`/projects/${id}/`)).querySelector('.project-hero .hero-badge'));
 
   it('shows the first In progress Milestone when there’s no release', async () => {
-    expect(await badge('roster')).toBe('M2 in progress');
+    expect(await badge('roster')).toBe('M3a in progress');
   });
 
   it('shows the status when no Milestone is in progress', async () => {
     expect(await badge('quietlog')).toBe('Active');
   });
 
-  it('takes the Milestone from the Roadmap only, not from history', async () => {
+  it('takes the Milestone from GitHub milestones only, not from history', async () => {
     expect(await badge('olden')).toBe('Paused');
   });
 
-  it('takes the Milestone from the Roadmap only, not from a written build-log', async () => {
-    // scripted's written build-log has M2 In progress; its Roadmap has only M9, Planned.
+  it('takes the Milestone from GitHub milestones only, not from a written build-log', async () => {
+    // scripted's written build-log has M2 In progress; its milestones are all Planned or Built.
     expect(await badge('scripted')).toBe('Active');
   });
 });

@@ -1,0 +1,5 @@
+name: Named
+summary: Its Milestones are named here, not on GitHub.
+status: active
+milestones:
+  M1: Sign-in

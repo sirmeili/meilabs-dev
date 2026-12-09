@@ -1,0 +1,9 @@
+[
+  { "number": 1, "title": "M0 Paper sheets", "state": "closed" },
+  { "number": 2, "title": "M1 Sign-in", "state": "open" },
+  { "number": 3, "title": "M2 Planning", "state": "closed" },
+  { "number": 4, "title": "M3a The kiosk", "state": "open" },
+  { "number": 5, "title": "M10 Print requests, Phase 2", "state": "open" },
+  { "number": 6, "title": "Phone app", "state": "open" },
+  { "number": 7, "title": "M11 Badges", "state": "open" }
+]

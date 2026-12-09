@@ -2,8 +2,6 @@ name: Unwritten
 summary: A Project with no page block whose repo follows the conventions.
 status: active
 roadmap: 1
-milestones:
-  M1: First light
 stats:
   - value: 40
     label: issues closed

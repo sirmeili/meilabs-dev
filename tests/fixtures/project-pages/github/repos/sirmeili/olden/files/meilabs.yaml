@@ -1,7 +1,8 @@
 name: Olden
-summary: A Project with a Milestone from before its Roadmap still In progress.
+summary: A Project with no GitHub milestones, a Milestone from before its Roadmap still In progress, and Roadmap items titled with codes.
 status: paused
 started: 2026-01-01
+roadmap: 1
 history:
   - code: M4
     name: The old way
