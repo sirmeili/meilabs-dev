@@ -509,6 +509,24 @@ describe('a Project page’s Build log (#69)', () => {
   it('is absent with no roadmap, history or build-log', async () => {
     expect((await page('/projects/sprout/')).querySelector('.project-build-log')).toBeNull();
   });
+
+  describe('counts its Built milestones in its heading, as the canvas does (#60)', () => {
+    const count = async (id: string) => text((await page(`/projects/${id}/`)).querySelector('.project-build-log .log-count'));
+
+    it('counts every milestone row, with a code or not, shown or folded', async () => {
+      // roster: M0, M2, M1 Built; M3a, M10 In progress; Phone app, M11 Planned.
+      expect(await count('roster')).toBe('3 of 7 milestones');
+    });
+
+    it('counts a written row as a milestone when it has a code', async () => {
+      expect(await count('scripted')).toBe('1 of 2 milestones');
+      expect(await count('chronicle')).toBe('2 of 4 milestones');
+    });
+
+    it('shows no count when there are no milestones', async () => {
+      expect(await count('cleared')).toBeUndefined();
+    });
+  });
 });
 
 describe('a Project page’s status badge: the Milestone in progress (#69)', () => {

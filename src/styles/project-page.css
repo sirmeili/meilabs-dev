@@ -62,19 +62,26 @@
   .surface-card:not(:has(.surface-shot)) .surface-note { grid-column: auto; }
 }
 
-/* Build log (#69) */
-.log-rows { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--border-hairline); }
-.log-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border-hairline); }
-.log-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
-.log-code { font-size: 12px; color: var(--accent); }
-.log-name { color: var(--text-primary); overflow-wrap: anywhere; }
-.log-state { flex: none; font-size: 11px; color: var(--text-muted); }
-.log-row.built .log-state { color: var(--ok); }
-.log-row.in-progress .log-state { color: var(--warn); }
-.log-more { margin-top: 10px; }
+/* Build log (#69), laid out as the canvas draws it (#60): a heading with a
+   rule and the milestone count, then a grid of cells, each with the code in a
+   column of its own, the name and a status chip. */
+.log-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.log-head .section-title { margin: 0; white-space: nowrap; }
+.log-rule { flex: 1; height: 1px; background: var(--border-hairline); }
+.log-count { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; }
+.log-rows { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); border-top: 1px solid var(--border-hairline); border-left: 1px solid var(--border-hairline); background: var(--bg-card); }
+.log-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 44px; padding: 12px 16px; border-right: 1px solid var(--border-hairline); border-bottom: 1px solid var(--border-hairline); }
+.log-label { display: contents; }
+.log-code { grid-column: 1; font-size: 12px; font-weight: 600; color: var(--text-muted); text-decoration: none; }
+.log-name { grid-column: 2; font-size: 14px; font-weight: 500; color: var(--text-primary); overflow-wrap: anywhere; text-decoration: none; }
+a.log-code:hover, a.log-name:hover { text-decoration: underline; }
+.log-state { grid-column: 3; font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 8px; border: 1px dashed var(--border-strong); color: var(--text-muted); white-space: nowrap; }
+.log-row.built .log-state { border: 1px solid transparent; background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+.log-row.in-progress .log-state { border: 1px solid transparent; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.log-more { margin-top: 12px; }
 .log-more summary { cursor: pointer; font-size: 12px; color: var(--text-secondary); padding: 4px 0; }
 .log-more summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.log-more .log-rows { margin-top: 6px; }
+.log-more .log-rows { margin-top: 8px; }
 
 /* Status badge (#67) */
 .hero-badge { display: inline-block; font-size: 11px; letter-spacing: 0.04em; padding: 3px 9px; margin: 0 0 10px; border: 1px solid var(--accent); color: var(--accent); background: var(--bg-card); }

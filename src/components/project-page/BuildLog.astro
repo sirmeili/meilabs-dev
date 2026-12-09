@@ -2,7 +2,10 @@
 // The Project page's Build log (#69): Milestones and Roadmap items with how
 // far along each is, worked out in src/projects/build-log.ts. Later Planned
 // items and Built items fold away. Absent when there's nothing to log.
-import type { BuildLog, BuildLogRow } from '../../projects/build-log.ts';
+//
+// Laid out as the canvas draws it (#60): a grid of cells, each with the code,
+// the name and a status chip, and a heading that counts the Built milestones.
+import { milestoneCount, type BuildLog, type BuildLogRow } from '../../projects/build-log.ts';
 
 interface Props {
   log?: BuildLog;
@@ -10,6 +13,7 @@ interface Props {
 
 const { log } = Astro.props;
 const stateClass = (row: BuildLogRow) => row.state.toLowerCase().replace(/\s+/g, '-');
+const count = log && milestoneCount(log);
 const folds = log
   ? [
       { key: 'planned', label: 'More planned', rows: log.morePlanned },
@@ -19,7 +23,11 @@ const folds = log
 ---
 {log && (
   <section class="block project-build-log" aria-labelledby="build-log-title">
-    <h2 class="section-title mono" id="build-log-title">Build log</h2>
+    <div class="log-head">
+      <h2 class="section-title mono" id="build-log-title">Build log</h2>
+      <span class="log-rule" aria-hidden="true"></span>
+      {count && count.total > 0 && <span class="log-count mono">{count.built} of {count.total} milestones</span>}
+    </div>
     <ol class="log-rows log-shown">
       {log.shown.map((row) => (
         <li class:list={['log-row', stateClass(row)]}>
