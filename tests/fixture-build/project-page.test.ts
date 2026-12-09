@@ -70,6 +70,37 @@ describe('a Project page’s Wordmark (#82)', () => {
     expect(h1?.innerHTML).not.toContain('<?xml');
     expect(h1?.innerHTML).not.toContain('<!--');
   });
+
+  it('leaves the plain name in the hero’s heading when the Stub names no Wordmark', async () => {
+    const h1 = (await page('/projects/rollcall/')).querySelector('.project-hero h1');
+
+    expect(h1?.innerHTML).toBe('RollCall');
+  });
+
+  it('leaves the plain name in the tab title, the breadcrumb and the Projects list', async () => {
+    const doc = await page('/projects/branded/');
+    const list = await page('/projects/');
+
+    expect(doc.title).toMatch(/^Branded\b/);
+    expect(text(doc.querySelector('nav.crumbs [aria-current="page"]'))).toBe('Branded');
+    expect(list.querySelector('a.ttl[href="/projects/branded/"]')?.innerHTML).toBe('Branded');
+  });
+
+  it('prefixes the Wordmark’s ids and the references to them, so they don’t clash with the Sketch’s', async () => {
+    const doc = await page('/projects/branded/');
+    const wordmark = doc.querySelector('.project-hero h1 svg')!;
+    const ids = [...doc.querySelectorAll('[id]')].map((el) => el.id);
+
+    expect([...wordmark.querySelectorAll('[id]')].map((el) => el.id)).toEqual(['wordmark-shade', 'wordmark-ring']);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect([...wordmark.querySelectorAll('use')].map((use) => use.getAttribute('href') ?? use.getAttribute('xlink:href'))).toEqual([
+      '#wordmark-ring',
+      '#wordmark-ring',
+    ]);
+    expect(wordmark.querySelector('use')?.getAttribute('stroke')).toBe('url(#wordmark-shade)');
+    // The Sketch keeps its own.
+    expect(doc.querySelector('.sketch-ink rect')?.getAttribute('stroke')).toBe('url(#shade)');
+  });
 });
 
 /** A section's rows, as [key, value]. */
