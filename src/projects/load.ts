@@ -16,8 +16,9 @@
 //                             its Roadmap's items, and its GitHub milestones
 //                             unless `build-log:` is written: repo-unreadable,
 //                             missing-roadmap
-//   6. the image folder       missing-image, sketch-fixed-colour, and
-//                             private-repo-leak for a private Sketch (./images.ts)
+//   6. the image folder       missing-image, sketch-fixed-colour,
+//                             invalid-wordmark, and private-repo-leak for
+//                             a private Sketch (./images.ts)
 // Then over the whole catalog:
 //   7. cross refs             broken-ref (grew-from-prototype, page.rendered-with),
 //                             missing-decision-record (page.bench.featured)
@@ -25,7 +26,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
-import { missingImages, sketchFindings } from './images.ts';
+import { missingImages, sketchFindings, wordmarkFindings } from './images.ts';
 import { MissingIssueError, RepoUnreadableError, type GitHubSource, type Visibility } from '../github/index.ts';
 import type { Finding } from '../build-rules/index.ts';
 import { missingFeatured, readDecisionRecords } from './decisions.ts';
@@ -325,7 +326,11 @@ export async function loadCatalog({ contentRoot, github }: LoadContext): Promise
       const item = toItem(stub, access, fetched, errors);
       if (item?.kind === 'project') {
         if (!(await readFromRepo(item, stub, github, errors))) continue;
-        errors.push(...(await missingImages(contentRoot, item)), ...(await sketchFindings(contentRoot, item)));
+        errors.push(
+          ...(await missingImages(contentRoot, item)),
+          ...(await sketchFindings(contentRoot, item)),
+          ...(await wordmarkFindings(contentRoot, item)),
+        );
         catalog.projects.push(item);
       }
       else if (item?.kind === 'prototype') catalog.prototypes.push(item);

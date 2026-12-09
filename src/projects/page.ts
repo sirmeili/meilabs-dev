@@ -152,10 +152,10 @@ const wordmark = {
 
 export const pageBlock = z.strictObject({
   ...hero,
-  ...wordmark,
   ...written,
   ...surfaces,
   ...sketch,
+  ...wordmark,
 });
 
 export type ProjectPage = z.infer<typeof pageBlock>;

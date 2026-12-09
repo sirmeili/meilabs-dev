@@ -13,6 +13,7 @@ import { DOMParser } from 'linkedom';
 import type { Finding } from '../build-rules/index.ts';
 import { STUB_FOLDERS, linkIntoRepo, stubFile, type Project } from './model.ts';
 import { pageImages } from './page.ts';
+import { isSvg } from './svg.ts';
 
 /** The image folder as the Owner sees it, relative to the content root: "projects/<id>/". */
 export const imageFolder = (projectId: string) => `${STUB_FOLDERS.project}/${projectId}/`;
@@ -102,22 +103,39 @@ function unfilledShapes(svg: string): string[] {
   return [...new Set(unfilled.map((shape) => `<${shape.localName}>`))];
 }
 
-/** The Stub's file and the Sketch's field, as findings name them: "projects/<id>.yaml: page.sketch.image". */
-const sketchField = (project: Project) => `${stubFile(project.id)}: page.sketch.image`;
+// --- SVGs the page inlines: the Sketch (#66) and the Wordmark (#82) ---
+
+/** An SVG a page inlines, read for its rules, with where its findings say it is. */
+interface InlinedSvg {
+  svg: string;
+  /** The Stub, the field and the file: "projects/<id>.yaml: page.sketch.image: projects/<id>/sketch.svg". */
+  where: string;
+}
+
+/** The SVG a page: field names, if it's in the image folder. A missing one is left to the missing-image rule. */
+async function readInlinedSvg(contentRoot: string, project: Project, field: string, file: string | undefined): Promise<InlinedSvg | undefined> {
+  if (!file) return undefined;
+  const svg = (await readProjectImage(contentRoot, project.id, file).catch(() => undefined))?.toString('utf8');
+  return svg === undefined ? undefined : { svg, where: `${stubFile(project.id)}: ${field}: ${imageFolder(project.id)}${file}` };
+}
+
+/** A private Project's inlined SVG may not link into its repo, since the page inlines it (private-repo-leak). */
+function privateRepoLeak(project: Project, { svg, where }: InlinedSvg): Finding[] {
+  return project.private && linkIntoRepo(svg, project.repo)
+    ? [{ rule: 'private-repo-leak', message: `${where} links into the private repo ${project.repo}, and the page inlines it` }]
+    : [];
+}
 
 /**
  * The Sketch's rules. It may colour only with currentColor or the site's
  * colour variables, and every shape it fills must say so, so it follows the
- * theme (sketch-fixed-colour). A private Project's Sketch is inlined in its
- * page, so it may not link into the repo either (private-repo-leak). A
- * missing Sketch is left to the missing-image rule.
+ * theme (sketch-fixed-colour). A private Project's Sketch may not link into
+ * the repo either (private-repo-leak).
  */
 export async function sketchFindings(contentRoot: string, project: Project): Promise<Finding[]> {
-  const file = project.page?.sketch?.image;
-  if (!file) return [];
-  const svg = (await readProjectImage(contentRoot, project.id, file).catch(() => undefined))?.toString('utf8');
-  if (svg === undefined) return [];
-  const where = `${sketchField(project)}: ${imageFolder(project.id)}${file}`;
+  const sketch = await readInlinedSvg(contentRoot, project, 'page.sketch.image', project.page?.sketch?.image);
+  if (!sketch) return [];
+  const { svg, where } = sketch;
   const findings: Finding[] = [];
   const fixed = fixedColours(svg);
   if (fixed.length > 0) {
@@ -133,13 +151,21 @@ export async function sketchFindings(contentRoot: string, project: Project): Pro
       message: `${where} has shapes with no fill (${unfilled.join(', ')}), which are filled black whatever the theme; set fill (none, currentColor or a site colour variable) on them or a group around them`,
     });
   }
-  if (project.private && linkIntoRepo(svg, project.repo)) {
-    findings.push({
-      rule: 'private-repo-leak',
-      message: `${where} links into the private repo ${project.repo}, and the page inlines it`,
-    });
-  }
+  findings.push(...privateRepoLeak(project, sketch));
   return findings;
+}
+
+/**
+ * The Wordmark's rules (#82). The hero inlines it, so it must be an SVG
+ * inside, not only by name (invalid-wordmark).
+ */
+export async function wordmarkFindings(contentRoot: string, project: Project): Promise<Finding[]> {
+  const wordmark = await readInlinedSvg(contentRoot, project, 'page.wordmark', project.page?.wordmark);
+  if (!wordmark) return [];
+  if (!isSvg(wordmark.svg)) {
+    return [{ rule: 'invalid-wordmark', message: `${wordmark.where} isn't an SVG (its root element must be <svg>), so the hero can't inline it` }];
+  }
+  return [];
 }
 
 /**

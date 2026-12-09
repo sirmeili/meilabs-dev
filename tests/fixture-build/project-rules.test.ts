@@ -99,6 +99,27 @@ describe('Project page build rules (#62)', () => {
     expect(shot.message).toContain('projects/blurry.yaml: page.sketch.screenshots[0].image');
   });
 
+  it('fails the build when the Wordmark isn’t in the Project’s image folder (#82)', async () => {
+    const error = await expectBuildError('a-project-page-naming-a-missing-image', 'missing-image', 'no-wordmark.svg');
+
+    expect(error.message).toContain('projects/blurry.yaml: page.wordmark');
+    expect(error.message).toContain('projects/blurry/');
+  });
+
+  it('fails the build when the Wordmark isn’t an SVG file, by its name (#82)', async () => {
+    const error = await expectBuildError('a-project-wordmark-that-isnt-an-svg', 'invalid-page-block', 'projects/pictured.yaml');
+
+    expect(error.message).toContain('page.wordmark');
+    expect(error.message).toContain('logo.png');
+  });
+
+  it('fails the build when the Wordmark isn’t an SVG inside, whatever its name (#82)', async () => {
+    const error = await expectBuildError('a-project-wordmark-that-isnt-an-svg', 'invalid-wordmark');
+
+    expect(error.message).toContain('projects/disguised.yaml: page.wordmark');
+    expect(error.message).toContain('projects/disguised/logo.svg');
+  });
+
   it('fails the build when the Sketch colours with fixed values, not currentColor or the site’s colour variables', async () => {
     const error = await expectBuildError('a-project-sketch-with-fixed-colours', 'sketch-fixed-colour');
 
