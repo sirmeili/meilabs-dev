@@ -3,6 +3,7 @@
 repo: sirmeili/rollcall
 page:
   kicker: Project // 01 · Hardware + software
+  wordmark: wordmark.svg
   tagline: Every Bambu Lab spool, *from delivery to empty*.
   chips:
     - name: server
