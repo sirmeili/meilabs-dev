@@ -62,6 +62,19 @@ export interface SubIssue {
   url: string;
   /** Its own sub-issues: how many there are, and how many are closed. */
   subIssues: { total: number; completed: number };
+  /** The number of the milestone it's in; null when it's in none. */
+  milestone: number | null;
+}
+
+/** A GitHub milestone, with how many of its issues are open and closed. */
+export interface Milestone {
+  number: number;
+  /** As written on GitHub, e.g. "M10 Print requests, Phase 2". */
+  title: string;
+  state: 'open' | 'closed';
+  openIssues: number;
+  closedIssues: number;
+  url: string;
 }
 
 /** A commit with the files it added, changed or removed, relative to the repo root, sorted. */
@@ -121,6 +134,8 @@ export interface GitHubSource {
    * readable repo has no such issue.
    */
   listSubIssues(repo: string, number: number): Promise<SubIssue[]>;
+  /** A repo's milestones, open and closed, lowest number (oldest) first. Throws RepoUnreadableError for an unreadable repo. */
+  listMilestones(repo: string): Promise<Milestone[]>;
 }
 
 /** The repo doesn't exist, or the tokens we have can't read it. */

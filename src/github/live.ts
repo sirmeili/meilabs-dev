@@ -3,8 +3,8 @@
 // Tokens: `token` (GITHUB_TOKEN in Actions, `gh auth token` locally) is tried
 // first; when GitHub answers 401/403/404, the call is retried with
 // `privateToken`, the fine-grained read-only token for the Owner's private
-// repos. Releases, languages, the first commit, files in a folder and
-// sub-issues are tested against answers recorded from GitHub
+// repos. Releases, languages, the first commit, files in a folder,
+// sub-issues and milestones are tested against answers recorded from GitHub
 // (tests/github-source/live-source.test.ts); the other reads are checked by
 // running the real build.
 import {
@@ -15,6 +15,7 @@ import {
   type GitHubSource,
   type Issue,
   type IssueComment,
+  type Milestone,
   type PullRequest,
   type Release,
   type SubIssue,
@@ -55,6 +56,15 @@ interface ApiSubIssue {
   state: 'open' | 'closed';
   html_url: string;
   sub_issues_summary?: { total: number; completed: number };
+  milestone?: { number: number } | null;
+}
+interface ApiMilestone {
+  number: number;
+  title: string;
+  state: 'open' | 'closed';
+  open_issues: number;
+  closed_issues: number;
+  html_url: string;
 }
 interface ApiCommit {
   sha: string;
@@ -239,7 +249,22 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
         state: i.state,
         url: i.html_url,
         subIssues: { total: i.sub_issues_summary?.total ?? 0, completed: i.sub_issues_summary?.completed ?? 0 },
+        milestone: i.milestone?.number ?? null,
       }));
+    },
+
+    async listMilestones(repo) {
+      const raw = await paged<ApiMilestone>(repo, `${API}/repos/${repo}/milestones?state=all&per_page=100`, `listing milestones in ${repo}`);
+      return raw
+        .map((m): Milestone => ({
+          number: m.number,
+          title: m.title,
+          state: m.state,
+          openIssues: m.open_issues,
+          closedIssues: m.closed_issues,
+          url: m.html_url,
+        }))
+        .sort((a, b) => a.number - b.number);
     },
 
     async listIssues(repo, opts = {}) {

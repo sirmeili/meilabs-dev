@@ -1,7 +1,7 @@
 [
   { "number": 1, "title": "Roadmap", "state": "open", "author": "sirmeili", "createdAt": "2026-11-01T09:00:00Z", "subIssues": [3, 2] },
   { "number": 2, "title": "Dark mode", "state": "open", "author": "sirmeili", "createdAt": "2026-11-01T09:00:00Z", "subIssues": [4, 5] },
-  { "number": 3, "title": "M1 Wiring", "state": "closed", "author": "sirmeili", "createdAt": "2026-11-01T09:00:00Z", "closedAt": "2026-11-02T09:00:00Z" },
-  { "number": 4, "title": "Dark colours", "state": "closed", "author": "sirmeili", "createdAt": "2026-11-01T09:00:00Z", "closedAt": "2026-11-02T09:00:00Z" },
-  { "number": 5, "title": "Dark toggle", "state": "open", "author": "sirmeili", "createdAt": "2026-11-01T09:00:00Z" }
+  { "number": 3, "title": "M1 Wiring", "state": "closed", "author": "sirmeili", "createdAt": "2026-11-01T09:00:00Z", "closedAt": "2026-11-02T09:00:00Z", "milestone": 1 },
+  { "number": 4, "title": "Dark colours", "state": "closed", "author": "sirmeili", "createdAt": "2026-11-01T09:00:00Z", "closedAt": "2026-11-02T09:00:00Z", "milestone": 1 },
+  { "number": 5, "title": "Dark toggle", "state": "open", "author": "sirmeili", "createdAt": "2026-11-01T09:00:00Z", "milestone": 1 }
 ]

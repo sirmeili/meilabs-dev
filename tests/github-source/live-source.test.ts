@@ -155,7 +155,28 @@ describe('live GitHub source: sub-issues', () => {
       state: 'open',
       url: 'https://github.com/sirmeili/meilabs-dev/issues/69',
       subIssues: { total: 0, completed: 0 },
+      milestone: null,
     });
+  });
+
+  it('reads the milestone a sub-issue is in', async () => {
+    replayGitHub({
+      '/repos/sirmeili/rollcall/issues/1/sub_issues?per_page=100': answer(200, [
+        {
+          number: 9,
+          title: 'M10 2.1: Request form',
+          state: 'open',
+          html_url: 'https://github.com/sirmeili/rollcall/issues/9',
+          milestone: { number: 4, title: 'M10 Print requests, Phase 2', state: 'open' },
+        },
+        { number: 10, title: 'Club logo', state: 'open', html_url: 'https://github.com/sirmeili/rollcall/issues/10', milestone: null },
+      ]),
+    });
+
+    expect((await github.listSubIssues('sirmeili/rollcall', 1)).map((i) => [i.number, i.milestone])).toEqual([
+      [9, 4],
+      [10, null],
+    ]);
   });
 
   it('reads how many of a sub-issue’s own sub-issues are closed', async () => {
@@ -172,7 +193,7 @@ describe('live GitHub source: sub-issues', () => {
     });
 
     expect(await github.listSubIssues('sirmeili/rollcall', 1)).toEqual([
-      { number: 8, title: 'Dark mode', state: 'open', url: 'https://github.com/sirmeili/rollcall/issues/8', subIssues: { total: 2, completed: 1 } },
+      { number: 8, title: 'Dark mode', state: 'open', url: 'https://github.com/sirmeili/rollcall/issues/8', subIssues: { total: 2, completed: 1 }, milestone: null },
     ]);
   });
 
@@ -195,5 +216,43 @@ describe('live GitHub source: sub-issues', () => {
 
     await expect(read).rejects.not.toBeInstanceOf(RepoUnreadableError);
     await expect(read).rejects.toThrow('sirmeili/rollcall#99');
+  });
+});
+
+describe('live GitHub source: milestones', () => {
+  /** A milestone as GitHub's REST API answers it, with the fields the source reads. */
+  const apiMilestone = (number: number, title: string, state: 'open' | 'closed', open: number, closed: number) => ({
+    number,
+    title,
+    state,
+    open_issues: open,
+    closed_issues: closed,
+    html_url: `https://github.com/sirmeili/rollcall/milestone/${number}`,
+  });
+
+  it('lists a repo’s milestones, open and closed, across pages, lowest number first, with their issue counts', async () => {
+    replayGitHub({
+      '/repos/sirmeili/rollcall/milestones?state=all&per_page=100': answer(200, [apiMilestone(3, 'M10 Print requests, Phase 2', 'open', 2, 1)], {
+        link: '<https://api.github.com/repositories/1/milestones?state=all&per_page=100&page=2>; rel="next"',
+      }),
+      '/repositories/1/milestones?state=all&per_page=100&page=2': answer(200, [apiMilestone(1, 'M1 Sign-in', 'closed', 0, 4)]),
+    });
+
+    expect(await github.listMilestones('sirmeili/rollcall')).toEqual([
+      { number: 1, title: 'M1 Sign-in', state: 'closed', openIssues: 0, closedIssues: 4, url: 'https://github.com/sirmeili/rollcall/milestone/1' },
+      { number: 3, title: 'M10 Print requests, Phase 2', state: 'open', openIssues: 2, closedIssues: 1, url: 'https://github.com/sirmeili/rollcall/milestone/3' },
+    ]);
+  });
+
+  it('lists none for a repo with no milestones', async () => {
+    replayGitHub({ '/repos/octocat/Hello-World/milestones?state=all&per_page=100': answer(200, []) });
+
+    expect(await github.listMilestones('octocat/Hello-World')).toEqual([]);
+  });
+
+  it('throws RepoUnreadableError for a repo it can’t read', async () => {
+    replayGitHub({ '/repos/sirmeili/no-such-repo/milestones?state=all&per_page=100': recorded('not-found') });
+
+    await expect(github.listMilestones('sirmeili/no-such-repo')).rejects.toBeInstanceOf(RepoUnreadableError);
   });
 });
