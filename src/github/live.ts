@@ -254,9 +254,8 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
     },
 
     // GitHub's open_issues and closed_issues count a milestone's pull requests
-    // too. Counting issues alone would mean paging through every issue in the
-    // repo's milestones, a read the build doesn't otherwise make, so the counts
-    // are GitHub's as given.
+    // too, and that's wanted: a pull request in a milestone shows its work has
+    // started, so it counts towards the milestone's status like an issue.
     async listMilestones(repo) {
       const raw = await paged<ApiMilestone>(repo, `${API}/repos/${repo}/milestones?state=all&per_page=100`, `listing milestones in ${repo}`);
       return raw
