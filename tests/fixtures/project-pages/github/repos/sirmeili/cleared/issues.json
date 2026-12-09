@@ -1,0 +1,5 @@
+[
+  { "number": 1, "title": "Roadmap", "state": "open", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z", "subIssues": [2] },
+  { "number": 2, "title": "Tidy up", "state": "open", "author": "sirmeili", "createdAt": "2026-09-01T09:00:00Z" },
+  { "number": 3, "title": "Old thing", "state": "closed", "author": "sirmeili", "createdAt": "2026-08-01T09:00:00Z", "closedAt": "2026-08-02T09:00:00Z", "milestone": 1 }
+]

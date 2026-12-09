@@ -98,7 +98,7 @@ export const projectFields = z.object({
   milestones: z
     .never({ error: 'Milestones are GitHub milestones in the repo now (docs/adr/0001); remove milestones: and name them on GitHub' })
     .optional(),
-  history: z.array(z.strictObject({ code: milestoneCode, name: text, status: z.enum(PART_STATES) })).default([]),
+  history: z.array(z.strictObject({ code: milestoneCode, name: text, status: z.enum(PART_STATES) })).optional(),
   'build-log': z.array(logRow).optional(),
   /** How the Project page is presented (./page.ts). Written in the Stub. */
   page: pageBlock.optional(),
@@ -181,8 +181,8 @@ export interface Project extends ItemBase {
   roadmapItems: SubIssue[];
   /** The repo's GitHub milestones, read when the catalog loads unless `buildLog` is written; [] otherwise. */
   milestones: Milestone[];
-  /** Milestones from before the Roadmap, first in the Build log, in place of the closed milestones off the Roadmap. */
-  history: WrittenLogRow[];
+  /** Milestones from before the Roadmap, first in the Build log, in place of the closed milestones off the Roadmap; absent when not written (written as [], it hides them). */
+  history?: WrittenLogRow[];
   /** A written Build log, in place of the one worked out from the Roadmap and history. */
   buildLog?: WrittenLogRow[];
   /** The Stub's `page:` block. Without it, the Project page is the plain one. */
@@ -262,7 +262,7 @@ export function toProject(id: string, repo: string, isPrivate: boolean, f: z.inf
     roadmap: f.roadmap,
     roadmapItems: [],
     milestones: [],
-    history: f.history.map(toLogRow),
+    history: f.history?.map(toLogRow),
     buildLog: f['build-log']?.map(toLogRow),
     page: f.page,
   };

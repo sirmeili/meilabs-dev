@@ -6,7 +6,8 @@
 // - `build-log`, when written, is the whole log, as written.
 // - Else, in three parts:
 //   1. The history: closed milestones with no Roadmap items, in creation
-//      order (milestone number). `history`, when written, replaces this part.
+//      order (milestone number). `history`, when written (even as []), replaces
+//      this part.
 //   2. The Roadmap: the sub-issues of issue `roadmap`, in order, read when the
 //      catalog loads (./load.ts). A milestone is one row, where its first item
 //      sits; an item in no milestone is a row of its own, named by its title.
@@ -57,7 +58,7 @@ export function projectBuildLog(project: Project): BuildLog | undefined {
 
   const { roadmap, onRoadmap } = roadmapRows(project);
   const log: BuildLog = {
-    shown: project.history.length > 0 ? [...project.history] : milestonesOffRoadmap(project, 'closed', onRoadmap),
+    shown: project.history ? [...project.history] : milestonesOffRoadmap(project, 'closed', onRoadmap),
     morePlanned: [],
     moreBuilt: [],
     milestoneInProgress: roadmap.find((r) => r.isMilestone && r.row.state === 'In progress')?.row,

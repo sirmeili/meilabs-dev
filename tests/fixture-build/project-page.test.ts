@@ -450,6 +450,12 @@ describe('a Project page’s Build log (#69)', () => {
     ]);
   });
 
+  it('shows no history for a written empty history, even with closed milestones off the Roadmap (#75)', async () => {
+    expect(shown(await page('/projects/cleared/'))).toEqual([
+      [null, 'Tidy up', 'Planned', 'https://github.com/sirmeili/cleared/issues/2'],
+    ]);
+  });
+
   it('shows history, then the Roadmap’s items as rows of their own, for a repo with no milestones (#75)', async () => {
     expect(shown(await page('/projects/olden/'))).toEqual([
       ['M4', 'The old way', 'In progress', null],
