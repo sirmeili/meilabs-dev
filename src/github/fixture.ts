@@ -14,7 +14,8 @@
 //                                       to other issues in the same file; milestone puts
 //                                       it in a milestone in milestones.json
 //   repos/<owner>/<name>/milestones.json [{number, title, state, url?}] (any order); each
-//                                       one's issue counts are the issues.json issues in it
+//                                       one's issue counts are the issues.json issues in it,
+//                                       not pull requests
 //   repos/<owner>/<name>/pulls.json     [{number, title, state, headRef, url?, files?: [path, ...]}]
 //   repos/<owner>/<name>/branches/<branch>/<path>
 //                                       a file as it is on a branch (readFile with a ref)
@@ -212,7 +213,7 @@ export function createFixtureGitHubSource(dir: string): GitHubSource {
       const milestones = await readJson<FixtureMilestone[]>(path.join(repoDir(repo), 'milestones.json'), []);
       const issues = await readJson<FixtureIssue[]>(path.join(repoDir(repo), 'issues.json'), []);
       const count = (number: number, state: 'open' | 'closed') =>
-        issues.filter((i) => i.milestone === number && i.state === state).length;
+        issues.filter((i) => !i.isPullRequest && i.milestone === number && i.state === state).length;
       return milestones
         .map((m): Milestone => ({
           number: m.number,

@@ -188,7 +188,7 @@ describe('fixture GitHub source', () => {
     await expect(github.listSubIssues('sirmeili/unreadable', 1)).rejects.toBeInstanceOf(RepoUnreadableError);
   });
 
-  it('lists a repo’s milestones, open and closed, lowest number first, counting the issues in issues.json each holds', async () => {
+  it('lists a repo’s milestones, open and closed, lowest number first, counting the issues in issues.json each holds, not its pull requests', async () => {
     expect(await github.listMilestones('sirmeili/gizmo')).toEqual([
       { number: 1, title: 'M1 First light', state: 'open', openIssues: 1, closedIssues: 2, url: 'https://github.com/sirmeili/gizmo/milestone/1' },
       { number: 2, title: 'M0 Breadboard', state: 'closed', openIssues: 0, closedIssues: 0, url: 'https://github.com/sirmeili/gizmo/milestone/2' },
