@@ -13,7 +13,7 @@ import path from 'node:path';
 import type { Finding } from '../build-rules/index.ts';
 import { STUB_FOLDERS, linkIntoRepo, stubFile, type Project } from './model.ts';
 import { pageImages } from './page.ts';
-import { elementsNamed, eventAttributes, fixedColours, followsTheme, isSvg, outsideLinks, unfilledShapes } from './svg.ts';
+import { animatedLinks, elementsNamed, eventAttributes, fixedColours, followsTheme, isSvg, outsideLinks, unfilledShapes } from './svg.ts';
 
 /** The image folder as the Owner sees it, relative to the content root: "projects/<id>/". */
 export const imageFolder = (projectId: string) => `${STUB_FOLDERS.project}/${projectId}/`;
@@ -113,6 +113,13 @@ function unsafeWordmark({ svg, where }: InlinedSvg): Finding[] {
     findings.push({
       rule: 'unsafe-wordmark',
       message: `${where} has ${active.join(', ')}, which would run on the page; a Wordmark may only draw, so remove it`,
+    });
+  }
+  const animated = animatedLinks(svg);
+  if (animated.length > 0) {
+    findings.push({
+      rule: 'unsafe-wordmark',
+      message: `${where} has ${animated.join(', ')}, animating a link or an event attribute, which could make it run code or link outside itself on the page; a Wordmark may only draw, so remove it`,
     });
   }
   if (elementsNamed(svg, ['foreignObject']).length > 0) {

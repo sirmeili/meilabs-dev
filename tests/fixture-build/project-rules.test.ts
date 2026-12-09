@@ -136,10 +136,22 @@ describe('Project page build rules (#62)', () => {
   });
 
   it('fails the build when the Wordmark has an on… event attribute, which the page would run (#83)', async () => {
-    const error = await expectBuildError('a-project-wordmark-with-an-event-attribute', 'unsafe-wordmark');
+    const error = await expectBuildError('a-project-wordmark-with-an-event-attribute', 'unsafe-wordmark', 'projects/clicky.yaml');
 
     expect(error.message).toContain('projects/clicky.yaml: page.wordmark: projects/clicky/wordmark.svg');
     expect(error.message).toContain('onclick');
+  });
+
+  it('fails the build when the Wordmark animates an href or an on… attribute, which would get past those rules (#83)', async () => {
+    const error = await expectBuildError('a-project-wordmark-with-an-event-attribute', 'unsafe-wordmark', 'projects/animated.yaml');
+
+    expect(error.message).toContain('projects/animated.yaml: page.wordmark: projects/animated/wordmark.svg');
+    expect(error.message).toContain('<set attributeName="href">');
+    expect(error.message).toContain('<animate attributeName="xlink:href">');
+    expect(error.message).toContain('<set attributeName="onmouseover">');
+    expect(error.message).toContain('animat');
+    // Animating how it looks is fine.
+    expect(error.message).not.toContain('opacity');
   });
 
   it('fails the build when the Wordmark has a <foreignObject>, which would put other markup on the page (#83)', async () => {

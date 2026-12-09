@@ -189,6 +189,21 @@ export function eventAttributes(svg: string): string[] {
   return [...new Set(names.filter((name) => /^on/.test(name)))];
 }
 
+/** The SMIL elements that change another attribute's value over time. */
+const ANIMATIONS = new Set(['set', 'animate', 'animatetransform', 'animatemotion', 'animatecolor']);
+
+/**
+ * The animations in the SVG that set an href, an xlink:href or an on… event
+ * attribute, each once, as written: '<set attributeName="href">'.
+ */
+export function animatedLinks(svg: string): string[] {
+  const found = [...parseSvg(svg).querySelectorAll('*')]
+    .filter((el) => ANIMATIONS.has(el.localName.toLowerCase()))
+    .map((el) => [el.localName, (el.getAttribute('attributeName') ?? '').trim()])
+    .filter(([, name]) => /^(?:(?:xlink:)?href|on.*)$/i.test(name));
+  return [...new Set(found.map(([el, name]) => `<${el} attributeName="${name}">`))];
+}
+
 /** What an attribute links to: an href's value, or every url(…) in any other value (fill="url(#shade)", style="stroke: url(…)"). */
 function linkTargets({ name, value }: Attr): string[] {
   if (/^(?:xlink:)?href$/i.test(name)) return [value.trim()];
