@@ -20,6 +20,8 @@ Serve the build in the background, with the same `MEILABS_OUT_DIR`:
 MEILABS_OUT_DIR=<scratch>/out npx astro preview --host 127.0.0.1 --port 4330
 ```
 
+One preview server at a time, on port 4330, serving `<scratch>/out`, in every step that uses one (this one, the Sketch's, the Wordmark's): when one is already running and nothing has been rebuilt since, reuse it; before a build into `<scratch>/out`, stop it, and start it again after the build.
+
 Then shoot the Project page, whole, in both themes at desktop and phone width:
 
 ```

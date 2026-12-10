@@ -52,7 +52,7 @@ node .claude/skills/project-page/helper/sketch.ts <scratch>/sketch.svg [--privat
 
 It prints `errors`: `sketch-fixed-colour` (a colour that won't follow the theme, or a shape with no fill), `private-repo-leak`, and `sketch-frame` (not drawn on `viewBox="0 0 1000 520"`). Fix every one and run it again.
 
-Then put it in the draft, uncommitted, so the page can render it. On a run with names, first copy the Stub and the old `sketch.svg` to `<scratch>/before/`, so a no puts them back. Copy the Sketch to `projects/<id>/sketch.svg`, and write the Stub's `sketch:` after its `links`, as RollCall's Stub has it: `image: sketch.svg`, then each chosen screenshot's `image`, its `alt` (which Surface and which screen, as `screenshots.md`'s step 5 says) and its `box`. Build and serve the draft as in `approve.md`'s steps 1 and 2, and keep it serving.
+Then put it in the draft, uncommitted, so the page can render it. On a run with names, first copy the Stub and the old `sketch.svg` to `<scratch>/before/`, so a no puts them back. Copy the Sketch to `projects/<id>/sketch.svg`, and write the Stub's `sketch:` after its `links`, as RollCall's Stub has it: `image: sketch.svg`, then each chosen screenshot's `image`, its `alt` (which Surface and which screen, as `screenshots.md`'s step 5 says) and its `box`. Build and serve the draft as in `approve.md`'s steps 1 and 2, with its one preview server.
 
 Shoot the figure in both themes, at rest, fully sketched, and all screenshots:
 

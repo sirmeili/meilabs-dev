@@ -46,7 +46,7 @@ Check them against the build's Wordmark rules, and put each one that passes in t
 node .claude/skills/project-page/helper/wordmark.ts <scratch>/wordmark-a.svg <scratch>/wordmark-b.svg <scratch>/wordmark-c.svg [--private-repo <owner/name>] --page <scratch>/out/projects/<id>/index.html
 ```
 
-`--private-repo` when the read step said the repo is private. `--page` is the Project page as built from the draft: build it and serve it in the background as in `approve.md`'s steps 1 and 2, and keep it serving through this step (pages the helper writes later are served too). The helper prints, for each candidate, its `errors` (what fails the build), its `warnings` (`wordmark-fixed-colours`: no colour follows the theme) and, when it has no errors, `page`: a copy of the built page beside it, `wordmark-a.html`, with the candidate in the hero. Fix every error and run it again; a candidate with errors is never shown.
+`--private-repo` when the read step said the repo is private. `--page` is the Project page as built from the draft: build it and serve it in the background as in `approve.md`'s steps 1 and 2, with its one preview server, and reuse that server through this step (pages the helper writes later are served too). The helper prints, for each candidate, its `errors` (what fails the build), its `warnings` (`wordmark-fixed-colours`: no colour follows the theme) and, when it has no errors, `page`: a copy of the built page beside it, `wordmark-a.html`, with the candidate in the hero. Fix every error and run it again; a candidate with errors is never shown.
 
 Shoot each candidate's page:
 
