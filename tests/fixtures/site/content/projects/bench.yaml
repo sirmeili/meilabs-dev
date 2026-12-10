@@ -49,3 +49,15 @@ page:
             alt: The box's app
           - text: The app that reads it.
         - - text: A lamp.
+    # A grid Custom section with a long unbroken name and a long value, for how
+    # its rows fit at phone width (#100).
+    - heading: Parts on the bench
+      note: 3 parts
+      layout: grid
+      items:
+        - name: Walnut offcut
+          value: 2 left
+        - link: { label: https://example.com/a-very-long-part-address-with-no-spaces-to-break-at, url: https://example.com/part }
+          value: v2
+        - name: Reader board
+          value: on order since the spring, from a supplier abroad

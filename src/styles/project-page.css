@@ -79,6 +79,10 @@
 .custom-image img { display: block; max-width: 100%; height: auto; }
 .custom-image figcaption { font-size: 11px; color: var(--text-muted); }
 .custom-link { font-size: 12px; overflow-wrap: anywhere; }
+/* A grid row is a Build log row (.log-row, below) without the code column; a long value wraps, at most half the row, rather than widening it. */
+.log-row.custom-grid-row { grid-template-columns: minmax(0, 1fr) fit-content(50%); }
+.custom-grid-row .log-name { grid-column: 1; }
+.custom-grid-row .log-state { grid-column: 2; justify-self: end; white-space: normal; overflow-wrap: anywhere; text-align: right; }
 
 /* Surfaces (#65). Each card takes its shape from its screenshot (#60): a
    wide one spans the row, text left and screenshot right; a tall one (or

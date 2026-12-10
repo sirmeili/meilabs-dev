@@ -1,6 +1,6 @@
 # A public Project whose page: block writes the spec sheet, How it works,
 # Bench notes (#64), a Surface and Custom sections (#98), one of them
-# "Rendered with it", with catalog links (#99). Its meilabs file writes a
+# "Rendered with it", with catalog links (#99), and one a grid (#100). Its meilabs file writes a
 # Build log, so the Custom sections sit between the two.
 repo: sirmeili/benchtop
 page:
@@ -48,6 +48,17 @@ page:
       items:
         - - link: { project: rollcall }
         - - link: { label: Club newsletter, url: https://example.com/newsletter }
+    - heading: Parts on the bench
+      note: 4 parts
+      layout: grid
+      items:
+        - name: Walnut offcut
+          value: 2 left
+        - link: { label: Reader board, url: https://example.com/reader }
+          value: v2
+        - link: { project: rollcall }
+          value: In use
+        - name: Spare screws
 # Wins over the stats in sirmeili/benchtop's meilabs.yaml.
 stats:
   - value: 3

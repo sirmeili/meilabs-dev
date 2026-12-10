@@ -40,3 +40,15 @@ page:
       layout: cards
       items:
         - - image: box.png
+    # A grid row with both a name and a link (#100).
+    - heading: Both on a row
+      layout: grid
+      items:
+        - name: Fine
+        - name: Named
+          link: { label: And linked, url: https://example.com }
+    # A grid row with neither a name nor a link (#100).
+    - heading: Neither on a row
+      layout: grid
+      items:
+        - value: Just a value

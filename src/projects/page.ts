@@ -182,9 +182,26 @@ const cardsSection = z.strictObject({
   items: z.array(z.array(cardElement).min(1)).min(1),
 });
 
-export const customSection = z.discriminatedUnion('layout', [cardsSection]);
+/** One row of a grid: exactly one of a plain-text `name` or a `link`, with an optional `value` on the right. */
+const gridRow = z.union(
+  [
+    z.strictObject({ name: text, value: text.optional() }),
+    z.strictObject({ link: customLink, value: text.optional() }),
+  ],
+  { error: 'must have exactly one of name or link, and an optional value: { name, value? } or { link: { label, url } | { project } | { prototype }, value? }' },
+);
+
+/** `grid`: tight rows in the Build log's style, each a name or link on the left and an optional value on the right. */
+const gridSection = z.strictObject({
+  ...customHead,
+  layout: z.literal('grid'),
+  items: z.array(gridRow).min(1),
+});
+
+export const customSection = z.discriminatedUnion('layout', [cardsSection, gridSection]);
 export type CustomSection = z.infer<typeof customSection>;
 export type CardElement = z.infer<typeof cardElement>;
+export type GridRow = z.infer<typeof gridRow>;
 export type CustomLink = z.infer<typeof customLink>;
 
 const custom = {

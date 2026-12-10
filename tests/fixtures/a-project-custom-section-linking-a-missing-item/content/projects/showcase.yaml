@@ -1,5 +1,5 @@
 # A Custom section's card links name a Project and a Prototype that aren't
-# in the catalog: broken-ref for each (#99).
+# in the catalog: broken-ref for each (#99). So does a grid row's (#100).
 repo: sirmeili/showcase
 page:
   custom:
@@ -11,3 +11,9 @@ page:
           - text: It isn't here.
           - link: { project: ghost }
         - - link: { prototype: phantom }
+    - heading: Parts list
+      layout: grid
+      items:
+        - name: A real part
+        - link: { project: wraith }
+          value: Gone
