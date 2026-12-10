@@ -156,3 +156,46 @@ describe('the handoff helper', () => {
     expect(run.stdout).toBe('');
   });
 });
+
+describe('a table the helper refuses', () => {
+  const refuses = async (table: unknown, why: RegExp, args?: string[]) => {
+    const s = await setup();
+    const made = await s.helper(table, args);
+    expect(made.status).toBe(1);
+    expect(made.stdout).toBe('');
+    expect(made.stderr).toMatch(why);
+  };
+
+  it('an open milestone before a closed one', () =>
+    refuses(
+      [
+        { title: 'M4 Enclosure', state: 'open', issues: [87] },
+        { title: 'M1 Server core', state: 'closed', issues: [6] },
+      ],
+      /M1 Server core.*closed.*after.*open/,
+    ));
+
+  it('an issue in two milestones', () =>
+    refuses(
+      [
+        { title: 'M1 Server core', state: 'closed', issues: [6] },
+        { title: 'M2 Web UI', state: 'closed', issues: [11, 6] },
+      ],
+      /#6.*M1 Server core.*M2 Web UI/,
+    ));
+
+  it('a title twice', () =>
+    refuses(
+      [
+        { title: 'M1 Server core', state: 'closed', issues: [6] },
+        { title: 'M1 Server core', state: 'open', issues: [7] },
+      ],
+      /M1 Server core.*twice/,
+    ));
+
+  it('a row that is not a milestone', () => refuses([{ title: 'M1', state: 'done', issues: ['6'] }], /row 1/));
+
+  it('no table', () => refuses({ title: 'M1 Server core', state: 'closed', issues: [] }, /list/));
+
+  it('a repo that is not owner/name', () => refuses([], /owner\/name/, ['--repo', 'lab']));
+});

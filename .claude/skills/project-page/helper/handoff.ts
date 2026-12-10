@@ -11,6 +11,11 @@
 // a closed one only after its issues are assigned, prints one line per
 // milestone ("M1 Server core → #3 (closed, 2 issues)") and stops on the first
 // failure. It only writes the script: it never runs `gh` itself.
+//
+// It refuses (exit 1, the reason on stderr) a table that isn't a list of such
+// rows, an open milestone before a closed one (closed ones are created first,
+// since their creation order is the Build log's order), a title twice, or an
+// issue in two milestones.
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 
@@ -50,9 +55,51 @@ function script(repo: string, table: Milestone[]): string {
   return `${lines.join('\n')}\n`;
 }
 
-const { values, positionals } = parseArgs({ options: { repo: { type: 'string' } }, allowPositionals: true });
-if (!values.repo) fail('usage: handoff.ts --repo owner/name <table.json>');
-if (positionals.length !== 1) fail('usage: handoff.ts --repo owner/name <table.json>');
+const isMilestone = (row: unknown): row is Milestone => {
+  const r = row as Partial<Milestone> | null;
+  return (
+    typeof r === 'object' &&
+    r !== null &&
+    typeof r.title === 'string' &&
+    r.title.trim() !== '' &&
+    (r.state === 'closed' || r.state === 'open') &&
+    Array.isArray(r.issues) &&
+    r.issues.every((i) => Number.isInteger(i) && i > 0)
+  );
+};
 
-const table = JSON.parse(await readFile(positionals[0], 'utf8')) as Milestone[];
-process.stdout.write(script(values.repo, table));
+/** The table, or the reason it can't be turned into a script. */
+function readTable(data: unknown): Milestone[] {
+  if (!Array.isArray(data)) fail('the milestone table must be a list of {title, state, issues} rows');
+  const titles = new Set<string>();
+  const issueIn = new Map<number, string>();
+  let openSeen: string | undefined;
+  data.forEach((row, at) => {
+    if (!isMilestone(row)) {
+      fail(`row ${at + 1} must be {title, state: "closed" | "open", issues: [issue numbers]}: ${JSON.stringify(row)}`);
+    }
+    if (titles.has(row.title)) fail(`${row.title} is in the table twice`);
+    titles.add(row.title);
+    if (row.state === 'open') openSeen ??= row.title;
+    else if (openSeen) fail(`${row.title} is closed but comes after open ${openSeen}: closed milestones go first`);
+    for (const issue of row.issues) {
+      const other = issueIn.get(issue);
+      if (other) fail(`#${issue} is in both ${other} and ${row.title}`);
+      issueIn.set(issue, row.title);
+    }
+  });
+  return data;
+}
+
+const USAGE = 'usage: handoff.ts --repo owner/name <table.json>';
+const { values, positionals } = parseArgs({ options: { repo: { type: 'string' } }, allowPositionals: true });
+if (positionals.length !== 1) fail(USAGE);
+if (!values.repo || !/^[\w.-]+\/[\w.-]+$/.test(values.repo)) fail(`--repo must be owner/name. ${USAGE}`);
+
+let data: unknown;
+try {
+  data = JSON.parse(await readFile(positionals[0], 'utf8'));
+} catch (e) {
+  fail(`can't read the milestone table ${positionals[0]}: ${(e as Error).message}`);
+}
+process.stdout.write(script(values.repo, readTable(data)));
