@@ -49,3 +49,22 @@ page:
             alt: The box's app
           - text: The app that reads it.
         - - text: A lamp.
+    # Two prose sections, one image on each side, for how the image sits
+    # beside the text and stacks above it at phone width (#101).
+    - heading: How the bench began
+      layout: prose
+      items:
+        - image: bench.png
+          alt: The first bench
+          caption: The first bench, in the garage.
+        - text: The bench began as a plank across two trestles in the garage, with a *soldering iron* and a lamp clamped to one end.
+        - text: Over a winter it grew shelves, a pegboard and a power strip, and the plank became a worktop cut to fit the wall.
+        - text: Now it holds the readers, the boards waiting to be flashed and the boxes they go into.
+    - heading: Where it stands now
+      layout: prose
+      items:
+        - image: phone.png
+          alt: The bench today
+          side: left
+        - text: It stands under the window now, where the light is good in the morning and the cables reach the router.
+        - text: The pegboard holds every tool the readers need, and nothing else.
