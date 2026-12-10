@@ -6,6 +6,7 @@
 // Laid out as the canvas draws it (#60): a grid of cells, each with the code,
 // the name and a status chip, and a heading that counts the Built milestones.
 import { milestoneCount, type BuildLog, type BuildLogRow } from '../../projects/build-log.ts';
+import { FIXED_SECTION_TITLES } from '../../projects/page.ts';
 
 interface Props {
   log?: BuildLog;
@@ -24,7 +25,7 @@ const folds = log
 {log && (
   <section class="block project-build-log" aria-labelledby="build-log-title">
     <div class="section-head">
-      <h2 class="section-title mono" id="build-log-title">Build log</h2>
+      <h2 class="section-title mono" id="build-log-title">{FIXED_SECTION_TITLES.buildLog}</h2>
       <span class="section-rule" aria-hidden="true"></span>
       {count && count.total > 0 && <span class="section-note log-count mono">{count.built} of {count.total} milestones</span>}
     </div>

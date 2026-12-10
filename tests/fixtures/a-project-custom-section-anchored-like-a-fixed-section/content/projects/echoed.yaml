@@ -1,0 +1,13 @@
+# A Custom section whose heading differs from the fixed Build log section's
+# title but makes the same anchor, "build-log" (#97).
+repo: sirmeili/echoed
+page:
+  custom:
+    - heading: Made with it
+      layout: cards
+      items:
+        - - text: A box.
+    - heading: Build-log!
+      layout: cards
+      items:
+        - - text: Another box.

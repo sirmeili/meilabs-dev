@@ -1,0 +1,13 @@
+# Custom sections headed like ids the page already has: "Main" (the layout's
+# <main>) and "Build log title" (the Build log's heading) (#97).
+repo: sirmeili/anchored
+page:
+  custom:
+    - heading: Main
+      layout: grid
+      items:
+        - name: Kiosk
+    - heading: Build log title
+      layout: grid
+      items:
+        - name: Badge reader

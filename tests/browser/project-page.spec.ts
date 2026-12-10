@@ -340,6 +340,41 @@ test('at phone width a prose Custom section’s image stacks full-width above it
   expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
 });
 
+// Grid and prose Custom sections follow the theme toggle, like cards (#100, #101).
+for (const [layout, heading, textSelector] of [
+  ['grid', 'Parts on the bench', '.log-name'],
+  ['prose', 'How the bench began', '.custom-text'],
+] as const) {
+  test(`a ${layout} Custom section follows the theme toggle, its text readable on its background in light and dark`, async ({ page }) => {
+    const section = page.getByRole('region', { name: heading });
+    const colours = () =>
+      section.locator(textSelector).first().evaluate((text) => {
+        // The colour behind the text: the nearest ancestor's that isn't transparent.
+        let el: Element | null = text;
+        let background = 'rgba(0, 0, 0, 0)';
+        while (el && background === 'rgba(0, 0, 0, 0)') {
+          background = getComputedStyle(el).backgroundColor;
+          el = el.parentElement;
+        }
+        return { background, text: getComputedStyle(text).color };
+      });
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await page.goto('/projects/bench/');
+    await expect(section).toBeVisible();
+    const light = await colours();
+    expect(light.text).not.toBe(light.background);
+
+    await page.getByRole('button', { name: 'Colour theme: system' }).click();
+    await page.getByRole('menuitemradio', { name: 'Dark' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+    await expect.poll(async () => (await colours()).background).not.toBe(light.background);
+    const dark = await colours();
+    expect(dark.text).not.toBe(dark.background);
+    expect(dark.text).not.toBe(light.text);
+  });
+}
+
 // The site fixture's Bench also has a grid Custom section (#100).
 const gridSection = (page: Page) => page.getByRole('region', { name: 'Parts on the bench' });
 

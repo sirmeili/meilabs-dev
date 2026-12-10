@@ -1,0 +1,17 @@
+# Two Custom sections whose headings differ but make the same anchor: "C++"
+# and "C" are both "c" (#97).
+repo: sirmeili/twinned
+page:
+  custom:
+    - heading: C++
+      layout: cards
+      items:
+        - - text: A box.
+    - heading: Also on the bench
+      layout: cards
+      items:
+        - - text: A jig.
+    - heading: C
+      layout: cards
+      items:
+        - - text: Another box.

@@ -414,4 +414,18 @@ describe('Custom section headings (#102)', () => {
     expect(error.message).toContain('projects/twinned.yaml: page.custom[2].heading');
     expect(error.message).toContain('page.custom[0]');
   });
+
+  it('fails the build on two Custom sections whose different headings make the same anchor, naming the later one', async () => {
+    const error = await expectBuildError('a-project-with-two-custom-sections-anchored-alike', 'duplicate-heading');
+
+    expect(error.message).toContain('projects/twinned.yaml: page.custom[2].heading');
+    expect(error.message).toContain('page.custom[0]');
+  });
+
+  it('fails the build on a Custom section whose heading makes a fixed section’s anchor', async () => {
+    const error = await expectBuildError('a-project-custom-section-anchored-like-a-fixed-section', 'duplicate-heading');
+
+    expect(error.message).toContain('projects/echoed.yaml: page.custom[1].heading');
+    expect(error.message).toContain('Build log');
+  });
 });

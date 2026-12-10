@@ -7,7 +7,7 @@
 // the sheet when it has no rows.
 import { formatDay } from '../../entries/model.ts';
 import type { ProjectFacts } from '../../projects/facts.ts';
-import type { ProjectPage } from '../../projects/page.ts';
+import { FIXED_SECTION_TITLES, type ProjectPage } from '../../projects/page.ts';
 import SpecRow from './SpecRow.astro';
 
 interface Props {
@@ -22,7 +22,7 @@ const hasRows = page.spec.length > 0 || languages.length > 0 || release || start
 ---
 {hasRows && (
   <section class="block project-spec-sheet" aria-labelledby="project-spec-sheet-title">
-    <h2 class="section-title mono" id="project-spec-sheet-title">Spec sheet</h2>
+    <h2 class="section-title mono" id="project-spec-sheet-title">{FIXED_SECTION_TITLES.specSheet}</h2>
     <div class="spec mono">
       {page.spec.map((row) => <SpecRow label={row.key} value={row.value} />)}
       {languages.length > 0 && <SpecRow label="Languages" value={languages.join(', ')} />}

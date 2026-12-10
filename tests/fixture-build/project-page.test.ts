@@ -350,6 +350,15 @@ describe('a Project page’s Custom sections (#98)', () => {
     expect(also.querySelector('h2')?.id).not.toBe(head?.querySelector('h2')?.id);
   });
 
+  it('are anchored apart from the page’s own ids, even when headed like one ("Main", "Build log title")', async () => {
+    const doc = await page('/projects/anchored/');
+    const ids = [...doc.querySelectorAll('[id]')].map((el) => el.id);
+
+    expect(customSections(doc).map((s) => text(s.querySelector('h2')))).toEqual(['Main', 'Build log title']);
+    expect(ids).toContain('main');
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it('show a cards section as one card per item, each with its elements in written order', async () => {
     const [made] = customSections(await page('/projects/benchtop/'));
     const cards = [...made.querySelectorAll('.custom-card')];

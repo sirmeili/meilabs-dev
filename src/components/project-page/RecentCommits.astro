@@ -3,6 +3,7 @@
 import CommitList from '../CommitList.astro';
 import type { Project } from '../../projects/model.ts';
 import type { itemCommits } from '../../projects/catalog.ts';
+import { FIXED_SECTION_TITLES } from '../../projects/page.ts';
 
 interface Props {
   project: Project;
@@ -14,7 +15,7 @@ const { project, commits } = Astro.props;
 {!project.private && (
   <section class="block item-history" aria-labelledby="history-heading">
     <div class="section-divider">
-      <h2 id="history-heading" class="section-label mono">RECENT COMMITS</h2>
+      <h2 id="history-heading" class="section-label mono">{FIXED_SECTION_TITLES.recentCommits.toUpperCase()}</h2>
       <div class="section-line" aria-hidden="true"></div>
     </div>
     <div class="card mono">
