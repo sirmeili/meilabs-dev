@@ -1,4 +1,4 @@
 # A Wordmark that is a PNG, which the page cannot inline.
 repo: sirmeili/pictured
 page:
-  wordmark: logo.png
+  wordmark: wordmark.png

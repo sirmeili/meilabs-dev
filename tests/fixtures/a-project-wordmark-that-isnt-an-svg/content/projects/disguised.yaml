@@ -1,4 +1,4 @@
 # A Wordmark named .svg that is a PNG inside, which the page cannot inline.
 repo: sirmeili/disguised
 page:
-  wordmark: logo.svg
+  wordmark: wordmark.svg

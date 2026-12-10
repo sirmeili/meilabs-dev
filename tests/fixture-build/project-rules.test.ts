@@ -110,14 +110,14 @@ describe('Project page build rules (#62)', () => {
     const error = await expectBuildError('a-project-wordmark-that-isnt-an-svg', 'invalid-page-block', 'projects/pictured.yaml');
 
     expect(error.message).toContain('page.wordmark');
-    expect(error.message).toContain('logo.png');
+    expect(error.message).toContain('wordmark.png');
   });
 
   it('fails the build when the Wordmark isn’t an SVG inside, whatever its name (#82)', async () => {
     const error = await expectBuildError('a-project-wordmark-that-isnt-an-svg', 'invalid-wordmark');
 
     expect(error.message).toContain('projects/disguised.yaml: page.wordmark');
-    expect(error.message).toContain('projects/disguised/logo.svg');
+    expect(error.message).toContain('projects/disguised/wordmark.svg');
   });
 
   it('fails the build when the Wordmark has a <style> element, whose rules would restyle the page’s other SVGs (#83)', async () => {
