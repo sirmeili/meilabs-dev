@@ -40,16 +40,38 @@ const PAGE = `<!doctype html>
 <div class="window" style="position: absolute; top: 200px; left: 40px; box-sizing: border-box; width: 300px; height: 120px; border: 1px solid">One part of the page</div></main></body>
 </html>`;
 
+/**
+ * A Sketch figure, cut down: its slider named as the site names it, and, as
+ * the site's script does, dragging it moves the wipe. Here the wipe colours
+ * the figure, from all sketch (0) to all screenshots (100), so a shot shows
+ * where the slider was left. The page rests at 66, as the site's does.
+ */
+const FIGURE = `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><style>body { margin: 0 } .sketch-figure { width: 300px; height: 120px }</style></head>
+<body><figure class="sketch-figure"></figure>
+<input class="sketch-slider" type="range" min="0" max="100" value="66" aria-label="Sketch to screenshots">
+<script>
+  const figure = document.querySelector('.sketch-figure');
+  const slider = document.querySelector('.sketch-slider');
+  const paint = () => { figure.style.background = 'rgb(' + Math.round(slider.value * 2.55) + ', 0, 0)'; };
+  slider.addEventListener('input', paint);
+  paint();
+</script></body>
+</html>`;
+
 let server: http.Server;
 let url: string;
+let figureUrl: string;
 
 beforeAll(async () => {
-  server = http.createServer((_req, res) => {
+  server = http.createServer((req, res) => {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    res.end(PAGE);
+    res.end(req.url === '/figure' ? FIGURE : PAGE);
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+  figureUrl = `${url}figure`;
 });
 
 afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
@@ -151,6 +173,42 @@ describe('shooting a page', () => {
 
     expect(run.status).not.toBe(0);
     expect(run.stderr).toContain('sepia');
+    expect(await readdir(out)).toEqual([]);
+  });
+});
+
+describe('shooting the Sketch figure at a wipe', () => {
+  it('drags the Sketch figure to the wipe given before it shoots, so 0 is fully sketched', async () => {
+    const out = await mkdtemp(path.join(os.tmpdir(), 'project-page-shoot-'));
+    const at = (name: string, ...wipe: string[]) =>
+      shoot(figureUrl, '--out', out, '--name', name, '--theme', 'light', '--width', '1280', '--selector', '.sketch-figure', ...wipe);
+
+    const runs = [await at('rest'), await at('sketched', '--wipe', '0'), await at('shots', '--wipe', '100')];
+
+    for (const run of runs) expect(run.status, run.stderr).toBe(0);
+    const png = (name: string) => readFile(path.join(out, `${name}-light-1280.png`));
+    expect((await png('sketched')).equals(await png('rest'))).toBe(false);
+    expect((await png('sketched')).equals(await png('shots'))).toBe(false);
+    expect((await png('rest')).equals(await png('shots'))).toBe(false);
+  });
+
+  it('fails when the page has no Sketch figure to drag', async () => {
+    const out = await mkdtemp(path.join(os.tmpdir(), 'project-page-shoot-'));
+
+    const run = await shoot(url, '--out', out, '--theme', 'light', '--width', '1280', '--wipe', '0');
+
+    expect(run.status).not.toBe(0);
+    expect(run.stderr).toContain('no Sketch figure');
+    expect(await readdir(out)).toEqual([]);
+  });
+
+  it('refuses a wipe outside 0 to 100', async () => {
+    const out = await mkdtemp(path.join(os.tmpdir(), 'project-page-shoot-'));
+
+    const run = await shoot(figureUrl, '--out', out, '--wipe', '120');
+
+    expect(run.status).not.toBe(0);
+    expect(run.stderr).toContain('--wipe must be a whole number from 0 to 100: 120');
     expect(await readdir(out)).toEqual([]);
   });
 });

@@ -5,7 +5,7 @@
 //
 //   node .claude/skills/project-page/helper/shoot.ts <url> --out <dir>
 //     [--name shot] [--theme dark,light] [--width 1280,390] [--scale 1]
-//     [--selector <css>] [--full-page]
+//     [--selector <css>] [--full-page] [--wipe <0-100>]
 //
 // Writes <out>/<name>-<theme>-<width>.png for every theme and width, and
 // prints the files' paths as a JSON list. A width of 480 or less is shot as a
@@ -14,7 +14,10 @@
 // shot is 780 pixels wide, as RollCall's screenshots are. --selector shoots
 // only the first element it matches (one screen of a design file, a rendered
 // terminal), and fails when nothing matches. --full-page shoots the whole
-// page, not just the window.
+// page, not just the window. --wipe drags the Sketch figure's slider
+// ("Sketch to screenshots") to that percent before each shot: 0 is fully
+// sketched, 100 all screenshots; without it the figure is at rest. It fails
+// when the page has no Sketch figure.
 //
 // The theme is set the way the site's toggle sets it: localStorage
 // `meilabs-theme` is written before the page's own scripts run, so its
@@ -36,6 +39,8 @@ type Theme = (typeof THEMES)[number];
 /** The site's localStorage key for the toggle's choice (src/scripts/theme-picker.ts). */
 const THEME_KEY = 'meilabs-theme';
 const PHONE_MAX_WIDTH = 480;
+/** The Sketch figure's slider, as src/components/project-page/Sketch.astro names it. */
+const SKETCH_SLIDER = 'Sketch to screenshots';
 
 function fail(message: string): never {
   console.error(message);
@@ -54,9 +59,10 @@ const { values, positionals } = parseArgs({
     scale: { type: 'string', default: '1' },
     selector: { type: 'string' },
     'full-page': { type: 'boolean', default: false },
+    wipe: { type: 'string' },
   },
 });
-const usage = 'usage: shoot.ts <url> --out <dir> [--name shot] [--theme dark,light] [--width 1280,390] [--scale 1] [--selector <css>] [--full-page]';
+const usage = 'usage: shoot.ts <url> --out <dir> [--name shot] [--theme dark,light] [--width 1280,390] [--scale 1] [--selector <css>] [--full-page] [--wipe <0-100>]';
 const url = positionals[0];
 if (!url || positionals.length > 1 || !values.out) fail(usage);
 if (!/^(https?|file):/.test(url)) fail(`not a URL: ${url}`);
@@ -68,6 +74,8 @@ const widths = list(values.width).map(Number);
 if (widths.length === 0 || widths.some((w) => !Number.isInteger(w) || w <= 0)) fail(`--width must be whole numbers of pixels: ${values.width}`);
 const scale = Number(values.scale);
 if (!(scale > 0)) fail(`--scale must be a positive number: ${values.scale}`);
+const wipe = values.wipe;
+if (wipe !== undefined && !(/^\d+$/.test(wipe) && Number(wipe) <= 100)) fail(`--wipe must be a whole number from 0 to 100: ${wipe}`);
 
 const out = path.resolve(values.out);
 await mkdir(out, { recursive: true });
@@ -99,6 +107,11 @@ try {
       const page = await context.newPage();
       const response = await page.goto(url, { waitUntil: 'load' }).catch((e: Error) => fail(`couldn't load ${url}: ${e.message}`));
       if (response && !response.ok()) fail(`couldn't load ${url}: ${response.status()}`);
+      if (wipe !== undefined) {
+        const slider = page.getByRole('slider', { name: SKETCH_SLIDER }).first();
+        if ((await slider.count()) === 0) fail(`no Sketch figure on the page to drag to --wipe ${wipe}: ${url}`);
+        await slider.fill(String(Number(wipe)));
+      }
       await page.evaluate(async () => {
         await document.fonts.ready;
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
