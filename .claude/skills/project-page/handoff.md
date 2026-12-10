@@ -36,7 +36,7 @@ Read `handoff-template.md` (in this folder) now: it's the Handoff's shape and ea
 3. **`stats:`** (`stats` missing). Each stat from something the repo shows, with its source. When you find none, ask the Owner for them; with no answer, leave `stats:` out and say so.
 4. **The `AGENTS.md` note** (`agents-note` missing), from the template.
 5. **`meilabs.yaml` itself** (`meilabs-file` missing). The whole file: `name`, `summary`, `status` and the items above, each from the repo's README, or asked.
-6. **The Wordmark**, only when the page phase draws one: offer it as the optional section.
+6. **The Wordmark** comes later: the page phase's Wordmark step (`wordmark.md`) adds it to this Handoff when it draws a new one.
 
 Show the Owner the whole Handoff, and revise until they say it's right.
 

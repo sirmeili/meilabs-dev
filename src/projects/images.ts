@@ -51,7 +51,7 @@ export async function readInlinedSvg(contentRoot: string, project: Project, fiel
 }
 
 /** A private Project's inlined SVG may not link into its repo, since the page inlines it (private-repo-leak). */
-export function privateRepoLeak(project: Project, { svg, where }: InlinedSvg): Finding[] {
+export function privateRepoLeak(project: Pick<Project, 'private' | 'repo'>, { svg, where }: InlinedSvg): Finding[] {
   return project.private && linkIntoRepo(svg, project.repo)
     ? [{ rule: 'private-repo-leak', message: `${where} links into the private repo ${project.repo}, and the page inlines it` }]
     : [];
