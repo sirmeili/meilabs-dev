@@ -36,7 +36,8 @@ const PAGE = `<!doctype html>
   main { padding: 24px; }
 </style>
 </head>
-<body><main><h1>A fixture page</h1><p>Shot in each theme and width.</p></main></body>
+<body><main><h1>A fixture page</h1><p>Shot in each theme and width.</p>
+<div class="window" style="position: absolute; top: 200px; left: 40px; box-sizing: border-box; width: 300px; height: 120px; border: 1px solid">One part of the page</div></main></body>
 </html>`;
 
 let server: http.Server;
@@ -102,6 +103,45 @@ describe('shooting a page', () => {
 
     expect(run.status, run.stderr).toBe(0);
     expect(JSON.parse(run.stdout)).toEqual([path.join(out, 'shot-light-390.png')]);
+  });
+
+  it('shoots at a device scale, so a 2x shot has twice the pixels of its width', async () => {
+    const out = await mkdtemp(path.join(os.tmpdir(), 'project-page-shoot-'));
+
+    const run = await shoot(url, '--out', out, '--name', 'page', '--theme', 'light', '--width', '840,390', '--scale', '2');
+
+    expect(run.status, run.stderr).toBe(0);
+    expect(pngSize(await readFile(path.join(out, 'page-light-840.png')))).toEqual({ width: 1680, height: 1800 });
+    expect(pngSize(await readFile(path.join(out, 'page-light-390.png')))).toEqual({ width: 780, height: 1688 });
+  });
+
+  it('refuses a scale that is not a positive number', async () => {
+    const out = await mkdtemp(path.join(os.tmpdir(), 'project-page-shoot-'));
+
+    const run = await shoot(url, '--out', out, '--scale', 'big');
+
+    expect(run.status).not.toBe(0);
+    expect(run.stderr).toContain('--scale must be a positive number: big');
+    expect(await readdir(out)).toEqual([]);
+  });
+
+  it('shoots only the element a selector names, at its size', async () => {
+    const out = await mkdtemp(path.join(os.tmpdir(), 'project-page-shoot-'));
+
+    const run = await shoot(url, '--out', out, '--name', 'part', '--theme', 'dark', '--width', '1280', '--scale', '2', '--selector', '.window');
+
+    expect(run.status, run.stderr).toBe(0);
+    expect(pngSize(await readFile(path.join(out, 'part-dark-1280.png')))).toEqual({ width: 600, height: 240 });
+  });
+
+  it('fails, naming the selector, when nothing on the page matches it', async () => {
+    const out = await mkdtemp(path.join(os.tmpdir(), 'project-page-shoot-'));
+
+    const run = await shoot(url, '--out', out, '--theme', 'dark', '--width', '1280', '--selector', '.missing');
+
+    expect(run.status).not.toBe(0);
+    expect(run.stderr).toContain('nothing on the page matches .missing');
+    expect(await readdir(out)).toEqual([]);
   });
 
   it('refuses a theme the site has no toggle for', async () => {

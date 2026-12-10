@@ -4,12 +4,17 @@
 // and Wordmark candidates.
 //
 //   node .claude/skills/project-page/helper/shoot.ts <url> --out <dir>
-//     [--name shot] [--theme dark,light] [--width 1280,390] [--full-page]
+//     [--name shot] [--theme dark,light] [--width 1280,390] [--scale 1]
+//     [--selector <css>] [--full-page]
 //
 // Writes <out>/<name>-<theme>-<width>.png for every theme and width, and
 // prints the files' paths as a JSON list. A width of 480 or less is shot as a
-// phone (844 high, touch, 3x scale off); a wider one 900 high, as the site's
-// browser tests do. --full-page shoots the whole page, not just the window.
+// phone (844 high, touch); a wider one 900 high, as the site's
+// browser tests do. --scale is the device pixel ratio: at 2 a 390-wide phone
+// shot is 780 pixels wide, as RollCall's screenshots are. --selector shoots
+// only the first element it matches (one screen of a design file, a rendered
+// terminal), and fails when nothing matches. --full-page shoots the whole
+// page, not just the window.
 //
 // The theme is set the way the site's toggle sets it: localStorage
 // `meilabs-theme` is written before the page's own scripts run, so its
@@ -46,10 +51,12 @@ const { values, positionals } = parseArgs({
     name: { type: 'string', default: 'shot' },
     theme: { type: 'string', default: THEMES.join(',') },
     width: { type: 'string', default: '1280,390' },
+    scale: { type: 'string', default: '1' },
+    selector: { type: 'string' },
     'full-page': { type: 'boolean', default: false },
   },
 });
-const usage = 'usage: shoot.ts <url> --out <dir> [--name shot] [--theme dark,light] [--width 1280,390] [--full-page]';
+const usage = 'usage: shoot.ts <url> --out <dir> [--name shot] [--theme dark,light] [--width 1280,390] [--scale 1] [--selector <css>] [--full-page]';
 const url = positionals[0];
 if (!url || positionals.length > 1 || !values.out) fail(usage);
 if (!/^(https?|file):/.test(url)) fail(`not a URL: ${url}`);
@@ -59,6 +66,8 @@ const themes = list(values.theme);
 for (const theme of themes) if (!(THEMES as readonly string[]).includes(theme)) fail(`unknown theme ${theme}: use ${THEMES.join(' or ')}`);
 const widths = list(values.width).map(Number);
 if (widths.length === 0 || widths.some((w) => !Number.isInteger(w) || w <= 0)) fail(`--width must be whole numbers of pixels: ${values.width}`);
+const scale = Number(values.scale);
+if (!(scale > 0)) fail(`--scale must be a positive number: ${values.scale}`);
 
 const out = path.resolve(values.out);
 await mkdir(out, { recursive: true });
@@ -72,6 +81,7 @@ try {
       const context = await browser.newContext({
         viewport: { width, height: phone ? 844 : 900 },
         isMobile: phone,
+        deviceScaleFactor: scale,
         hasTouch: phone,
         colorScheme: theme,
         reducedMotion: 'reduce',
@@ -94,7 +104,13 @@ try {
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       });
       const file = path.join(out, `${values.name}-${theme}-${width}.png`);
-      await page.screenshot({ path: file, fullPage: values['full-page'] });
+      if (values.selector) {
+        const element = await page.$(values.selector).catch((e: Error) => fail(`bad --selector ${values.selector}: ${e.message}`));
+        if (!element) fail(`nothing on the page matches ${values.selector}: ${url}`);
+        await element.screenshot({ path: file });
+      } else {
+        await page.screenshot({ path: file, fullPage: values['full-page'] });
+      }
       written.push(file);
       await context.close();
     }

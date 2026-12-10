@@ -2,14 +2,14 @@
 
 You draft the Stub's `page:` block from the Project's repo, ask the Owner only what the repo can't answer, and write the draft on the Project's branch. RollCall's Stub, `projects/rollcall.yaml`, is the worked example: match its shape and its voice.
 
-The **sections** this phase writes are the text ones: `tagline`, `chips`, `links`, `spec`, `steps`, `surfaces` and `bench`. `wordmark` is the Wordmark step's (`wordmark.md`). `screenshots` and `sketch` aren't built yet: leave them as they are and list them as still missing in the approval step.
+The **sections** this phase writes are the text ones: `tagline`, `chips`, `links`, `spec`, `steps`, `surfaces` and `bench`. `screenshots` is the screenshots step's (`screenshots.md`), and `wordmark` the Wordmark step's (`wordmark.md`), in that order after this one. `sketch` isn't built yet: leave it as it is and list it as still missing in the approval step.
 
 ## 1. Know which sections to write
 
 - **No names:** the sections in the read step's `page.missing`. Every other section, and every line outside `page:`, stays exactly as it is.
 - **Names:** only those sections, whether written or not.
 
-When that leaves no text section to write, go to the Wordmark step if `wordmark` is named or missing (see the end of this file); otherwise go straight to the approval step if the branch holds a draft not yet committed; otherwise tell the Owner there's nothing to write, and stop.
+When that leaves no text section to write, go to the screenshots step if `screenshots` is named or missing, or to the Wordmark step if `wordmark` is (see the end of this file); otherwise go straight to the approval step if the branch holds a draft not yet committed; otherwise tell the Owner there's nothing to write, and stop.
 
 ## 2. Read what the sections need
 
@@ -94,6 +94,7 @@ Fix every error in the sections you wrote. An error elsewhere, report to the Own
 When a section you wrote makes another stale, tell the Owner and offer to update it; change it only on their yes. For example:
 
 - a Surface added or removed: the kicker's kind label, and the Sketch;
+- a Surface added: its screenshot (`screenshots`);
 - a part added: the chips and the spec.
 
-Then, when `wordmark` is named or missing, read `wordmark.md` and follow it: it ends in the approval step. Otherwise read `approve.md` and follow it.
+Then, when `screenshots` is named or missing, read `screenshots.md` and follow it. Otherwise, when `wordmark` is named or missing, read `wordmark.md` and follow it: it ends in the approval step. Otherwise read `approve.md` and follow it.
