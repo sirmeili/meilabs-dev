@@ -22,14 +22,14 @@ What you never do:
 
 `/project-page <id> [<section>...]`. With no section names, the run fills only what's missing and leaves what's written alone. With names, it rewrites only those sections.
 
-Before anything else, put the checkout on the Project's branch, so the read step sees a draft an earlier run left there:
+Put the checkout on the Project's branch only when the run will write in meilabs-dev: as the page phase starts. A run that only reads, or only builds the Handoff, leaves the checkout where it is.
 
 ```
 git fetch origin
 git switch project-page/<id> || git switch -c project-page/<id> origin/main
 ```
 
-When the checkout has changes of its own, ask the Owner before switching.
+When the checkout is already on `project-page/<id>`, stay there. When it has changes of its own, ask the Owner before switching. When the branch already existed, run the read step's `check.ts` again on it, so the page phase works from the draft an earlier run left there.
 
 ### Re-runs
 

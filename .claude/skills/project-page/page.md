@@ -6,6 +6,8 @@ The **sections** this phase writes are the text ones: `tagline`, `chips`, `links
 
 ## 1. Know which sections to write
 
+First put the checkout on `project-page/<id>`, as `SKILL.md`'s run says.
+
 - **No names:** the sections in the read step's `page.missing`. Every other section, and every line outside `page:`, stays exactly as it is.
 - **Names:** only those sections, whether written or not.
 
