@@ -1,0 +1,86 @@
+// /project-page's shoot helper (spec #88, ticket #91): it opens a URL in the
+// pre-installed Playwright Chromium and writes one PNG per theme and width,
+// setting the theme the way the site's toggle does.
+//
+// Each test serves a small static page from this process, runs the helper
+// against it and reads the PNGs it wrote. The page, like the site, sets
+// `data-theme` from localStorage before paint and colours itself only from
+// that attribute, so a shot comes out dark only if the theme was set as the
+// toggle sets it.
+import { execFile } from 'node:child_process';
+import { readdir, readFile, mkdtemp } from 'node:fs/promises';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { repoRoot } from '../../src/config.ts';
+import { cleanEnv } from '../support/git.ts';
+
+const HELPER = path.join(repoRoot, '.claude', 'skills', 'project-page', 'helper', 'shoot.ts');
+
+const PAGE = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  const mode = localStorage.getItem('meilabs-theme');
+  if (mode === 'light' || mode === 'dark') document.documentElement.dataset.theme = mode;
+</script>
+<style>
+  html { background: #fff; color: #111; }
+  html[data-theme="dark"] { background: #111; color: #eee; }
+  body { margin: 0; font: 16px sans-serif; }
+  main { padding: 24px; }
+</style>
+</head>
+<body><main><h1>A fixture page</h1><p>Shot in each theme and width.</p></main></body>
+</html>`;
+
+let server: http.Server;
+let url: string;
+
+beforeAll(async () => {
+  server = http.createServer((_req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(PAGE);
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+});
+
+afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
+
+/** Runs the helper (asynchronously, so this process can serve the page) and returns how it ended. */
+async function shoot(...args: string[]) {
+  try {
+    const { stdout, stderr } = await promisify(execFile)('node', [HELPER, ...args], { cwd: repoRoot, env: cleanEnv() });
+    return { status: 0, stdout, stderr };
+  } catch (e) {
+    const err = e as { code?: number; stdout: string; stderr: string };
+    return { status: err.code ?? 1, stdout: err.stdout, stderr: err.stderr };
+  }
+}
+
+/** A PNG's width and height, from its IHDR chunk. */
+function pngSize(png: Buffer) {
+  expect(png.subarray(1, 4).toString('latin1')).toBe('PNG');
+  return { width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
+}
+
+describe('shooting a page', () => {
+  it('writes one PNG per theme and width, named for both, at that width', async () => {
+    const out = await mkdtemp(path.join(os.tmpdir(), 'project-page-shoot-'));
+
+    const run = await shoot(url, '--out', out, '--name', 'page', '--theme', 'dark,light', '--width', '1280,390');
+
+    expect(run.status, run.stderr).toBe(0);
+    expect((await readdir(out)).sort()).toEqual(['page-dark-1280.png', 'page-dark-390.png', 'page-light-1280.png', 'page-light-390.png']);
+    for (const theme of ['dark', 'light']) {
+      expect(pngSize(await readFile(path.join(out, `page-${theme}-1280.png`)))).toEqual({ width: 1280, height: 900 });
+      expect(pngSize(await readFile(path.join(out, `page-${theme}-390.png`)))).toEqual({ width: 390, height: 844 });
+    }
+  });
+});
