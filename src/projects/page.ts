@@ -49,20 +49,6 @@ const written = {
       featured: z.array(z.number().int().positive()).optional(),
     })
     .default({}),
-  /**
-   * "Rendered with it": things that use the Project. Each is a catalog item,
-   * `project: <id>` or `prototype: <id>`, linking to its page (an unknown id
-   * fails the build, ./load.ts), or an outside link with a label.
-   */
-  'rendered-with': z
-    .array(
-      z.union([
-        z.strictObject({ project: text }),
-        z.strictObject({ prototype: text }),
-        labelledLink,
-      ]),
-    )
-    .default([]),
 };
 
 // --- Images (#65) ---
@@ -163,8 +149,13 @@ const wordmark = {
 /** An image in a Custom section: a file in the image folder, shown bare, with its alt text and an optional caption. */
 const customImage = z.strictObject({ image: imageFile, alt: text, caption: text.optional() });
 
-/** Where a Custom section links: an outside link with a label. (Catalog items, #99, join this union.) */
-const customLink = labelledLink;
+/**
+ * Where a Custom section links: an outside link with a label, or a catalog
+ * item, `project: <id>` or `prototype: <id>`, shown by its name and linking
+ * to its page (its label is never written; an unknown id fails the build,
+ * ./load.ts).
+ */
+const customLink = z.union([labelledLink, z.strictObject({ project: text }), z.strictObject({ prototype: text })]);
 
 /** One element of a card: exactly one of text (with `*emphasis*`), an image or a link. */
 const cardElement = z.union(
@@ -173,7 +164,7 @@ const cardElement = z.union(
     customImage,
     z.strictObject({ link: customLink }),
   ],
-  { error: 'must be exactly one of text, an image or a link: { text }, { image, alt, caption? } or { link: { label, url } }' },
+  { error: 'must be exactly one of text, an image or a link: { text }, { image, alt, caption? } or { link: { label, url } | { project } | { prototype } }' },
 );
 
 /** What every Custom section has, whatever its layout. */
@@ -194,6 +185,7 @@ const cardsSection = z.strictObject({
 export const customSection = z.discriminatedUnion('layout', [cardsSection]);
 export type CustomSection = z.infer<typeof customSection>;
 export type CardElement = z.infer<typeof cardElement>;
+export type CustomLink = z.infer<typeof customLink>;
 
 const custom = {
   /** The Custom sections, in the order the page shows them. */
@@ -241,6 +233,24 @@ export function pageImages(page: ProjectPage): NamedImage[] {
     );
   };
   return walk(page, 'page');
+}
+
+/** A link a Custom section names, with the field it's in as the Owner writes it ("page.custom[0].items[1][2].link"). */
+export interface NamedLink {
+  field: string;
+  link: CustomLink;
+}
+
+/** Every link the Custom sections name: each `link:` field, wherever it sits in them (card elements, grid rows). */
+export function customLinks(page: ProjectPage): NamedLink[] {
+  const walk = (value: unknown, at: string): NamedLink[] => {
+    if (Array.isArray(value)) return value.flatMap((v, i) => walk(v, `${at}[${i}]`));
+    if (!value || typeof value !== 'object') return [];
+    return Object.entries(value).flatMap(([k, v]) =>
+      k === 'link' && v && typeof v === 'object' ? [{ field: `${at}.${k}`, link: v as CustomLink }] : walk(v, `${at}.${k}`),
+    );
+  };
+  return walk(page.custom, 'page.custom');
 }
 
 /** A Custom section's anchor, made from its heading: "Rendered with it" is "rendered-with-it". */
