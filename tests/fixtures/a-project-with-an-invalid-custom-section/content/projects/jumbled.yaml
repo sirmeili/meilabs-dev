@@ -37,3 +37,18 @@ page:
       layout: cards
       items:
         - - image: box.png
+    # A prose section with two images (#101).
+    - heading: Two pictures
+      layout: prose
+      items:
+        - image: box.png
+          alt: One
+        - text: Between.
+        - image: box.png
+          alt: Two
+    # A prose section with a link element (#101).
+    - heading: A linked story
+      layout: prose
+      items:
+        - text: Words.
+        - link: { label: A link, url: https://example.com }

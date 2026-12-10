@@ -400,6 +400,40 @@ describe('a Project page’s Custom sections (#98)', () => {
   });
 });
 
+/** A prose section's paragraphs and image in order, as [kind, what it shows]; an image also gives its side. */
+const proseElements = (section: Element) =>
+  [...section.querySelector('.custom-prose')!.children].map((el) => {
+    if (el.matches('p.custom-text')) return ['text', el.innerHTML];
+    if (el.matches('figure.custom-image')) {
+      return ['image', el.querySelector('img')?.getAttribute('alt'), text(el.querySelector('figcaption')) ?? null, el.getAttribute('data-side')];
+    }
+    return ['?', el.outerHTML];
+  });
+
+describe('a Project page’s prose Custom sections (#101)', () => {
+  it('show the paragraphs and the image in written order, the image on the side the Stub names', async () => {
+    const [story] = customSections(await page('/projects/branded/'));
+
+    expect(story.getAttribute('class')).toContain('custom-prose');
+    expect(proseElements(story)).toEqual([
+      ['text', 'It started as a <em>sign-in sheet</em> on a clipboard.'],
+      ['image', 'The kiosk by the door', 'Where the clipboard was.', 'left'],
+      ['text', 'Now the kiosk sits by the door.'],
+      ['text', 'Members tap their badge.'],
+    ]);
+  });
+
+  it('put the image on the right when the Stub names no side', async () => {
+    const [, kiosk] = customSections(await page('/projects/branded/'));
+
+    expect(proseElements(kiosk)).toEqual([
+      ['image', 'The kiosk up close', null, 'right'],
+      ['text', 'A tablet in a wooden stand.'],
+    ]);
+    expect(kiosk.querySelector('img')?.getAttribute('src')).toMatch(/^\/projects\/branded\/.+\.webp$/);
+  });
+});
+
 /** The Surface cards, in order. */
 const surfaceCards = (doc: Document) => [...doc.querySelectorAll('.project-surfaces .surface-card')];
 

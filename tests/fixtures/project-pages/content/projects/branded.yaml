@@ -8,3 +8,22 @@ page:
       - image: kiosk.png
         alt: The kiosk
         box: { x: 40, y: 52, w: 560, h: 364 }
+  # Two prose Custom sections (#101): one with its image on the side it
+  # names, after a paragraph, and one with its image first and no side.
+  custom:
+    - heading: The story
+      layout: prose
+      items:
+        - text: It started as a *sign-in sheet* on a clipboard.
+        - image: kiosk.png
+          alt: The kiosk by the door
+          caption: Where the clipboard was.
+          side: left
+        - text: Now the kiosk sits by the door.
+        - text: Members tap their badge.
+    - heading: The kiosk
+      layout: prose
+      items:
+        - image: kiosk.png
+          alt: The kiosk up close
+        - text: A tablet in a wooden stand.
