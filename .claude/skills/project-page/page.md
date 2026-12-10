@@ -2,14 +2,14 @@
 
 You draft the Stub's `page:` block from the Project's repo, ask the Owner only what the repo can't answer, and write the draft on the Project's branch. RollCall's Stub, `projects/rollcall.yaml`, is the worked example: match its shape and its voice.
 
-The **sections** this phase writes are the text ones: `tagline`, `chips`, `links`, `spec`, `steps`, `surfaces` and `bench`. `screenshots`, `sketch` and `wordmark` aren't built yet: leave them as they are and list them as still missing in the approval step.
+The **sections** this phase writes are the text ones: `tagline`, `chips`, `links`, `spec`, `steps`, `surfaces` and `bench`. `screenshots` has its own step, `screenshots.md`, after this one. `sketch` and `wordmark` aren't built yet: leave them as they are and list them as still missing in the approval step.
 
 ## 1. Know which sections to write
 
 - **No names:** the sections in the read step's `page.missing`. Every other section, and every line outside `page:`, stays exactly as it is.
 - **Names:** only those sections, whether written or not.
 
-When that leaves no text section to write, go straight to the approval step if the branch holds a draft not yet committed; otherwise tell the Owner there's nothing to write, and stop.
+When that leaves no text section to write, go straight to `screenshots.md` when `screenshots` is being written. Otherwise go to the approval step if the branch holds a draft not yet committed; otherwise tell the Owner there's nothing to write, and stop.
 
 ## 2. Read what the sections need
 
@@ -94,6 +94,7 @@ Fix every error in the sections you wrote. An error elsewhere, report to the Own
 When a section you wrote makes another stale, tell the Owner and offer to update it; change it only on their yes. For example:
 
 - a Surface added or removed: the kicker's kind label, and the Sketch;
+- a Surface added: its screenshot (`screenshots`);
 - a part added: the chips and the spec.
 
-Then read `approve.md` and follow it.
+Then, when `screenshots` is being written, read `screenshots.md` and follow it; otherwise read `approve.md` and follow it.
