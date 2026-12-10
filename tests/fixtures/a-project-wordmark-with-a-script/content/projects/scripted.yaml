@@ -1,0 +1,4 @@
+# A Wordmark with a <script>, which inlining would run on the page.
+repo: sirmeili/scripted
+page:
+  wordmark: wordmark.svg

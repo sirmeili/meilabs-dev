@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 80">
+  <defs>
+    <linearGradient id="shade"><stop offset="0" stop-color="#d62828" /><stop offset="1" stop-color="#9d0208" /></linearGradient>
+    <circle id="ring" cx="40" cy="40" r="30" />
+  </defs>
+  <use href=" #ring" fill="none" stroke="url('#shade')" stroke-width="8" />
+  <use xlink:href="#ring " fill="none" stroke="url(&quot;#shade&quot;)" stroke-width="2" />
+  <text x="90" y="56" font-size="48" fill="currentColor" style="stroke: url( #shade )">lettered</text>
+</svg>

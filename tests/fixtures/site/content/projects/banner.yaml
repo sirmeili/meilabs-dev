@@ -1,0 +1,4 @@
+repo: sirmeili/banner
+# A wide Wordmark, for how the hero sizes it and how it follows the theme (#82).
+page:
+  wordmark: wordmark.svg

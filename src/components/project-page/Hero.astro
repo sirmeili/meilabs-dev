@@ -1,11 +1,13 @@
 ---
-// The Project page's hero, from the Stub's `page:` block: kicker, name,
-// tagline, part chips, then a button to the repo (public repos only) and one
+// The Project page's hero, from the Stub's `page:` block: kicker, name (its
+// Wordmark, if the Stub names one, #82), tagline, part chips, then a button to the repo (public repos only) and one
 // per extra link. The `badge` slot holds the status badge; the `aside` slot,
 // beside the text on a wide screen, the spec sheet and details (#60); the
 // `figure` slot, at its end and full width, the Sketch.
+import { readPageSvg } from '../../projects/images.ts';
 import { emphasisRuns, type ProjectPage } from '../../projects/page.ts';
 import type { Project } from '../../projects/model.ts';
+import { wordmarkMarkup } from '../../projects/wordmark.ts';
 
 interface Props {
   project: Project;
@@ -18,12 +20,13 @@ const buttons = [
   ...page.links,
 ];
 const stateClass = (state: string) => state.toLowerCase().replace(/\s+/g, '-');
+const wordmark = page.wordmark && wordmarkMarkup(await readPageSvg(project.id, page.wordmark), project.name);
 ---
 <header class="project-hero">
   <div class="hero-text">
     <div class="page-kicker mono"><span class="rule" aria-hidden="true"></span><span>{page.kicker ?? 'PROJECT'}</span></div>
     <slot name="badge" />
-    <h1 class="page-title">{project.name}</h1>
+    {wordmark ? <h1 class="page-title" set:html={wordmark} /> : <h1 class="page-title">{project.name}</h1>}
     {page.tagline && (
       <p class="hero-tagline">{emphasisRuns(page.tagline).map((run) => (run.em ? <em>{run.text}</em> : run.text))}</p>
     )}

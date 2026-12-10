@@ -1,7 +1,9 @@
-# A public Project with a page: block.
+# A public Project with a page: block. Its Wordmark is the site's own RollCall Wordmark (#85):
+# rollcall/wordmark.svg is a link to projects/rollcall/wordmark.svg, so the tests check the real one.
 repo: sirmeili/rollcall
 page:
   kicker: Club tools
+  wordmark: wordmark.svg
   tagline: Check in with a *badge*, not a clipboard.
   chips:
     - name: server

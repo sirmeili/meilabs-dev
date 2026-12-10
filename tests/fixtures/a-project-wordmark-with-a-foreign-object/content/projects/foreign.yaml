@@ -1,0 +1,4 @@
+# A Wordmark with a <foreignObject>, which inlining would put on the page as HTML.
+repo: sirmeili/foreign
+page:
+  wordmark: wordmark.svg

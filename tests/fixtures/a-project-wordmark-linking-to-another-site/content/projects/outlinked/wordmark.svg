@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 40">
+  <defs><circle id="dot" cx="20" cy="20" r="10" /></defs>
+  <use href="#dot" fill="currentColor" />
+  <image xlink:href="https://example.com/logo.png" x="40" width="40" height="40" />
+</svg>

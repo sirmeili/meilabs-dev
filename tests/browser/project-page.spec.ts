@@ -1,6 +1,7 @@
 // The Project page in the browser (#62): the Sketch figure's theme and motion,
 // the page's fit at phone width, and how Surface screenshots fit their cards
-// (#60). The site fixture's Bench has a Sketch and two Surfaces.
+// (#60), and how the Wordmark sits in the hero (#82). The site fixture's Bench
+// has a Sketch and two Surfaces; its Banner has a Wordmark.
 import { expect, test, type Page } from '@playwright/test';
 
 const figure = (page: Page) => page.locator('.project-hero .sketch-figure');
@@ -163,4 +164,62 @@ test('a Surface with a tall screenshot and a spec sheet shows the screenshot bes
   const shot = (await wall.getByRole('img', { name: "The bench's wall unit", exact: true }).boundingBox())!;
   expect(shot.x).toBeGreaterThanOrEqual(spec.x + spec.width);
   expect(shot.y).toBeLessThan(spec.y + spec.height);
+});
+
+// The Wordmark (#82). The site fixture's Banner has a wide one: a ring and a
+// block in a fixed brand red, and a block in currentColor.
+const wordmark = (page: Page) => page.locator('.project-hero h1 svg');
+const wordmarkFill = (page: Page, part: string) => wordmark(page).locator(part).evaluate((el) => getComputedStyle(el).fill);
+/** banner/wordmark.svg's viewBox is 1200 × 100. */
+const BANNER_ASPECT = 12;
+
+test('the Wordmark is the hero’s heading, named for the Project', async ({ page }) => {
+  await page.goto('/projects/banner/');
+
+  const heading = page.getByRole('heading', { level: 1, name: 'Banner', exact: true });
+  await expect(heading).toBeVisible();
+  // It's named by the Wordmark itself, not by plain text beside it.
+  await expect(heading.getByRole('img', { name: 'Banner', exact: true })).toBeVisible();
+  await expect(heading).toHaveText('');
+});
+
+test('the Wordmark is as tall as a plain title, and as wide as its proportions say', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/projects/bench/');
+  const plain = (await page.locator('.project-hero h1').boundingBox())!;
+
+  await page.goto('/projects/banner/');
+  const box = (await wordmark(page).boundingBox())!;
+  expect(box.height).toBeCloseTo(plain.height, 0);
+  expect(box.width / box.height).toBeCloseTo(BANNER_ASPECT, 1);
+});
+
+test('at phone width a wide Wordmark shrinks to fit its column, in proportion, with no horizontal scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/projects/banner/');
+  const box = (await wordmark(page).boundingBox())!;
+  const column = (await page.locator('.project-hero .hero-text').boundingBox())!;
+
+  expect(box.width).toBeLessThanOrEqual(column.width + 0.5);
+  expect(box.width / box.height).toBeCloseTo(BANNER_ASPECT, 1);
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+});
+
+test('the Wordmark’s currentColor follows the theme toggle, and its brand colour stays', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/projects/banner/');
+  const lightInk = await wordmarkFill(page, '.mark-ink');
+  const brand = await wordmarkFill(page, '.mark-brand');
+
+  await page.getByRole('button', { name: 'Colour theme: system' }).click();
+  await page.getByRole('menuitemradio', { name: 'Dark' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+  // The page's text colour fades to the new theme's, and the Wordmark's currentColor with it.
+  await expect.poll(() => wordmarkFill(page, '.mark-ink')).not.toBe(lightInk);
+  expect(await wordmarkFill(page, '.mark-brand')).toBe(brand);
 });

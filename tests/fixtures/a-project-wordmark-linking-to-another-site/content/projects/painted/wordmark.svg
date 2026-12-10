@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40">
+  <defs><linearGradient id="ink"><stop offset="0" stop-color="currentColor" /></linearGradient></defs>
+  <rect width="20" height="20" fill="url(#ink)" />
+  <text x="30" y="30" fill="url(https://example.com/paint.svg#a)">pain</text>
+  <text x="110" y="30" style="fill: currentColor; stroke: url('https://example.com/paint.svg#b')">ted</text>
+</svg>

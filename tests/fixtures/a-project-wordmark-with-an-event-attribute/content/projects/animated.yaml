@@ -1,0 +1,4 @@
+# A Wordmark whose animations set an href and an on… attribute, which would get past the rules on what it holds; its animated opacity is fine.
+repo: sirmeili/animated
+page:
+  wordmark: wordmark.svg

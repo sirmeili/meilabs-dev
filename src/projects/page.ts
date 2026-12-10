@@ -75,6 +75,9 @@ export const imageFile = z
   .string()
   .regex(/^[\w-][\w.-]*\.(png|jpe?g|webp|avif|gif|svg)$/i, 'must be a file name in the Project’s image folder, such as kiosk.png');
 
+/** An SVG file in the image folder, for a page to inline. */
+const svgFile = imageFile.regex(/\.svg$/i, { error: (issue) => `${String(issue.input)} must be an SVG file` });
+
 /** A screenshot: one image, used in both themes, and its alt text. */
 export const screenshot = z.strictObject({ image: imageFile, alt: text });
 
@@ -127,14 +130,28 @@ const sketch = {
    * The hand-drawn Sketch of the Surfaces, an SVG in the image folder, and the
    * 1–3 screenshots it wipes away to, each placed in its box on the frame.
    * The SVG colours only with currentColor or the site's colour variables
-   * (./images.ts fixedColourSketch); the page inlines it so they follow the theme.
+   * (./images.ts sketchFindings); the page inlines it so they follow the theme.
    */
   sketch: z
     .strictObject({
-      image: imageFile.regex(/\.svg$/i, 'must be an SVG file'),
+      image: svgFile,
       screenshots: z.array(screenshot.extend({ box })).min(1).max(3),
     })
     .optional(),
+};
+
+// --- Wordmark (#82) ---
+const wordmark = {
+  /**
+   * The Wordmark: an SVG in the image folder that draws the name as the
+   * Project's own branding. The hero inlines it in place of the plain name,
+   * named for the Project; everywhere else the name stays plain text.
+   * Inlined, it may not hold a <style> element (colour with fill, stroke or
+   * style attributes), a <script>, an on… attribute, an animation of an
+   * href or on… attribute, or a <foreignObject>, and may link only to its
+   * own ids, with href or url() (#83). Its rules are in ./wordmark.ts.
+   */
+  wordmark: svgFile.optional(),
 };
 
 export const pageBlock = z.strictObject({
@@ -142,6 +159,7 @@ export const pageBlock = z.strictObject({
   ...written,
   ...surfaces,
   ...sketch,
+  ...wordmark,
 });
 
 export type ProjectPage = z.infer<typeof pageBlock>;
@@ -163,13 +181,16 @@ export interface NamedImage {
   file: string;
 }
 
-/** Every image the block names: each `image:` field, wherever it sits. */
+/** The fields that name an image: `image:` wherever it sits, and the hero's `wordmark:`. */
+const IMAGE_FIELDS = new Set(['image', 'wordmark']);
+
+/** Every image the block names: each image field, wherever it sits. */
 export function pageImages(page: ProjectPage): NamedImage[] {
   const walk = (value: unknown, at: string): NamedImage[] => {
     if (Array.isArray(value)) return value.flatMap((v, i) => walk(v, `${at}[${i}]`));
     if (!value || typeof value !== 'object') return [];
     return Object.entries(value).flatMap(([k, v]) =>
-      k === 'image' && typeof v === 'string' ? [{ field: `${at}.${k}`, file: v }] : walk(v, `${at}.${k}`),
+      IMAGE_FIELDS.has(k) && typeof v === 'string' ? [{ field: `${at}.${k}`, file: v }] : walk(v, `${at}.${k}`),
     );
   };
   return walk(page, 'page');

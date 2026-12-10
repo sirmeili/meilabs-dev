@@ -1,6 +1,7 @@
-# A Surface screenshot, a Sketch and a Sketch screenshot that aren't in projects/blurry/.
+# A Wordmark, a Surface screenshot, a Sketch and a Sketch screenshot that aren't in projects/blurry/.
 repo: sirmeili/blurry
 page:
+  wordmark: no-wordmark.svg
   sketch:
     image: no-sketch.svg
     screenshots:

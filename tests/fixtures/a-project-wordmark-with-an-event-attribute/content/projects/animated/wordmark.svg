@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 40">
+  <a href="#name">
+    <text id="name" x="0" y="30" fill="currentColor">animated</text>
+    <set attributeName="href" to="javascript:alert('animated')" />
+    <animate attributeName="xlink:href" values="#name;https://example.com/" dur="1s" />
+  </a>
+  <rect width="10" height="10" fill="currentColor">
+    <set attributeName="onmouseover" to="alert('animated')" />
+    <animate attributeName="opacity" values="0;1" dur="1s" />
+  </rect>
+</svg>

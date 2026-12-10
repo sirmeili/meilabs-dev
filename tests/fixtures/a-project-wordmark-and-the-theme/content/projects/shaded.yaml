@@ -1,0 +1,4 @@
+# A Wordmark mixing light-dark() with a fixed brand colour.
+repo: sirmeili/shaded
+page:
+  wordmark: wordmark.svg

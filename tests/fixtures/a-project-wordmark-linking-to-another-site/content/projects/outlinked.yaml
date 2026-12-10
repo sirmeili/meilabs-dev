@@ -1,0 +1,4 @@
+# A Wordmark whose <image> links to another site, which inlining would load; its <use> of its own #dot is fine.
+repo: sirmeili/outlinked
+page:
+  wordmark: wordmark.svg

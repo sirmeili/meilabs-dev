@@ -1,0 +1,4 @@
+# A Project whose Wordmark refers to its own ids in every way a browser reads: an href with spaces round it, and url()s quoted with ', " (as &quot;) or nothing (#82).
+repo: sirmeili/lettered
+page:
+  wordmark: wordmark.svg
