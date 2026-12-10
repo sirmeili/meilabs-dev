@@ -10,7 +10,9 @@
 #
 # Any other folder under .claude/skills/ gives a build warning.
 #
-# journal has no `came-from:` yet: no Track exists on the site to point at, so
-# the build warns "skill-without-came-from" until one is added here.
+# journal and project-page have no `came-from:` yet: no Track exists on the
+# site to point at, so the build warns "skill-without-came-from" until one is
+# added here.
 skills:
   journal: {}
+  project-page: {}
