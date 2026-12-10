@@ -64,4 +64,4 @@ Run them in order. Read each step file (in this folder) only when its phase runs
 | ---------- | -------------------------------------------------------------------------------------------- | ---------- |
 | 1. Read    | Reads the Project's repo and Stub, and reports what's missing.                               | `read.md`  |
 | 2. Handoff | Builds the Handoff for what the repo is missing: milestones, `meilabs.yaml`, the `AGENTS.md` note. | `handoff.md` |
-| 3. Page    | Drafts the `page:` block, screenshots, Sketch and Wordmark, and takes them through approval. | `page.md`, then `approve.md` |
+| 3. Page    | Drafts the `page:` block, screenshots, Sketch and Wordmark, and takes them through approval. | `page.md`, `wordmark.md`, then `approve.md` |
