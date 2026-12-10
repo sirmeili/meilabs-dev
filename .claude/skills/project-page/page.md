@@ -23,7 +23,7 @@ Read from the clone in scratch space. A full run reads all of it; a focused run 
 | `chips`    | the repo's top-level parts (apps, packages, firmware, hardware), its releases and open milestones |
 | `links`    | the README, the repo's homepage, releases, docs sites, demos                                     |
 | `spec`     | the manifests (`package.json`, `pyproject.toml`, `Cargo.toml`, …), the README, deploy config      |
-| `steps`    | the README's usage, and the code of the main flow a user goes through                           |
+| `steps`    | the README's usage, and the code of the main flow people who use it go through                           |
 | `surfaces` | the app's entry points and routes, the README                                                   |
 | `bench`    | `docs/adr/` (or the meilabs file's `decisions:`), `AGENTS.md`, CI config, contributing docs      |
 
@@ -32,7 +32,7 @@ Read from the clone in scratch space. A full run reads all of it; a focused run 
 Draft every section first, then interview. Each section, with the build's schema (`src/projects/page.ts`) as the rule for its shape:
 
 - **`surfaces`**: one card per way people use the Project (a web app, a phone app, a CLI, a piece of hardware): `name`, `kind` (as RollCall's `Browser`, `Android`, `ESP32 CYD`), a `body` of two or three sentences, and where the repo says them a `note`, a short `spec` of key/value rows and a `link`. Card text only: a Surface's `screenshot:` belongs to `screenshots`, so keep an existing one exactly as it is and write none.
-- **`tagline`**: one line saying what the Project does for its user, with the phrase that matters in `*asterisks*`. Its `kicker` is `Project // NN · <kind label>`:
+- **`tagline`**: one line saying what the Project does for the people who use it, with the phrase that matters in `*asterisks*`. Its `kicker` is `Project // NN · <kind label>`:
   - `NN` is two digits, one more than the Stubs in `projects/*.yaml` (RollCall is `01`). A Stub that already has a kicker keeps its number.
   - The kind label sums up the Surfaces, as RollCall's `Hardware + software`.
 - **`chips`**: one per part of the Project, lower case (`server`, `web app`, `scanner hw`), with `state` `Built`, `In progress` or `Planned`. A part with released or working code is `Built`; one under an open milestone is `In progress`; one only in the Roadmap or the docs is `Planned`.

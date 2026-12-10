@@ -7,7 +7,7 @@ The `screenshots` section is the images only. It never rewords a card, and a run
 ## 1. Know which Surfaces to shoot
 
 - **No names:** each Surface in the Stub with no `screenshot:`, or whose image isn't in `projects/<id>/`.
-- **`screenshots` named:** every Surface that has a `screenshot:`. You retake its image and keep its file name; see step 5. A Surface with no `screenshot:` isn't touched: tell the Owner it has none, and that `/project-page <id>` looks for one.
+- **`screenshots` named:** every Surface that has a `screenshot:`, and every image only the Sketch shows (a `page.sketch.screenshots` image no Surface uses, like RollCall's `requests.png`, its web app's Requests page). You retake each image and keep its file name; see step 5. An image only the Sketch shows comes from its Surface's source, at the screen it shows. A Surface with no `screenshot:` isn't touched: tell the Owner it has none, and that `/project-page <id>` looks for one.
 
 The Surface's shape is the one in `src/projects/page.ts`. Today it's one `screenshot:` per Surface (`image`, `alt`, optional `frame`). When `page.ts` has a list of screenshots on a Surface instead, write that list form, one entry per image, and everything below applies to each entry.
 
@@ -17,7 +17,7 @@ Try these in order, and take the first that shows the Surface:
 
 1. **An image already in the repo.** Look in the clone for a preview PNG, docs screenshots (`docs/`, `screenshots/`, `assets/`, `.github/`), the README's images, store listings (`fastlane/metadata/`), and renders beside hardware files (`.scad`, `.stl`, `.step`). Use it as it is, when it's the Surface and it's current.
 2. **The Project, run locally on its own seed or demo data.** Look for the repo's demo setup: a seed script, fixtures, a `demo` command or flag, a compose file with demo data, the README's quick start. Run it in scratch space, then shoot it (step 3).
-3. **A design file, rendered.** A `.dc.html` mockup (or another HTML design) of the Surface. Shoot it as a page, with `--selector` when the file holds several screens.
+3. **A design file, rendered.** A `.dc.html` design file (or another HTML design) of the Surface. Shoot it as a page, with `--selector` when the file holds several screens.
 4. **The Owner.** Ask: "Where can I get a screenshot of <Surface>?" Use what they point at: a page to shoot (the model in the 3D mockup viewer, a demo they host), or a file they give you.
 
 Demo data:
@@ -89,7 +89,7 @@ A `missing-image` error is an image the Stub names that isn't in `projects/<id>/
 
 ## 6. Say what's gone stale
 
-Each image the Sketch also shows (`page.sketch.screenshots`) sits in a box drawn for it. When a new or retaken image's shape no longer fits its box, say so: compare the image's width ÷ height with the box's `w` ÷ `h`, and report any off by more than 2%. For example: "spools.png is now 780 × 1500 (0.52); its Sketch box is 200 × 433 (0.46)." Offer to update the Sketch (`sketch`), and change it only on the Owner's yes.
+Each image the Sketch shows (`page.sketch.screenshots`) sits in a box drawn for it. Check every one of them, taken this run or not, and when an image's shape no longer fits its box, say so: compare the image's width ÷ height with the box's `w` ÷ `h`, and report any off by more than 2%. For example: "spools.png is now 780 × 1500 (0.52); its Sketch box is 200 × 433 (0.46)." Offer to update the Sketch (`sketch`), and change it only on the Owner's yes.
 
 With no screenshots at all, there's no Sketch: tell the Owner when a run leaves none and the Stub has one.
 
