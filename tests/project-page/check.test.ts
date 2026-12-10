@@ -53,6 +53,7 @@ page:
   bench:
     quote: the issue is the contract.
     paragraph: Each change starts as an issue.
+    featured: [1, 2, 3, 4]
 `;
 const FULL_PAGE_IMAGES = { 'projects/lab/wordmark.svg': '<svg/>', 'projects/lab/sketch.svg': '<svg/>', 'projects/lab/web.png': 'png' };
 
@@ -101,7 +102,8 @@ describe('a Project with no Stub', () => {
       stub: false,
       private: false,
       handoff: { missing: EVERY_HANDOFF_ITEM },
-      page: { missing: EVERY_PAGE_PART },
+      // With no Surfaces there are no screenshots to miss, and with no screenshots no Sketch.
+      page: { missing: EVERY_PAGE_PART.filter((part) => part !== 'screenshots' && part !== 'sketch') },
     });
   });
 
@@ -204,7 +206,52 @@ page:
     });
     await s.onGitHub('sirmeili/lab', { 'repo.json': '{"visibility": "public"}', 'files/meilabs.yaml': SET_UP_MEILABS_FILE });
 
-    expect(s.check('lab').page).toEqual({ missing: ['links', 'spec', 'steps', 'screenshots', 'sketch', 'bench'] });
+    expect(s.check('lab').page).toEqual({ missing: ['links', 'spec', 'steps', 'sketch', 'bench'] });
+  });
+
+  it('leaves a Surface without a screenshot to the Owner, but reports screenshots missing when no Surface has one', async () => {
+    const s = await setup();
+    const stub = (screenshot: string) =>
+      `repo: sirmeili/lab\npage:\n  surfaces:\n    - { name: CLI, kind: Terminal, body: The CLI. }\n    - { name: Web app, kind: Browser, body: The app.${screenshot} }\n`;
+    await s.onGitHub('sirmeili/lab', { 'repo.json': '{"visibility": "public"}' });
+
+    await s.site({ 'projects/lab.yaml': stub(', screenshot: { image: web.png, alt: Web app }'), 'projects/lab/web.png': 'png' });
+    expect(s.check('lab').page.missing).not.toContain('screenshots');
+
+    await s.site({ 'projects/lab.yaml': stub('') });
+    expect(s.check('lab').page.missing).toContain('screenshots');
+  });
+
+  it('reports screenshots missing when one names an image that isn’t in the image folder', async () => {
+    const s = await setup();
+    await s.site({ 'projects/lab.yaml': `repo: sirmeili/lab\n${FULL_PAGE.replace('screenshot: { image: web.png', 'screenshot: { image: gone.png')}`, ...FULL_PAGE_IMAGES });
+    await s.onGitHub('sirmeili/lab', { 'repo.json': '{"visibility": "public"}' });
+
+    expect(s.check('lab').page.missing).toEqual(['screenshots']);
+  });
+
+  it('reports no Sketch missing while there are no screenshots for it to wipe to', async () => {
+    const s = await setup();
+    await s.site({ 'projects/lab.yaml': 'repo: sirmeili/lab\npage:\n  surfaces:\n    - { name: Scanner, kind: Hardware, body: The scanner. }\n' });
+    await s.onGitHub('sirmeili/lab', { 'repo.json': '{"visibility": "public"}' });
+
+    expect(s.check('lab').page.missing).not.toContain('sketch');
+  });
+
+  it('reports the Sketch missing when it names an image that isn’t in the image folder', async () => {
+    const s = await setup();
+    await s.site({ 'projects/lab.yaml': `repo: sirmeili/lab\n${FULL_PAGE.replace('image: sketch.svg', 'image: gone.svg')}`, ...FULL_PAGE_IMAGES });
+    await s.onGitHub('sirmeili/lab', { 'repo.json': '{"visibility": "public"}' });
+
+    expect(s.check('lab').page.missing).toEqual(['sketch']);
+  });
+
+  it('reports the bench missing until its quote, paragraph and featured Decision records are all written', async () => {
+    const s = await setup();
+    await s.site({ 'projects/lab.yaml': `repo: sirmeili/lab\n${FULL_PAGE.replace('    featured: [1, 2, 3, 4]\n', '')}`, ...FULL_PAGE_IMAGES });
+    await s.onGitHub('sirmeili/lab', { 'repo.json': '{"visibility": "public"}' });
+
+    expect(s.check('lab').page.missing).toEqual(['bench']);
   });
 
   it('reports the Wordmark missing when its file isn’t in the image folder', async () => {
@@ -221,6 +268,19 @@ page:
     await s.onGitHub('sirmeili/lab', { 'repo.json': '{"visibility": "public"}' });
 
     expect(s.check('lab').page.missing).toContain('tagline');
+  });
+});
+
+describe("RollCall's Stub, the worked example", () => {
+  it('reports no page part missing', () => {
+    const run = spawnSync('node', [HELPER, 'rollcall', '--content-root', repoRoot], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      env: { ...cleanEnv(), MEILABS_GITHUB_SOURCE: 'fixture', MEILABS_GITHUB_FIXTURES: path.join(repoRoot, 'tests', 'fixtures', 'project-pages', 'github') },
+    });
+
+    expect(run.status, run.stderr).toBe(0);
+    expect((JSON.parse(run.stdout) as Output).page).toEqual({ missing: [] });
   });
 });
 
