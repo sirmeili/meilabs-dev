@@ -280,3 +280,62 @@ test('a cards Custom section follows the theme toggle, its text readable on its 
   expect(dark.text).not.toBe(light.text);
   await expect(customSection(page).getByRole('img', { name: 'The walnut box on the bench' })).toBeVisible();
 });
+
+const proseSection = (page: Page, heading: string) => page.getByRole('region', { name: heading });
+
+/** A prose section's box, its image's box, and the boxes of its paragraphs' lines. */
+const proseBoxes = (page: Page, heading: string) =>
+  proseSection(page, heading)
+    .locator('.custom-prose')
+    .evaluate((prose) => {
+      const box = (r: DOMRect) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width });
+      const lines = [...prose.querySelectorAll('.custom-text')].flatMap((p) => {
+        const range = document.createRange();
+        range.selectNodeContents(p);
+        return [...range.getClientRects()].map(box);
+      });
+      return { prose: box(prose.getBoundingClientRect()), image: box(prose.querySelector('.custom-image')!.getBoundingClientRect()), lines };
+    });
+
+for (const [heading, side] of [
+  ['How the bench began', 'right'],
+  ['Where it stands now', 'left'],
+] as const) {
+  test(`a prose Custom section’s image sits on the ${side} beside its text on a wide screen`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/projects/bench/');
+    await expect(proseSection(page, heading)).toBeVisible();
+
+    const { prose, image, lines } = await proseBoxes(page, heading);
+    if (side === 'right') {
+      expect(Math.abs(image.right - prose.right)).toBeLessThanOrEqual(1);
+      expect(image.left).toBeGreaterThan(prose.left + prose.width / 2);
+    } else {
+      expect(Math.abs(image.left - prose.left)).toBeLessThanOrEqual(1);
+      expect(image.right).toBeLessThan(prose.left + prose.width / 2);
+    }
+    const beside = lines.filter((line) => line.top < image.bottom);
+    expect(beside.length).toBeGreaterThan(0);
+    for (const line of beside) {
+      if (side === 'right') expect(line.right).toBeLessThanOrEqual(image.left);
+      else expect(line.left).toBeGreaterThanOrEqual(image.right);
+    }
+  });
+}
+
+test('at phone width a prose Custom section’s image stacks full-width above its text, with no horizontal scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/projects/bench/');
+
+  for (const heading of ['How the bench began', 'Where it stands now']) {
+    await expect(proseSection(page, heading)).toBeVisible();
+    const { prose, image, lines } = await proseBoxes(page, heading);
+    expect(Math.abs(image.width - prose.width)).toBeLessThanOrEqual(1);
+    for (const line of lines) expect(line.top).toBeGreaterThanOrEqual(image.bottom);
+  }
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+});

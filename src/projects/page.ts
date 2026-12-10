@@ -182,9 +182,28 @@ const cardsSection = z.strictObject({
   items: z.array(z.array(cardElement).min(1)).min(1),
 });
 
-export const customSection = z.discriminatedUnion('layout', [cardsSection]);
+/** A prose image: a Custom section image that floats on its `side`, right unless the Stub says left. */
+const proseImage = customImage.extend({ side: z.enum(['left', 'right']).default('right') });
+
+/** One item of a prose section: a `text` paragraph (with `*emphasis*`) or the image. */
+const proseItem = z.union([z.strictObject({ text }), proseImage], {
+  error: 'must be exactly one of a text paragraph or an image: { text } or { image, alt, caption?, side? }',
+});
+
+/** `prose`: paragraphs with at most one image, which the text after it wraps around. */
+const proseSection = z.strictObject({
+  ...customHead,
+  layout: z.literal('prose'),
+  items: z
+    .array(proseItem)
+    .min(1)
+    .refine((items) => items.filter((item) => 'image' in item).length <= 1, { error: 'may hold at most one image' }),
+});
+
+export const customSection = z.discriminatedUnion('layout', [cardsSection, proseSection]);
 export type CustomSection = z.infer<typeof customSection>;
 export type CardElement = z.infer<typeof cardElement>;
+export type ProseItem = z.infer<typeof proseItem>;
 export type CustomLink = z.infer<typeof customLink>;
 
 const custom = {

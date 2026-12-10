@@ -340,6 +340,18 @@ describe('Custom section build rules (#98)', () => {
     await invalid('page.custom[6].items[0][0]');
   });
 
+  it('fails the build on a prose section with more than one image (#101)', async () => {
+    const error = await invalid('page.custom[7].items');
+
+    expect(error.message).toMatch(/page\.custom\[7\]\.items: [^;]*at most one image/);
+  });
+
+  it('fails the build on a prose section with a link element (#101)', async () => {
+    const error = await invalid('page.custom[8].items[1]');
+
+    expect(error.message).toMatch(/page\.custom\[8\]\.items\[1\]: [^;]*text paragraph or an image/);
+  });
+
   it('fails the build on a Stub that still writes page.rendered-with, which a Custom section replaces (#99)', async () => {
     const error = await expectBuildError('a-project-with-an-invalid-custom-section', 'invalid-page-block', 'rendered-with');
 

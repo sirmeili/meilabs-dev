@@ -80,6 +80,20 @@
 .custom-image figcaption { font-size: 11px; color: var(--text-muted); }
 .custom-link { font-size: 12px; overflow-wrap: anywhere; }
 
+/* A prose section (#101): paragraphs, and at most one image floated on its
+   side for the text after it to wrap around; at phone width the image
+   stacks full-width in its place. */
+.custom-prose { display: flow-root; max-width: 72ch; }
+.custom-prose .custom-text { font-size: 1rem; line-height: 1.65; }
+.custom-prose .custom-text + .custom-text, .custom-prose .custom-image + .custom-text { margin-top: 14px; }
+.custom-prose .custom-text + .custom-image { margin-top: 14px; }
+@media (min-width: 760px) {
+  .custom-prose .custom-prose-image { width: min(42%, 320px); margin-top: 4px; margin-bottom: 12px; }
+  .custom-prose .custom-prose-image + .custom-text { margin-top: 0; }
+  .custom-prose-image[data-side='right'] { float: right; margin-left: 24px; }
+  .custom-prose-image[data-side='left'] { float: left; margin-right: 24px; }
+}
+
 /* Surfaces (#65). Each card takes its shape from its screenshot (#60): a
    wide one spans the row, text left and screenshot right; a tall one (or
    none) is half a row, screenshot under the text, and a half-row card left

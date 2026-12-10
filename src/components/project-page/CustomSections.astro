@@ -4,7 +4,8 @@
 // headed by the section-head row (heading, rule, optional note), labelled by
 // its heading, and anchored by an id made from it. A link to a catalog item
 // shows the item's name and goes to its page. Each layout has its own
-// markup below; a new layout is one more branch. Absent when there are none.
+// markup below (cards, prose); a new layout is one more branch. Absent
+// when there are none.
 import { customLinkTarget, type Catalog, type Project } from '../../projects/model.ts';
 import { customSectionId, emphasisRuns, type ProjectPage } from '../../projects/page.ts';
 import { siteImage, type SiteImage } from '../../projects/site-images.ts';
@@ -18,7 +19,8 @@ interface Props {
 const { project, page, catalog } = Astro.props;
 
 /** Every image the sections name, processed once each, by file. */
-const files = new Set(page.custom.flatMap((section) => section.items.flat().flatMap((el) => ('image' in el ? [el.image] : []))));
+const elements = (section: ProjectPage['custom'][number]) => (section.layout === 'cards' ? section.items.flat() : section.items);
+const files = new Set(page.custom.flatMap((section) => elements(section).flatMap((el) => ('image' in el ? [el.image] : []))));
 const images = new Map<string, SiteImage>(await Promise.all([...files].map(async (file) => [file, await siteImage(project.id, file)] as const)));
 
 const sections = page.custom.map((section) => ({ ...section, id: customSectionId(section.heading) }));
@@ -50,6 +52,20 @@ const sections = page.custom.map((section) => ({ ...section, id: customSectionId
             })}
           </article>
         ))}
+      </div>
+    )}
+    {section.layout === 'prose' && (
+      <div class="custom-prose">
+        {section.items.map((item) => {
+          if ('text' in item) return <p class="custom-text">{emphasisRuns(item.text).map((run) => (run.em ? <em>{run.text}</em> : run.text))}</p>;
+          const img = images.get(item.image)!;
+          return (
+            <figure class="custom-image custom-prose-image" data-side={item.side}>
+              <img src={img.src} width={img.width} height={img.height} alt={item.alt} loading="lazy" decoding="async" />
+              {item.caption && <figcaption class="mono">{item.caption}</figcaption>}
+            </figure>
+          );
+        })}
       </div>
     )}
   </section>
