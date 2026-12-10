@@ -81,3 +81,71 @@ describe('checking candidates against the Wordmark rules', () => {
     expect(missing.stderr).toContain('gone.svg');
   });
 });
+
+/** A built Project page, cut down: the hero's heading as the build writes it, between the rest of the page. */
+const builtPage = (heading: string) =>
+  `<!DOCTYPE html><html><head><link rel="stylesheet" href="/_astro/site.css"></head><body><header class="project-hero"><div class="hero-text">${heading}<p class="hero-tagline">A tagline</p></div></header></body></html>`;
+
+describe('putting candidates in the hero', () => {
+  it('writes a copy of the page beside it for each candidate, with the candidate as the Wordmark, named for the Project', async () => {
+    const s = await setup();
+    await s.write({ 'a.svg': INKED, 'out/projects/lab/index.html': builtPage('<h1 class="page-title">Lab &amp; Co</h1>') });
+
+    const [result] = s.check('a.svg', '--page', 'out/projects/lab/index.html');
+
+    expect(result.page).toBe(path.join(s.dir, 'out/projects/lab/a.html'));
+    expect(await readFile(result.page!, 'utf8')).toBe(
+      builtPage(
+        '<h1 class="page-title"><svg class="wordmark" role="img" aria-label="Lab &amp; Co" style="--wordmark-ratio: 5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40"><text x="0" y="30" fill="currentColor">Lab</text></svg></h1>',
+      ),
+    );
+  });
+
+  it("replaces a Wordmark the page already has, and writes no page for a candidate that breaks the rules", async () => {
+    const s = await setup();
+    const old = '<svg class="wordmark" role="img" aria-label="Lab" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle r="5" fill="currentColor"/></svg>';
+    await s.write({
+      'a.svg': INKED,
+      'b.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40" onload="alert(1)"><text fill="currentColor">Lab</text></svg>',
+      'out/index.html': builtPage(`<h1 class="page-title">${old}</h1>`),
+    });
+
+    const results = s.check('a.svg', 'b.svg', '--page', 'out/index.html');
+
+    expect(await readFile(results[0].page!, 'utf8')).toContain('<h1 class="page-title"><svg class="wordmark" role="img" aria-label="Lab" style="--wordmark-ratio: 5"');
+    expect(await readFile(results[0].page!, 'utf8')).not.toContain('<circle');
+    expect(results[1].page).toBeUndefined();
+  });
+
+  it("refuses a page with no Project page hero's heading", async () => {
+    const s = await setup();
+    await s.write({ 'a.svg': INKED, 'out/index.html': '<!DOCTYPE html><html><body><h1>Elsewhere</h1></body></html>' });
+
+    const run = s.run('a.svg', '--page', 'out/index.html');
+
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('page-title');
+  });
+
+  it('refuses a candidate whose copy would overwrite the page', async () => {
+    const s = await setup();
+    const page = builtPage('<h1 class="page-title">Lab</h1>');
+    await s.write({ 'index.svg': INKED, 'out/index.html': page });
+
+    const run = s.run('index.svg', '--page', 'out/index.html');
+
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('index.svg');
+    expect(await readFile(path.join(s.dir, 'out/index.html'), 'utf8')).toBe(page);
+  });
+
+  it('refuses a page it cannot read', async () => {
+    const s = await setup();
+    await s.write({ 'a.svg': INKED });
+
+    const run = s.run('a.svg', '--page', 'out/gone.html');
+
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('out/gone.html');
+  });
+});
