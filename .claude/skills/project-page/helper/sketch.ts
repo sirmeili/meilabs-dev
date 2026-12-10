@@ -17,12 +17,11 @@
 // the repo's stylesheet. Exit 1 on a bad argument or an unreadable file; a
 // Sketch that breaks the rules still exits 0.
 import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { repoRoot } from '../../../../src/config.ts';
 import { sketchSvgFindings } from '../../../../src/projects/images.ts';
 import { SKETCH_FRAME } from '../../../../src/projects/page.ts';
 import { svgDocument } from '../../../../src/projects/svg.ts';
+import { atRepoRoot, repoPrivacy } from './svg-rules.ts';
 
 function fail(message: string): never {
   console.error(message);
@@ -36,11 +35,9 @@ const { values, positionals } = parseArgs({
 const file = positionals[0];
 if (!file || positionals.length > 1) fail('usage: sketch.ts <sketch.svg> [--private-repo owner/name]');
 
-const svg = await readFile(path.resolve(file), 'utf8').catch((e: Error) => fail(`can't read ${file}: ${e.message}`));
-// The colour rule finds the site's colour variables from the working directory, as the build does.
-process.chdir(repoRoot);
-
-const project = values['private-repo'] ? { private: true, repo: values['private-repo'] } : { private: false, repo: '' };
+const [resolved] = atRepoRoot([file]);
+const svg = await readFile(resolved, 'utf8').catch((e: Error) => fail(`can't read ${file}: ${e.message}`));
+const project = repoPrivacy(values['private-repo']);
 const frame = `0 0 ${SKETCH_FRAME.width} ${SKETCH_FRAME.height}`;
 const viewBox = svgDocument(svg)?.documentElement.getAttribute('viewBox')?.trim().split(/[\s,]+/).join(' ');
 
