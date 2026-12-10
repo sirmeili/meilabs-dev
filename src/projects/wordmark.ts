@@ -45,7 +45,15 @@ export function wordmarkMarkup(svg: string, projectName: string): string {
  */
 export async function wordmarkFindings(contentRoot: string, project: Project): Promise<{ errors: Finding[]; warnings: Finding[] }> {
   const wordmark = await readInlinedSvg(contentRoot, project, 'page.wordmark', project.page?.wordmark);
-  if (!wordmark) return { errors: [], warnings: [] };
+  return wordmark ? wordmarkSvgFindings(wordmark, project) : { errors: [], warnings: [] };
+}
+
+/**
+ * The Wordmark's rules (above) for one SVG, wherever it is: the build's
+ * Wordmark, or a candidate /project-page checks before the Owner sees it.
+ * Only the Project's repo and whether it's private matter.
+ */
+export function wordmarkSvgFindings(wordmark: InlinedSvg, project: Pick<Project, 'private' | 'repo'>): { errors: Finding[]; warnings: Finding[] } {
   // Read as the page inlines it, ids prefixed, so a reference the prefix misses names no id it has.
   const doc = svgDocument(prefixIds(wordmark.svg, WORDMARK_ID_PREFIX));
   if (!doc) {

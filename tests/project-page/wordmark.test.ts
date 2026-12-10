@@ -1,0 +1,56 @@
+// /project-page's wordmark helper (spec #88, ticket #94): it checks Wordmark
+// candidates against the build's Wordmark rules before the Owner sees them,
+// and puts each one that passes into the hero of a built Project page, for
+// the shoot helper to render.
+//
+// Each test writes candidate SVGs (and, for the hero, a built page) to a
+// temp folder, runs the helper and reads its JSON and the pages it wrote.
+import { spawnSync } from 'node:child_process';
+import { mkdtemp, readFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { repoRoot } from '../../src/config.ts';
+import { cleanEnv, writeFiles } from '../support/git.ts';
+
+const HELPER = path.join(repoRoot, '.claude', 'skills', 'project-page', 'helper', 'wordmark.ts');
+
+/** A candidate within the rules: its name in currentColor, so it follows the theme. */
+const INKED = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40"><text x="0" y="30" fill="currentColor">Lab</text></svg>';
+
+async function setup() {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'project-page-wordmark-'));
+  return {
+    dir,
+    /** Writes files under the temp folder. */
+    write: (files: Record<string, string>) => writeFiles(dir, files),
+    /** Runs the helper from the temp folder. */
+    run: (...args: string[]) => spawnSync('node', [HELPER, ...args], { cwd: dir, encoding: 'utf8', env: cleanEnv() }),
+    /** Runs the helper and returns its JSON, failing on a non-zero exit. */
+    check(...args: string[]) {
+      const run = this.run(...args);
+      expect(run.status, run.stderr).toBe(0);
+      return JSON.parse(run.stdout) as { file: string; errors: { rule: string; message: string }[]; warnings: { rule: string; message: string }[]; page?: string }[];
+    },
+  };
+}
+
+describe('checking candidates against the Wordmark rules', () => {
+  it('passes a candidate within the rules, and names the rule a candidate breaks', async () => {
+    const s = await setup();
+    await s.write({
+      'a.svg': INKED,
+      'b.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40"><style>text { fill: red }</style><text x="0" y="30" fill="currentColor">Lab</text></svg>',
+      'c.svg': '<p>Lab</p>',
+    });
+
+    const results = s.check('a.svg', 'b.svg', 'c.svg');
+
+    expect(results.map((r) => [r.file, r.errors.map((e) => e.rule)])).toEqual([
+      ['a.svg', []],
+      ['b.svg', ['unsafe-wordmark']],
+      ['c.svg', ['invalid-wordmark']],
+    ]);
+    expect(results[1].errors[0].message).toContain('b.svg has <style>');
+  });
+});
