@@ -22,6 +22,22 @@ What you never do:
 
 `/project-page <id> [<section>...]`. With no section names, the run fills only what's missing and leaves what's written alone. With names, it rewrites only those sections.
 
+Before anything else, put the checkout on the Project's branch, so the read step sees a draft an earlier run left there:
+
+```
+git fetch origin
+git switch project-page/<id> || git switch -c project-page/<id> origin/main
+```
+
+When the checkout has changes of its own, ask the Owner before switching.
+
+### Re-runs
+
+- **Names on a Project with no Stub:** tell the Owner there's no Stub yet, and offer the full run (`/project-page <id>`). Write nothing unless they take it.
+- **A focused run** (one with names) reads only what its sections need, reads deeper when the Owner asks, and skips the Handoff phase unless `handoff` is named.
+- **Each rewrite** is shown to the Owner as a diff before it's written.
+- **A section a change makes stale** is reported and offered, and changed only on the Owner's yes.
+
 ### Section names
 
 | Name          | Rewrites                                            |
@@ -48,6 +64,4 @@ Run them in order. Read each step file (in this folder) only when its phase runs
 | ---------- | -------------------------------------------------------------------------------------------- | ---------- |
 | 1. Read    | Reads the Project's repo and Stub, and reports what's missing.                               | `read.md`  |
 | 2. Handoff | Builds the Handoff for what the repo is missing: milestones, `meilabs.yaml`, the `AGENTS.md` note. | `handoff.md` |
-| 3. Page    | Drafts the `page:` block, screenshots, Sketch and Wordmark, and takes them through approval. | not built yet |
-
-The page phase isn't built yet. After the Handoff phase, tell the Owner so and stop: write nothing in meilabs-dev.
+| 3. Page    | Drafts the `page:` block, screenshots, Sketch and Wordmark, and takes them through approval. | `page.md`, then `approve.md` |

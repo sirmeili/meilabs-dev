@@ -34,6 +34,9 @@ jobs:
           node-version: 26.13.1
           cache: npm
       - run: npm ci
+      # Before `npm test`: /project-page's shoot helper test drives Chromium too.
+      - name: Install Chromium for the browser tests
+        run: npx playwright install --with-deps chromium
       - name: Fixture build tests
         run: npm test
       - name: Fixture build
@@ -41,8 +44,6 @@ jobs:
       # After a build: `astro:content` types are generated into .astro/ by it.
       - name: Type check
         run: npm run typecheck
-      - name: Install Chromium for the browser tests
-        run: npx playwright install --with-deps chromium
       - name: Browser tests
         run: npm run test:browser
 
