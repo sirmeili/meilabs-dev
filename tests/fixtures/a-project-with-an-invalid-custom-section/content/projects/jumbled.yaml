@@ -1,0 +1,39 @@
+# Custom sections each wrong in one way (#98).
+repo: sirmeili/jumbled
+page:
+  custom:
+    # No heading.
+    - layout: cards
+      items:
+        - - text: Nameless.
+    # No items.
+    - heading: Nothing here
+      layout: cards
+      items: []
+    # An empty card.
+    - heading: An empty card
+      layout: cards
+      items:
+        - []
+    # A layout that doesn't exist.
+    - heading: A gallery
+      layout: gallery
+      items:
+        - - text: Pictures.
+    # An element that's neither text, an image nor a link.
+    - heading: A quote
+      layout: cards
+      items:
+        - - text: Fine.
+          - quote: Not an element.
+    # An element that's two at once.
+    - heading: Two at once
+      layout: cards
+      items:
+        - - text: Words.
+            link: { label: And a link, url: https://example.com }
+    # An image without its alt text.
+    - heading: No alt
+      layout: cards
+      items:
+        - - image: box.png

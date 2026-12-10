@@ -311,3 +311,56 @@ describe('private repo build rules (#32)', () => {
     expect(error.message).not.toContain(link);
   });
 });
+
+describe('Custom section build rules (#98)', () => {
+  const invalid = (field: string) =>
+    expectBuildError('a-project-with-an-invalid-custom-section', 'invalid-page-block', `${field}: `);
+
+  it('fails the build on a Custom section with no heading, naming the Stub and the field', async () => {
+    const error = await invalid('page.custom[0].heading');
+
+    expect(error.message).toContain('projects/jumbled.yaml');
+  });
+
+  it('fails the build on a Custom section with no items', async () => {
+    await invalid('page.custom[1].items');
+  });
+
+  it('fails the build on an empty card', async () => {
+    await invalid('page.custom[2].items[0]');
+  });
+
+  it('fails the build on an unknown layout, naming the layouts there are', async () => {
+    const error = await invalid('page.custom[3].layout');
+
+    expect(error.message).toMatch(/page\.custom\[3\]\.layout: [^;]*cards/);
+  });
+
+  it('fails the build on a card element that isn’t text, an image or a link, or is two at once', async () => {
+    const quote = await invalid('page.custom[4].items[0][1]');
+    const both = await invalid('page.custom[5].items[0][0]');
+
+    expect(quote.message).toMatch(/page\.custom\[4\]\.items\[0\]\[1\]: [^;]*text, an image or a link/);
+    expect(both.message).toMatch(/page\.custom\[5\]\.items\[0\]\[0\]: [^;]*text, an image or a link/);
+  });
+
+  it('fails the build on a card image without alt text', async () => {
+    await invalid('page.custom[6].items[0][0]');
+  });
+
+  it('fails the build when a card image isn’t in the Project’s image folder', async () => {
+    const error = await expectBuildError('a-project-custom-section-naming-a-missing-image', 'missing-image');
+
+    expect(error.message).toContain('projects/framed.yaml: page.custom[0].items[0][1].image');
+    expect(error.message).toContain('no-box.png');
+    expect(error.message).toContain('projects/framed/');
+  });
+
+  it('fails the build when a private Project’s Custom section links into its own repo', async () => {
+    const error = await expectBuildError('a-private-project-custom-section-linking-into-its-own-repo', 'private-repo-leak');
+
+    expect(error.message).toContain('projects/chatty.yaml');
+    expect(error.message).toContain('page.custom[0].items[0][1].link.url');
+    expect(error.message).not.toContain('https://github.com/sirmeili/chatty/issues/3');
+  });
+});

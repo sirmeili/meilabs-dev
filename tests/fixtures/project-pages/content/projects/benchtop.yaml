@@ -1,5 +1,7 @@
 # A public Project whose page: block writes the spec sheet, How it works,
-# Bench notes and "Rendered with it" (#64).
+# Bench notes and "Rendered with it" (#64), a Surface and Custom sections
+# (#98). Its meilabs file writes a Build log, so the Custom sections sit
+# between the two.
 repo: sirmeili/benchtop
 page:
   spec:
@@ -17,6 +19,28 @@ page:
   bench:
     quote: The agents wrote the code; I wrote the rules.
     paragraph: Every change went through an issue, a failing test and a review.
+  surfaces:
+    - name: Bench app
+      kind: Web app
+      body: The bench's readings.
+  custom:
+    - heading: Made on the bench
+      note: 3 builds
+      layout: cards
+      items:
+        - - text: A *walnut* box for the reader.
+          - image: box.png
+            alt: The walnut box on the bench
+            caption: Oiled, not varnished.
+          - link: { label: How it was made, url: https://example.com/box }
+        - - link: { label: Parts list, url: https://example.com/parts }
+          - image: box.png
+            alt: The box from above
+          - text: Plain words after.
+    - heading: Also on the bench
+      layout: cards
+      items:
+        - - text: A lamp.
   rendered-with:
     - project: rollcall
     - label: Club newsletter

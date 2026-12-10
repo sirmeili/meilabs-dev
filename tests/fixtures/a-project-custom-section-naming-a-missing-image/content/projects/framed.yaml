@@ -1,0 +1,10 @@
+# A Custom section's card names an image that isn't in projects/framed/ (#98).
+repo: sirmeili/framed
+page:
+  custom:
+    - heading: Made with it
+      layout: cards
+      items:
+        - - text: A box.
+          - image: no-box.png
+            alt: A box that was never photographed
