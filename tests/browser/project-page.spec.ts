@@ -176,7 +176,11 @@ const BANNER_ASPECT = 12;
 test('the Wordmark is the hero’s heading, named for the Project', async ({ page }) => {
   await page.goto('/projects/banner/');
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Banner', exact: true })).toBeVisible();
+  const heading = page.getByRole('heading', { level: 1, name: 'Banner', exact: true });
+  await expect(heading).toBeVisible();
+  // It's named by the Wordmark itself, not by plain text beside it.
+  await expect(heading.getByRole('img', { name: 'Banner', exact: true })).toBeVisible();
+  await expect(heading).toHaveText('');
 });
 
 test('the Wordmark is as tall as a plain title, and as wide as its proportions say', async ({ page }) => {
