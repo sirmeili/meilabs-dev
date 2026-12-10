@@ -251,7 +251,7 @@ async function readFromRepo(project: Project, stub: Stub, github: GitHubSource, 
 export type ItemCheck = (item: Item, catalog: Catalog) => Finding[];
 
 const grewFromKnownPrototype: ItemCheck = (item, catalog) =>
-  item.kind === 'project' && item.grewFromPrototype && !catalog.prototypes.some((p) => p.id === item.grewFromPrototype)
+  item.kind === 'project' && item.grewFromPrototype && !findItem(catalog, 'prototype', item.grewFromPrototype)
     ? [{
         rule: 'broken-ref',
         message: `${stubFile(item.id)} grew from prototype "${item.grewFromPrototype}", which doesn't exist`,
