@@ -167,11 +167,14 @@ const customImage = z.strictObject({ image: imageFile, alt: text, caption: text.
 const customLink = labelledLink;
 
 /** One element of a card: exactly one of text (with `*emphasis*`), an image or a link. */
-const cardElement = z.union([
-  z.strictObject({ text }),
-  customImage,
-  z.strictObject({ link: customLink }),
-]);
+const cardElement = z.union(
+  [
+    z.strictObject({ text }),
+    customImage,
+    z.strictObject({ link: customLink }),
+  ],
+  { error: 'must be exactly one of text, an image or a link: { text }, { image, alt, caption? } or { link: { label, url } }' },
+);
 
 /** What every Custom section has, whatever its layout. */
 const customHead = {

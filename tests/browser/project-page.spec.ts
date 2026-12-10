@@ -223,3 +223,60 @@ test('the Wordmark’s currentColor follows the theme toggle, and its brand colo
   await expect.poll(() => wordmarkFill(page, '.mark-ink')).not.toBe(lightInk);
   expect(await wordmarkFill(page, '.mark-brand')).toBe(brand);
 });
+
+// Custom sections (#98). The site fixture's Bench has one cards section.
+const customSection = (page: Page) => page.getByRole('region', { name: 'Made on the bench' });
+const customCards = (page: Page) => customSection(page).locator('.custom-card');
+
+test('a cards Custom section shows its cards side by side on a wide screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/projects/bench/');
+  await expect(customCards(page)).toHaveCount(3);
+
+  const tops = await customCards(page).evaluateAll((cards) => cards.map((c) => c.getBoundingClientRect().top));
+  expect(new Set(tops).size).toBe(1);
+});
+
+test('at phone width a cards Custom section’s cards stack and fit, with no horizontal scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/projects/bench/');
+  await expect(customSection(page)).toBeVisible();
+
+  const section = (await customSection(page).boundingBox())!;
+  const cards = await customCards(page).evaluateAll((els) =>
+    els.map((c) => ({ left: c.getBoundingClientRect().left, right: c.getBoundingClientRect().right, top: c.getBoundingClientRect().top, overflow: c.scrollWidth - c.clientWidth })),
+  );
+  for (const card of cards) {
+    expect(card.left).toBeGreaterThanOrEqual(section.x - 0.5);
+    expect(card.right).toBeLessThanOrEqual(section.x + section.width + 0.5);
+    expect(card.overflow).toBeLessThanOrEqual(0);
+  }
+  expect(new Set(cards.map((c) => c.top)).size).toBe(cards.length);
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+});
+
+test('a cards Custom section follows the theme toggle, its text readable on its cards in light and dark', async ({ page }) => {
+  const colours = () =>
+    customCards(page).first().evaluate((card) => ({
+      card: getComputedStyle(card).backgroundColor,
+      text: getComputedStyle(card.querySelector('.custom-text')!).color,
+    }));
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await page.goto('/projects/bench/');
+  const light = await colours();
+  expect(light.text).not.toBe(light.card);
+
+  await page.getByRole('button', { name: 'Colour theme: system' }).click();
+  await page.getByRole('menuitemradio', { name: 'Dark' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+  await expect.poll(async () => (await colours()).card).not.toBe(light.card);
+  const dark = await colours();
+  expect(dark.text).not.toBe(dark.card);
+  expect(dark.text).not.toBe(light.text);
+  await expect(customSection(page).getByRole('img', { name: 'The walnut box on the bench' })).toBeVisible();
+});

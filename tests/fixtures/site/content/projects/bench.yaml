@@ -33,3 +33,19 @@ page:
           value: ESP32
         - key: Reader
           value: PN532
+  # A cards Custom section with wide images and a long unbroken link, for
+  # how cards fit at phone width and in both themes (#98).
+  custom:
+    - heading: Made on the bench
+      note: 3 builds
+      layout: cards
+      items:
+        - - text: A *walnut* box for the reader.
+          - image: bench.png
+            alt: The walnut box on the bench
+            caption: Oiled, not varnished.
+          - link: { label: https://example.com/a-very-long-address-with-no-spaces-to-break-at, url: https://example.com/box }
+        - - image: phone.png
+            alt: The box's app
+          - text: The app that reads it.
+        - - text: A lamp.

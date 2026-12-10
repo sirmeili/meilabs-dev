@@ -1,0 +1,10 @@
+# A private Project whose Custom section's card links into its own repo (#98).
+repo: sirmeili/chatty
+private: true
+page:
+  custom:
+    - heading: Made with it
+      layout: cards
+      items:
+        - - text: A box.
+          - link: { label: The plans, url: https://github.com/sirmeili/chatty/issues/3 }
