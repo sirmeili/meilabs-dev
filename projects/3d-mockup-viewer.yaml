@@ -1,0 +1,116 @@
+# 3D Mockup Viewer: its fields come from sirmeili/3d-mockup-viewer/meilabs.yaml. The page:
+# block is how its Project page is presented; its images are in projects/3d-mockup-viewer/.
+repo: sirmeili/3d-mockup-viewer
+page:
+  kicker: Project // 02 · Browser + embeds
+  wordmark: wordmark.svg
+  tagline: Enclosure mockups you can *turn, pull apart and cut open*, in any browser.
+  chips:
+    - name: viewer
+      state: Built
+    - name: openscad edition
+      state: Built
+    - name: cli
+      state: Built
+    - name: embeds
+      state: Built
+  links:
+    - label: Live demo
+      url: https://sirmeili.github.io/3d-mockup-viewer/demo.html
+    - label: OpenSCAD demo
+      url: https://sirmeili.github.io/3d-mockup-viewer/openscad/index.html
+    - label: Releases
+      url: https://github.com/sirmeili/3d-mockup-viewer/releases
+    - label: Spec
+      url: https://github.com/sirmeili/3d-mockup-viewer/blob/main/docs/SPEC.md
+
+  sketch:
+    image: sketch.svg
+    screenshots:
+      - image: openscad-edition.png
+        alt: OpenSCAD edition, See inside view with the model's values as fields
+        box: { x: 20, y: 50, w: 521, h: 440 }
+      - image: cli-build.png
+        alt: mockup CLI, building a single-file mockup of the sample sensor box
+        box: { x: 580, y: 40, w: 340, h: 218 }
+      - image: embed-card.png
+        alt: A <mockup-embed> view of the sample sensor box, with its markup
+        box: { x: 650, y: 300, w: 250, h: 186 }
+
+  spec:
+    - key: Kind
+      value: Static pages + Node CLI, no server
+    - key: Viewer
+      value: three.js · one self-contained HTML file
+    - key: OpenSCAD
+      value: OpenSCAD 2025 WebAssembly · Manifold, in Web Workers
+    - key: CLI
+      value: Node ≥ 20.6 · installed from a GitHub tag
+    - key: Hosted on
+      value: GitHub Pages · Claude artifacts
+
+  steps:
+    - title: Load
+      body: >-
+        Drop STL, 3MF, GLB or OpenSCAD parts on the viewer, or point it at a
+        manifest. OpenSCAD parts render right in the page.
+      footer: 'Input: parts + manifest.json'
+    - title: Arrange
+      body: >-
+        Group the parts, set how far each one pulls apart, pick materials and
+        names, and tweak the model's values to re-render it. Every change lands in the manifest.
+      footer: 'Views: Assembled · Exploded · See-inside · Section'
+    - title: Share
+      body: >-
+        The CLI bakes the mockup into one HTML file with every part inside. Or
+        send it as a link, or drop it into another page like an image.
+      footer: 'Output: HTML file · share link · <mockup-embed>'
+
+  surfaces:
+    - name: Viewer
+      kind: Browser
+      body: >-
+        Assembled, exploded and see-inside views, section cuts along any axis,
+        finish swatches and a spec sheet. Arrange and the manifest editor change
+        the mockup visually, with undo, then hand back the manifest.
+      screenshot:
+        image: exploded-view.png
+        alt: 3D Mockup Viewer, the sample sensor box in Exploded view
+        frame: browser
+      link:
+        label: Open the demo ↗
+        url: https://sirmeili.github.io/3d-mockup-viewer/demo.html
+    - name: OpenSCAD edition
+      kind: Browser · WebAssembly
+      body: >-
+        The same viewer with OpenSCAD built in. It renders .scad files in the
+        browser and turns their top-level values into fields, so a dimension
+        change re-renders every part.
+      screenshot:
+        image: openscad-edition.png
+        alt: OpenSCAD edition, See inside view with the model's values as fields
+        frame: browser
+      link:
+        label: Open the OpenSCAD demo ↗
+        url: https://sirmeili.github.io/3d-mockup-viewer/openscad/index.html
+    - name: Embeds
+      kind: Web component
+      body: >-
+        <mockup-embed> puts a small display-only model view in any page, many
+        to a page. Another app can host the full viewer in an iframe, load
+        models into it and get edited manifests back.
+      screenshot:
+        image: embed.png
+        alt: A <mockup-embed> view of the sample sensor box, with its view controls
+      spec:
+        - key: Protocol
+          value: version 1
+
+  bench:
+    quote: the spec is the source of truth. No commit lands with it lagging.
+    paragraph: >-
+      docs/SPEC.md drives the design: every change to behaviour updates it in the
+      same commit, and planned work keeps its item numbers. Each feature goes
+      through a pull request, and every push runs the unit tests and a headless
+      browser pass at desktop and phone widths, in light and dark. A release
+      is only published when both pass.
