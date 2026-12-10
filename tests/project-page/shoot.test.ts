@@ -83,4 +83,34 @@ describe('shooting a page', () => {
       expect(pngSize(await readFile(path.join(out, `page-${theme}-390.png`)))).toEqual({ width: 390, height: 844 });
     }
   });
+
+  it('sets the theme as the toggle does, so dark and light come out different', async () => {
+    const out = await mkdtemp(path.join(os.tmpdir(), 'project-page-shoot-'));
+
+    const run = await shoot(url, '--out', out, '--name', 'page', '--theme', 'dark,light', '--width', '1280');
+
+    expect(run.status, run.stderr).toBe(0);
+    const dark = await readFile(path.join(out, 'page-dark-1280.png'));
+    const light = await readFile(path.join(out, 'page-light-1280.png'));
+    expect(dark.equals(light)).toBe(false);
+  });
+
+  it('prints the files it wrote', async () => {
+    const out = await mkdtemp(path.join(os.tmpdir(), 'project-page-shoot-'));
+
+    const run = await shoot(url, '--out', out, '--theme', 'light', '--width', '390');
+
+    expect(run.status, run.stderr).toBe(0);
+    expect(JSON.parse(run.stdout)).toEqual([path.join(out, 'shot-light-390.png')]);
+  });
+
+  it('refuses a theme the site has no toggle for', async () => {
+    const out = await mkdtemp(path.join(os.tmpdir(), 'project-page-shoot-'));
+
+    const run = await shoot(url, '--out', out, '--theme', 'sepia');
+
+    expect(run.status).not.toBe(0);
+    expect(run.stderr).toContain('sepia');
+    expect(await readdir(out)).toEqual([]);
+  });
 });
