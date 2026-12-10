@@ -154,12 +154,56 @@ const wordmark = {
   wordmark: svgFile.optional(),
 };
 
+// --- Custom sections (#87, spec #97) ---
+// Sections the Owner names and fills, after Surfaces and before the Build
+// log, in the order written. Each is a union member discriminated on
+// `layout`; a new layout is one more member of customSection. The pieces
+// layouts share (the image and the link) are defined once here.
+
+/** An image in a Custom section: a file in the image folder, shown bare, with its alt text and an optional caption. */
+const customImage = z.strictObject({ image: imageFile, alt: text, caption: text.optional() });
+
+/** Where a Custom section links: an outside link with a label. (Catalog items, #99, join this union.) */
+const customLink = labelledLink;
+
+/** One element of a card: exactly one of text (with `*emphasis*`), an image or a link. */
+const cardElement = z.union([
+  z.strictObject({ text }),
+  customImage,
+  z.strictObject({ link: customLink }),
+]);
+
+/** What every Custom section has, whatever its layout. */
+const customHead = {
+  /** Its heading, in the section-head row; it labels the section. */
+  heading: text,
+  /** A short note on the right of the heading row, like the Build log's count. */
+  note: text.optional(),
+};
+
+/** `cards`: a wrapping row of cards, each an ordered, non-empty list of elements. */
+const cardsSection = z.strictObject({
+  ...customHead,
+  layout: z.literal('cards'),
+  items: z.array(z.array(cardElement).min(1)).min(1),
+});
+
+export const customSection = z.discriminatedUnion('layout', [cardsSection]);
+export type CustomSection = z.infer<typeof customSection>;
+export type CardElement = z.infer<typeof cardElement>;
+
+const custom = {
+  /** The Custom sections, in the order the page shows them. */
+  custom: z.array(customSection).default([]),
+};
+
 export const pageBlock = z.strictObject({
   ...hero,
   ...written,
   ...surfaces,
   ...sketch,
   ...wordmark,
+  ...custom,
 });
 
 export type ProjectPage = z.infer<typeof pageBlock>;
@@ -194,4 +238,14 @@ export function pageImages(page: ProjectPage): NamedImage[] {
     );
   };
   return walk(page, 'page');
+}
+
+/** A Custom section's anchor, made from its heading: "Rendered with it" is "rendered-with-it". */
+export function customSectionId(heading: string): string {
+  const slug = heading
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug || 'section';
 }

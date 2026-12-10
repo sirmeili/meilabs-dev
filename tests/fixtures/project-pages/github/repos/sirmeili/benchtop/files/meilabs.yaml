@@ -5,3 +5,8 @@ status: active
 stats:
   - value: 99
     label: issues closed
+# A written Build log, so the page has one after its Custom sections (#98).
+build-log:
+  - code: M1
+    name: First box
+    status: Built

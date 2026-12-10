@@ -328,6 +328,78 @@ describe('a Project page’s Rendered with it', () => {
   });
 });
 
+/** The page's Custom sections, in order. */
+const customSections = (doc: Document) => [...doc.querySelectorAll('.custom-section')];
+
+/** A card's elements in order, as [kind, what it shows]. */
+const cardElements = (card: Element) =>
+  [...card.children].map((el) => {
+    if (el.matches('.custom-text')) return ['text', el.innerHTML];
+    if (el.matches('.custom-image')) {
+      const img = el.querySelector('img');
+      return ['image', img?.getAttribute('alt'), text(el.querySelector('figcaption')) ?? null];
+    }
+    if (el.matches('a.custom-link')) return ['link', text(el), el.getAttribute('href')];
+    return ['?', el.outerHTML];
+  });
+
+describe('a Project page’s Custom sections (#98)', () => {
+  it('sit after Surfaces and before the Build log, in the Stub’s order', async () => {
+    const doc = await page('/projects/benchtop/');
+    const blocks = [...doc.querySelector('article.project-page')!.children].filter((el) => el.matches('section.block')).map((s) =>
+      s.matches('.custom-section') ? text(s.querySelector('h2')) : s.getAttribute('class')?.split(/\s+/)[1],
+    );
+    const from = blocks.indexOf('project-surfaces');
+
+    expect(blocks.slice(from, from + 4)).toEqual(['project-surfaces', 'Made on the bench', 'Also on the bench', 'project-build-log']);
+  });
+
+  it('show the heading and the note in the section-head row, and are labelled by the heading', async () => {
+    const [made, also] = customSections(await page('/projects/benchtop/'));
+    const head = made.querySelector(':scope > .section-head');
+
+    expect(text(head?.querySelector('h2.section-title'))).toBe('Made on the bench');
+    expect(head?.querySelector('.section-rule')).not.toBeNull();
+    expect(text(head?.querySelector('.section-note'))).toBe('3 builds');
+    expect(made.getAttribute('aria-labelledby')).toBe(head?.querySelector('h2')?.id);
+    expect(also.querySelector('.section-note')).toBeNull();
+    expect(also.getAttribute('aria-labelledby')).toBe(also.querySelector('h2')?.id);
+    expect(also.querySelector('h2')?.id).not.toBe(head?.querySelector('h2')?.id);
+  });
+
+  it('show a cards section as one card per item, each with its elements in written order', async () => {
+    const [made, also] = customSections(await page('/projects/benchtop/'));
+    const cards = [...made.querySelectorAll('.custom-card')];
+
+    expect(cards.map(cardElements)).toEqual([
+      [
+        ['text', 'A <em>walnut</em> box for the reader.'],
+        ['image', 'The walnut box on the bench', 'Oiled, not varnished.'],
+        ['link', 'How it was made', 'https://example.com/box'],
+      ],
+      [
+        ['link', 'Parts list', 'https://example.com/parts'],
+        ['image', 'The box from above', null],
+        ['text', 'Plain words after.'],
+      ],
+    ]);
+    expect([...also.querySelectorAll('.custom-card')].map(cardElements)).toEqual([[['text', 'A lamp.']]]);
+  });
+
+  it('serve card images from the built site, bare, as processed images', async () => {
+    const [made] = customSections(await page('/projects/benchtop/'));
+    const image = made.querySelector('.custom-card .custom-image')!;
+
+    expect(image.querySelector('img')?.getAttribute('src')).toMatch(/^\/projects\/benchtop\/.+\.webp$/);
+    expect(image.querySelector('.surface-frame, .frame-bar')).toBeNull();
+  });
+
+  it('are absent from a Project page whose Stub writes none', async () => {
+    expect(customSections(await page('/projects/rollcall/'))).toEqual([]);
+    expect(customSections(await page('/projects/hushed/'))).toEqual([]);
+  });
+});
+
 /** The Surface cards, in order. */
 const surfaceCards = (doc: Document) => [...doc.querySelectorAll('.project-surfaces .surface-card')];
 
