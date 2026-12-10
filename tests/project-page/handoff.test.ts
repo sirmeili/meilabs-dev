@@ -81,4 +81,78 @@ describe('the handoff helper', () => {
     ]);
     expect(run.stdout).toBe('M1 Server core → #1 (closed, 2 issues)\n');
   });
+
+  it('creates the milestones in table order, closed ones first, each with every one of its issues', async () => {
+    const s = await setup();
+    const { run, calls } = await s.apply([
+      { title: 'M1 Server core', state: 'closed', issues: [6] },
+      { title: 'M5 Printer link', state: 'closed', issues: [20, 21] },
+      { title: 'M10 Print requests, Phase 2', state: 'open', issues: [79, 80, 217] },
+    ]);
+
+    expect(run.status).toBe(0);
+    expect(calls.filter((c) => c[2] === 'POST').map((c) => c[5])).toEqual([
+      'title=M1 Server core',
+      'title=M5 Printer link',
+      'title=M10 Print requests, Phase 2',
+    ]);
+    const assigned = calls.filter((c) => c[3].includes('/issues/')).map((c) => `${c[3].split('/').pop()}:${c[5]}`);
+    expect(assigned).toEqual(['6:milestone=1', '20:milestone=2', '21:milestone=2', '79:milestone=3', '80:milestone=3', '217:milestone=3']);
+    expect(run.stdout).toBe(
+      [
+        'M1 Server core → #1 (closed, 1 issues)',
+        'M5 Printer link → #2 (closed, 2 issues)',
+        'M10 Print requests, Phase 2 → #3 (open, 3 issues)',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('closes each closed milestone after its own issues are assigned, and leaves an open one open', async () => {
+    const s = await setup();
+    const { calls } = await s.apply([
+      { title: 'M1 Server core', state: 'closed', issues: [6, 7] },
+      { title: 'M2 Web UI', state: 'closed', issues: [11] },
+      { title: 'M4 Enclosure', state: 'open', issues: [87] },
+    ]);
+
+    const steps = calls.map((c) => (c[2] === 'POST' ? 'create' : c[3].includes('/issues/') ? `assign ${c[3].split('/').pop()}` : `close ${c[3].split('/').pop()}`));
+    expect(steps).toEqual(['create', 'assign 6', 'assign 7', 'close 1', 'create', 'assign 11', 'close 2', 'create', 'assign 87']);
+  });
+
+  it('creates and closes an empty closed milestone', async () => {
+    const s = await setup();
+    const { run, calls } = await s.apply([{ title: "M0a Prove reading, phone's", state: 'closed', issues: [] }]);
+
+    expect(run.status).toBe(0);
+    expect(calls).toEqual([
+      ['api', '-X', 'POST', 'repos/sirmeili/lab/milestones', '-f', "title=M0a Prove reading, phone's", '--jq', '.number'],
+      ['api', '-X', 'PATCH', 'repos/sirmeili/lab/milestones/1', '-f', 'state=closed', '--silent'],
+    ]);
+    expect(run.stdout).toBe("M0a Prove reading, phone's → #1 (closed, 0 issues)\n");
+  });
+
+  it('stops on the first failure', async () => {
+    const s = await setup();
+    const table = [
+      { title: 'M1 Server core', state: 'closed', issues: [6, 7] },
+      { title: 'M2 Web UI', state: 'closed', issues: [11] },
+    ];
+
+    // The third call assigns #7.
+    const assigning = await s.apply(table, { FAKE_GH_FAIL_AT: '3' });
+    expect(assigning.run.status).not.toBe(0);
+    expect(assigning.calls).toHaveLength(3);
+    expect(assigning.run.stdout).toBe('');
+    expect(assigning.run.stderr).toContain('HTTP 422');
+  });
+
+  it('stops when creating a milestone fails', async () => {
+    const s = await setup();
+    const { run, calls } = await s.apply([{ title: 'M1 Server core', state: 'closed', issues: [6] }], { FAKE_GH_FAIL_AT: '1' });
+
+    expect(run.status).not.toBe(0);
+    expect(calls).toHaveLength(1);
+    expect(run.stdout).toBe('');
+  });
 });
