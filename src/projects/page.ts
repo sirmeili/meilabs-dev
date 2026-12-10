@@ -289,14 +289,24 @@ export function customLinks(page: ProjectPage): NamedLink[] {
   return walk(page.custom, 'page.custom');
 }
 
-/** A Custom section's anchor, made from its heading: "Rendered with it" is "rendered-with-it". */
-export function customSectionId(heading: string): string {
+/** A heading as an anchor slug: "Rendered with it" is "rendered-with-it"; one with no letters or digits is "section". */
+function headingSlug(heading: string): string {
   const slug = heading
     .normalize('NFKD')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
   return slug || 'section';
+}
+
+/**
+ * A Custom section's anchor, made from its heading: "Rendered with it" is
+ * "custom-rendered-with-it". The `custom-` prefix keeps it apart from every
+ * id the page itself uses ("main", "build-log-title"); `duplicate-heading`
+ * keeps it apart from the other Custom sections'.
+ */
+export function customSectionId(heading: string): string {
+  return `custom-${headingSlug(heading)}`;
 }
 
 /**
@@ -324,10 +334,11 @@ export interface DuplicateHeading {
 
 /**
  * Each Custom section headed like a fixed section or an earlier Custom
- * section, ignoring case and surrounding space.
+ * section as anchors: ignoring case, space and punctuation, so "C++"
+ * repeats "C" and "Build-log" repeats "Build log".
  */
 export function duplicateHeadings(page: ProjectPage): DuplicateHeading[] {
-  const key = (heading: string) => heading.trim().toLowerCase();
+  const key = headingSlug;
   const fixed = new Map(FIXED_SECTION_TITLES.map((title) => [key(title), title]));
   const earlier = new Map<string, number>();
   return page.custom.flatMap((section, index): DuplicateHeading[] => {
