@@ -93,6 +93,16 @@ describe("This repo's own Repo skills", () => {
     expect(cited).toEqual(['/entries/journal-writes-its-first-entry/']);
   });
 
+  it('include /project-page, with a Repo skill badge linking to its folder', async () => {
+    const doc = await page('/skills/project-page/');
+
+    expect(text(doc.querySelector('.skill-home-fact .badge'))).toBe('Repo skill');
+    expect(doc.querySelector('.skill-home-fact a')?.getAttribute('href')).toBe(
+      'https://github.com/sirmeili/meilabs-dev/tree/HEAD/.claude/skills/project-page',
+    );
+    expect(text(doc.querySelector('details.skill-md'))).toContain('Put a Project on meilabs.dev.');
+  });
+
   it("don't make meilabs a Project", async () => {
     const doc = await page('/projects/');
 
