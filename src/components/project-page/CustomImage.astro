@@ -1,0 +1,20 @@
+---
+// An image in a Custom section (#87, spec #97): shown bare, with its alt text
+// and an optional caption. Cards and prose sections both show it; a prose
+// image also floats on its `side`.
+import type { SiteImage } from '../../projects/site-images.ts';
+
+interface Props {
+  image: SiteImage;
+  alt: string;
+  caption?: string;
+  /** A prose image's side; absent in a card. */
+  side?: 'left' | 'right';
+}
+
+const { image, alt, caption, side } = Astro.props;
+---
+<figure class:list={['custom-image', side && 'custom-prose-image']} data-side={side}>
+  <img src={image.src} width={image.width} height={image.height} alt={alt} loading="lazy" decoding="async" />
+  {caption && <figcaption class="mono">{caption}</figcaption>}
+</figure>

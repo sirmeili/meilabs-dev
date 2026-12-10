@@ -8,7 +8,7 @@
 // Laid out as the canvas draws it (#60): a ruled heading, the quote by hand
 // and the paragraph beside the stats, then the Decision records in columns.
 import type { Project } from '../../projects/model.ts';
-import type { ProjectPage } from '../../projects/page.ts';
+import { FIXED_SECTION_TITLES, type ProjectPage } from '../../projects/page.ts';
 import { benchStats, decisionRecordUrl, recordNumber, shownDecisionRecords } from '../../projects/decisions.ts';
 
 interface Props {
@@ -25,7 +25,7 @@ const hasContent = !!quote || !!paragraph || stats.length > 0 || records.length 
 {hasContent && (
   <section class="block bench-notes" aria-labelledby="bench-notes-title">
     <div class="section-head">
-      <h2 class="section-title mono" id="bench-notes-title">Bench notes</h2>
+      <h2 class="section-title mono" id="bench-notes-title">{FIXED_SECTION_TITLES.benchNotes}</h2>
       <span class="section-rule" aria-hidden="true"></span>
       <span class="section-note mono">How the agents built it</span>
     </div>

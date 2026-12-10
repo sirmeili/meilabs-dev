@@ -223,3 +223,210 @@ test('the Wordmark’s currentColor follows the theme toggle, and its brand colo
   await expect.poll(() => wordmarkFill(page, '.mark-ink')).not.toBe(lightInk);
   expect(await wordmarkFill(page, '.mark-brand')).toBe(brand);
 });
+
+// Custom sections (#98). The site fixture's Bench has one cards section.
+const customSection = (page: Page) => page.getByRole('region', { name: 'Made on the bench' });
+const customCards = (page: Page) => customSection(page).locator('.custom-card');
+
+test('a cards Custom section shows its cards side by side on a wide screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/projects/bench/');
+  await expect(customCards(page)).toHaveCount(3);
+
+  const tops = await customCards(page).evaluateAll((cards) => cards.map((c) => c.getBoundingClientRect().top));
+  expect(new Set(tops).size).toBe(1);
+});
+
+test('at phone width a cards Custom section’s cards stack and fit, with no horizontal scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/projects/bench/');
+  await expect(customSection(page)).toBeVisible();
+
+  const section = (await customSection(page).boundingBox())!;
+  const cards = await customCards(page).evaluateAll((els) =>
+    els.map((c) => ({ left: c.getBoundingClientRect().left, right: c.getBoundingClientRect().right, top: c.getBoundingClientRect().top, overflow: c.scrollWidth - c.clientWidth })),
+  );
+  for (const card of cards) {
+    expect(card.left).toBeGreaterThanOrEqual(section.x - 0.5);
+    expect(card.right).toBeLessThanOrEqual(section.x + section.width + 0.5);
+    expect(card.overflow).toBeLessThanOrEqual(0);
+  }
+  expect(new Set(cards.map((c) => c.top)).size).toBe(cards.length);
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+});
+
+test('a cards Custom section follows the theme toggle, its text readable on its cards in light and dark', async ({ page }) => {
+  const colours = () =>
+    customCards(page).first().evaluate((card) => ({
+      card: getComputedStyle(card).backgroundColor,
+      text: getComputedStyle(card.querySelector('.custom-text')!).color,
+    }));
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await page.goto('/projects/bench/');
+  const light = await colours();
+  expect(light.text).not.toBe(light.card);
+
+  await page.getByRole('button', { name: 'Colour theme: system' }).click();
+  await page.getByRole('menuitemradio', { name: 'Dark' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+  await expect.poll(async () => (await colours()).card).not.toBe(light.card);
+  const dark = await colours();
+  expect(dark.text).not.toBe(dark.card);
+  expect(dark.text).not.toBe(light.text);
+  await expect(customSection(page).getByRole('img', { name: 'The walnut box on the bench' })).toBeVisible();
+});
+
+const proseSection = (page: Page, heading: string) => page.getByRole('region', { name: heading });
+
+/** A prose section's box, its image's box, and the boxes of its paragraphs' lines. */
+const proseBoxes = (page: Page, heading: string) =>
+  proseSection(page, heading)
+    .locator('.custom-prose-body')
+    .evaluate((prose) => {
+      const box = (r: DOMRect) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width });
+      const lines = [...prose.querySelectorAll('.custom-text')].flatMap((p) => {
+        const range = document.createRange();
+        range.selectNodeContents(p);
+        return [...range.getClientRects()].map(box);
+      });
+      return { prose: box(prose.getBoundingClientRect()), image: box(prose.querySelector('.custom-image')!.getBoundingClientRect()), lines };
+    });
+
+for (const [heading, side] of [
+  ['How the bench began', 'right'],
+  ['Where it stands now', 'left'],
+] as const) {
+  test(`a prose Custom section’s image sits on the ${side} beside its text on a wide screen`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/projects/bench/');
+    await expect(proseSection(page, heading)).toBeVisible();
+
+    const { prose, image, lines } = await proseBoxes(page, heading);
+    if (side === 'right') {
+      expect(Math.abs(image.right - prose.right)).toBeLessThanOrEqual(1);
+      expect(image.left).toBeGreaterThan(prose.left + prose.width / 2);
+    } else {
+      expect(Math.abs(image.left - prose.left)).toBeLessThanOrEqual(1);
+      expect(image.right).toBeLessThan(prose.left + prose.width / 2);
+    }
+    const beside = lines.filter((line) => line.top < image.bottom);
+    expect(beside.length).toBeGreaterThan(0);
+    for (const line of beside) {
+      if (side === 'right') expect(line.right).toBeLessThanOrEqual(image.left);
+      else expect(line.left).toBeGreaterThanOrEqual(image.right);
+    }
+  });
+}
+
+test('a prose Custom section’s heading row runs as wide as every other section’s, its text kept to a reading width', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/projects/bench/');
+  const width = (heading: string, selector: string) =>
+    page.getByRole('region', { name: heading }).locator(selector).first().evaluate((el) => el.getBoundingClientRect().width);
+
+  const cardsHead = await width('Made on the bench', '.section-head');
+  for (const heading of ['How the bench began', 'Where it stands now']) {
+    expect(Math.abs((await width(heading, '.section-head')) - cardsHead)).toBeLessThanOrEqual(1);
+    expect(await width(heading, '.custom-prose-body')).toBeLessThan(cardsHead);
+  }
+});
+
+test('at phone width a prose Custom section’s image stacks full-width above its text, with no horizontal scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/projects/bench/');
+
+  for (const heading of ['How the bench began', 'Where it stands now']) {
+    await expect(proseSection(page, heading)).toBeVisible();
+    const { prose, image, lines } = await proseBoxes(page, heading);
+    expect(Math.abs(image.width - prose.width)).toBeLessThanOrEqual(1);
+    for (const line of lines) expect(line.top).toBeGreaterThanOrEqual(image.bottom);
+  }
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+});
+
+// Grid and prose Custom sections follow the theme toggle, like cards (#100, #101).
+for (const [layout, heading, textSelector] of [
+  ['grid', 'Parts on the bench', '.log-name'],
+  ['prose', 'How the bench began', '.custom-text'],
+] as const) {
+  test(`a ${layout} Custom section follows the theme toggle, its text readable on its background in light and dark`, async ({ page }) => {
+    const section = page.getByRole('region', { name: heading });
+    const colours = () =>
+      section.locator(textSelector).first().evaluate((text) => {
+        // The colour behind the text: the nearest ancestor's that isn't transparent.
+        let el: Element | null = text;
+        let background = 'rgba(0, 0, 0, 0)';
+        while (el && background === 'rgba(0, 0, 0, 0)') {
+          background = getComputedStyle(el).backgroundColor;
+          el = el.parentElement;
+        }
+        return { background, text: getComputedStyle(text).color };
+      });
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await page.goto('/projects/bench/');
+    await expect(section).toBeVisible();
+    const light = await colours();
+    expect(light.text).not.toBe(light.background);
+
+    await page.getByRole('button', { name: 'Colour theme: system' }).click();
+    await page.getByRole('menuitemradio', { name: 'Dark' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+    await expect.poll(async () => (await colours()).background).not.toBe(light.background);
+    const dark = await colours();
+    expect(dark.text).not.toBe(dark.background);
+    expect(dark.text).not.toBe(light.text);
+  });
+}
+
+// The site fixture's Bench also has a grid Custom section (#100).
+const gridSection = (page: Page) => page.getByRole('region', { name: 'Parts on the bench' });
+
+test('at phone width a grid Custom section’s rows fit, each value beside its name, with no horizontal scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/projects/bench/');
+  await expect(gridSection(page).locator('.log-row')).toHaveCount(3);
+
+  const section = (await gridSection(page).boundingBox())!;
+  const rows = await gridSection(page).locator('.log-row').evaluateAll((els) =>
+    els.map((row) => {
+      const box = (el: Element) => el.getBoundingClientRect();
+      const name = box(row.querySelector('.log-name')!);
+      const value = box(row.querySelector('.log-state')!);
+      return {
+        left: box(row).left,
+        right: box(row).right,
+        overflow: row.scrollWidth - row.clientWidth,
+        nameRight: name.right,
+        nameWidth: name.width,
+        valueLeft: value.left,
+        valueRight: value.right,
+        valueWidth: value.width,
+      };
+    }),
+  );
+  for (const row of rows) {
+    expect(row.left).toBeGreaterThanOrEqual(section.x - 0.5);
+    expect(row.right).toBeLessThanOrEqual(section.x + section.width + 0.5);
+    expect(row.overflow).toBeLessThanOrEqual(0);
+    expect(row.valueLeft).toBeGreaterThan(row.nameRight);
+    expect(row.valueRight).toBeLessThanOrEqual(row.right);
+    expect(row.valueWidth).toBeLessThanOrEqual((row.right - row.left) / 2);
+  }
+  // A short value keeps to its own width, leaving the row to the name.
+  expect(rows[0].nameWidth).toBeGreaterThan(rows[0].valueWidth * 2);
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+});

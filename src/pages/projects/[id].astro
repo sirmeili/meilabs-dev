@@ -11,13 +11,13 @@
 import Base from '../../layouts/Base.astro';
 import FailureBanner from '../../components/FailureBanner.astro';
 import BenchNotes from '../../components/project-page/BenchNotes.astro';
+import CustomSections from '../../components/project-page/CustomSections.astro';
 import BuildLog from '../../components/project-page/BuildLog.astro';
 import Details from '../../components/project-page/Details.astro';
 import Entries from '../../components/project-page/Entries.astro';
 import Hero from '../../components/project-page/Hero.astro';
 import HowItWorks from '../../components/project-page/HowItWorks.astro';
 import PageSource from '../../components/project-page/PageSource.astro';
-import RenderedWith from '../../components/project-page/RenderedWith.astro';
 import RecentCommits from '../../components/project-page/RecentCommits.astro';
 import Sketch from '../../components/project-page/Sketch.astro';
 import SpecSheet from '../../components/project-page/SpecSheet.astro';
@@ -69,9 +69,9 @@ const page = project.page ?? (hasPageFacts(project, facts) ? NOTHING_WRITTEN : u
         {stamp && <FailureBanner label={stamp} why={project.why} taught={project.taught} />}
         <HowItWorks page={page} />
         <Surfaces project={project} page={page} />
+        <CustomSections project={project} page={page} catalog={catalog} />
         <BuildLog log={facts.buildLog} />
         <BenchNotes project={project} page={page} />
-        <RenderedWith page={page} catalog={catalog} />
         <Entries entries={entries} />
         <RecentCommits project={project} commits={commits} />
         <PageSource project={project} />

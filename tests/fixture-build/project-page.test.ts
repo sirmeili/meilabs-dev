@@ -311,20 +311,153 @@ describe('a Project page’s Decision records', () => {
   });
 });
 
-describe('a Project page’s Rendered with it', () => {
-  it('links catalog items to their pages and outside links to their address, in the Stub’s order', async () => {
-    const doc = await page('/projects/benchtop/');
-    const links = [...doc.querySelectorAll('.rendered-with li a')].map((a) => [text(a), a.getAttribute('href')]);
+/** The page's Custom sections, in order. */
+const customSections = (doc: Document) => [...doc.querySelectorAll('.custom-section')];
 
-    expect(text(doc.querySelector('.rendered-with h2'))).toBe('Rendered with it');
-    expect(links).toEqual([
-      ['RollCall', '/projects/rollcall/'],
-      ['Club newsletter', 'https://example.com/newsletter'],
+/** A card's elements in order, as [kind, what it shows]. */
+const cardElements = (card: Element) =>
+  [...card.children].map((el) => {
+    if (el.matches('.custom-text')) return ['text', el.innerHTML];
+    if (el.matches('.custom-image')) {
+      const img = el.querySelector('img');
+      return ['image', img?.getAttribute('alt'), text(el.querySelector('figcaption')) ?? null];
+    }
+    if (el.matches('a.custom-link')) return ['link', text(el), el.getAttribute('href')];
+    return ['?', el.outerHTML];
+  });
+
+describe('a Project page’s Custom sections (#98)', () => {
+  it('sit after Surfaces and before the Build log, in the Stub’s order', async () => {
+    const doc = await page('/projects/benchtop/');
+    const blocks = [...doc.querySelector('article.project-page')!.children].filter((el) => el.matches('section.block')).map((s) =>
+      s.matches('.custom-section') ? text(s.querySelector('h2')) : s.getAttribute('class')?.split(/\s+/)[1],
+    );
+    const from = blocks.indexOf('project-surfaces');
+
+    expect(blocks.slice(from, from + 6)).toEqual(['project-surfaces', 'Made on the bench', 'Also on the bench', 'Rendered with it', 'Parts on the bench', 'project-build-log']);
+  });
+
+  it('show the heading and the note in the section-head row, and are labelled by the heading', async () => {
+    const [made, also] = customSections(await page('/projects/benchtop/'));
+    const head = made.querySelector(':scope > .section-head');
+
+    expect(text(head?.querySelector('h2.section-title'))).toBe('Made on the bench');
+    expect(head?.querySelector('.section-rule')).not.toBeNull();
+    expect(text(head?.querySelector('.section-note'))).toBe('3 builds');
+    expect(made.getAttribute('aria-labelledby')).toBe(head?.querySelector('h2')?.id);
+    expect(also.querySelector('.section-note')).toBeNull();
+    expect(also.getAttribute('aria-labelledby')).toBe(also.querySelector('h2')?.id);
+    expect(also.querySelector('h2')?.id).not.toBe(head?.querySelector('h2')?.id);
+  });
+
+  it('are anchored apart from the page’s own ids, even when headed like one ("Main", "Build log title")', async () => {
+    const doc = await page('/projects/anchored/');
+    const ids = [...doc.querySelectorAll('[id]')].map((el) => el.id);
+
+    expect(customSections(doc).map((s) => text(s.querySelector('h2')))).toEqual(['Main', 'Build log title']);
+    expect(ids).toContain('main');
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('show a cards section as one card per item, each with its elements in written order', async () => {
+    const [made] = customSections(await page('/projects/benchtop/'));
+    const cards = [...made.querySelectorAll('.custom-card')];
+
+    expect(cards.map(cardElements)).toEqual([
+      [
+        ['text', 'A <em>walnut</em> box for the reader.'],
+        ['image', 'The walnut box on the bench', 'Oiled, not varnished.'],
+        ['link', 'How it was made', 'https://example.com/box'],
+      ],
+      [
+        ['link', 'Parts list', 'https://example.com/parts'],
+        ['image', 'The box from above', null],
+        ['text', 'Plain words after.'],
+      ],
     ]);
   });
 
-  it('is absent when the Stub lists nothing', async () => {
-    expect((await page('/projects/rollcall/')).querySelector('.rendered-with')).toBeNull();
+  it('show a card link to a catalog item as the item’s name, linking to its page (#99)', async () => {
+    const [, also, rendered] = customSections(await page('/projects/benchtop/'));
+
+    expect([...also.querySelectorAll('.custom-card')].map(cardElements)).toEqual([
+      [['text', 'A lamp.']],
+      [['link', 'Jig', '/prototypes/jig/'], ['text', 'Where the lamp started.']],
+    ]);
+    expect(text(rendered.querySelector('h2'))).toBe('Rendered with it');
+    expect([...rendered.querySelectorAll('.custom-card')].map(cardElements)).toEqual([
+      [['link', 'RollCall', '/projects/rollcall/']],
+      [['link', 'Club newsletter', 'https://example.com/newsletter']],
+    ]);
+  });
+
+  it('leave the old “Rendered with it” section off the page (#99)', async () => {
+    expect((await page('/projects/benchtop/')).querySelector('.rendered-with')).toBeNull();
+  });
+
+  it('show a grid section as rows in the Build log’s style, the name or link on the left and the value, if any, on the right (#100)', async () => {
+    const grid = customSections(await page('/projects/benchtop/')).find((s) => text(s.querySelector('h2')) === 'Parts on the bench')!;
+    const rows = [...grid.querySelectorAll('ol.log-rows > li.log-row')];
+
+    expect(text(grid.querySelector('.section-note'))).toBe('4 parts');
+    expect(
+      rows.map((row) => {
+        const name = row.querySelector('.log-name');
+        return [name?.tagName.toLowerCase(), text(name), name?.getAttribute('href') ?? null, text(row.querySelector('.log-state')) ?? null];
+      }),
+    ).toEqual([
+      ['span', 'Walnut offcut', null, '2 left'],
+      ['a', 'Reader board', 'https://example.com/reader', 'v2'],
+      ['a', 'RollCall', '/projects/rollcall/', 'In use'],
+      ['span', 'Spare screws', null, null],
+    ]);
+  });
+
+  it('serve card images from the built site, bare, as processed images', async () => {
+    const [made] = customSections(await page('/projects/benchtop/'));
+    const image = made.querySelector('.custom-card .custom-image')!;
+
+    expect(image.querySelector('img')?.getAttribute('src')).toMatch(/^\/projects\/benchtop\/.+\.webp$/);
+    expect(image.querySelector('.surface-frame, .frame-bar')).toBeNull();
+  });
+
+  it('are absent from a Project page whose Stub writes none', async () => {
+    expect(customSections(await page('/projects/rollcall/'))).toEqual([]);
+    expect(customSections(await page('/projects/hushed/'))).toEqual([]);
+  });
+});
+
+/** A prose section's paragraphs and image in order, as [kind, what it shows]; an image also gives its side. */
+const proseElements = (section: Element) =>
+  [...section.querySelector('.custom-prose-body')!.children].map((el) => {
+    if (el.matches('p.custom-text')) return ['text', el.innerHTML];
+    if (el.matches('figure.custom-image')) {
+      return ['image', el.querySelector('img')?.getAttribute('alt'), text(el.querySelector('figcaption')) ?? null, el.getAttribute('data-side')];
+    }
+    return ['?', el.outerHTML];
+  });
+
+describe('a Project page’s prose Custom sections (#101)', () => {
+  it('show the paragraphs and the image in written order, the image on the side the Stub names', async () => {
+    const [story] = customSections(await page('/projects/branded/'));
+
+    expect(story.getAttribute('class')).toContain('custom-prose');
+    expect(proseElements(story)).toEqual([
+      ['text', 'It started as a <em>sign-in sheet</em> on a clipboard.'],
+      ['image', 'The kiosk by the door', 'Where the clipboard was.', 'left'],
+      ['text', 'Now the kiosk sits by the door.'],
+      ['text', 'Members tap their badge.'],
+    ]);
+  });
+
+  it('put the image on the right when the Stub names no side', async () => {
+    const [, kiosk] = customSections(await page('/projects/branded/'));
+
+    expect(proseElements(kiosk)).toEqual([
+      ['image', 'The kiosk up close', null, 'right'],
+      ['text', 'A tablet in a wooden stand.'],
+    ]);
+    expect(kiosk.querySelector('img')?.getAttribute('src')).toMatch(/^\/projects\/branded\/.+\.webp$/);
   });
 });
 

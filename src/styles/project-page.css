@@ -68,8 +68,35 @@
 .decision-record a { text-decoration: none; }
 .decision-record a:hover .record-title { text-decoration: underline; }
 
-/* Rendered with it (#64) */
-.rendered-with-list { display: flex; flex-wrap: wrap; gap: 8px 18px; list-style: none; padding: 0; margin: 0; }
+/* Custom sections (#98): a cards section is a wrapping row of cards, styled
+   as How it works' steps; each card's text, bare images and links stack in
+   written order. */
+.custom-cards-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.custom-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; }
+.custom-text { margin: 0; color: var(--text-secondary); font-size: 0.92rem; line-height: 1.5; overflow-wrap: anywhere; }
+.custom-text em { color: var(--text-primary); }
+.custom-image { margin: 0; display: grid; gap: 6px; }
+.custom-image img { display: block; max-width: 100%; height: auto; }
+.custom-image figcaption { font-size: 11px; color: var(--text-muted); }
+.custom-link { font-size: 12px; overflow-wrap: anywhere; }
+/* A grid row is a Build log row (.log-row, below) without the code column; a long value wraps, at most half the row, rather than widening it. */
+.log-row.custom-grid-row { grid-template-columns: minmax(0, 1fr) fit-content(50%); }
+.custom-grid-row .log-name { grid-column: 1; }
+.custom-grid-row .log-state { grid-column: 2; justify-self: end; white-space: normal; overflow-wrap: anywhere; text-align: right; }
+
+/* A prose section (#101): paragraphs, and at most one image floated on its
+   side for the text after it to wrap around; at phone width the image
+   stacks full-width in its place. */
+.custom-prose-body { display: flow-root; max-width: 72ch; }
+.custom-prose-body .custom-text { font-size: 1rem; line-height: 1.65; }
+.custom-prose-body .custom-text + .custom-text, .custom-prose-body .custom-image + .custom-text { margin-top: 14px; }
+.custom-prose-body .custom-text + .custom-image { margin-top: 14px; }
+@media (min-width: 760px) {
+  .custom-prose-body .custom-prose-image { width: min(42%, 320px); margin-top: 4px; margin-bottom: 12px; }
+  .custom-prose-body .custom-prose-image + .custom-text { margin-top: 0; }
+  .custom-prose-image[data-side='right'] { float: right; margin-left: 24px; }
+  .custom-prose-image[data-side='left'] { float: left; margin-right: 24px; }
+}
 
 /* Surfaces (#65). Each card takes its shape from its screenshot (#60): a
    wide one spans the row, text left and screenshot right; a tall one (or

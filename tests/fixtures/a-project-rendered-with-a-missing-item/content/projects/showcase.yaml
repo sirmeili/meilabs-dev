@@ -1,7 +1,0 @@
-# "Rendered with it" names a Project that isn't in the catalog: broken-ref.
-repo: sirmeili/showcase
-page:
-  rendered-with:
-    - label: Elsewhere
-      url: https://example.com/elsewhere
-    - project: ghost

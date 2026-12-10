@@ -9,7 +9,7 @@
 // one, is half a row with the screenshot under the text, sharing the row
 // with the next half-row card.
 import type { Project } from '../../projects/model.ts';
-import type { ProjectPage } from '../../projects/page.ts';
+import { FIXED_SECTION_TITLES, type ProjectPage } from '../../projects/page.ts';
 import { siteImage } from '../../projects/site-images.ts';
 import SpecRow from './SpecRow.astro';
 
@@ -30,7 +30,7 @@ const shape = (card: (typeof cards)[number]) => (card.shot && card.shot.width >=
 ---
 {cards.length > 0 && (
   <section class="block project-surfaces" aria-labelledby="project-surfaces-title">
-    <h2 class="section-title mono" id="project-surfaces-title">Surfaces</h2>
+    <h2 class="section-title mono" id="project-surfaces-title">{FIXED_SECTION_TITLES.surfaces}</h2>
     <div class="surface-cards">
       {cards.map((surface) => (
         <article class:list={['surface-card', shape(surface)]}>

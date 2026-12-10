@@ -7,7 +7,7 @@
 // the schemas below.
 import { z } from 'astro/zod';
 import type { Milestone, SubIssue } from '../github/types.ts';
-import { PART_STATES, pageBlock, type PartState, type ProjectPage } from './page.ts';
+import { PART_STATES, pageBlock, type CustomLink, type PartState, type ProjectPage } from './page.ts';
 
 export const PROJECT_STATUSES = ['idea', 'active', 'paused', 'shipped', 'abandoned'] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
@@ -339,3 +339,27 @@ export const bareUrl = (url: string) => url.replace(/^https?:\/\//, '').replace(
 
 /** An item's page. */
 export const itemHref = (item: Pick<Item, 'kind' | 'id'>) => `/${STUB_FOLDERS[item.kind]}/${item.id}/`;
+
+/** The catalog item a Custom section's link names, or undefined for an outside link. */
+export function catalogRef(link: CustomLink): { kind: ItemKind; id: string } | undefined {
+  if ('project' in link) return { kind: 'project', id: link.project };
+  if ('prototype' in link) return { kind: 'prototype', id: link.prototype };
+  return undefined;
+}
+
+/** The catalog item with this kind and id, if there is one. */
+export function findItem(catalog: Catalog, kind: ItemKind, id: string): Item | undefined {
+  return (kind === 'project' ? catalog.projects : catalog.prototypes).find((item) => item.id === id);
+}
+
+/**
+ * What a Custom section's link shows and where it goes: an outside link its
+ * label and address, a catalog item its name and page. Undefined for an
+ * unknown item, which has already failed the build (./load.ts).
+ */
+export function customLinkTarget(link: CustomLink, catalog: Catalog): { label: string; href: string } | undefined {
+  const ref = catalogRef(link);
+  if (!ref) return 'url' in link ? { label: link.label, href: link.url } : undefined;
+  const item = findItem(catalog, ref.kind, ref.id);
+  return item && { label: item.name, href: itemHref(item) };
+}

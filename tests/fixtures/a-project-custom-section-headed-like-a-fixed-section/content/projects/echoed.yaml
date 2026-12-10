@@ -1,0 +1,13 @@
+# A Custom section headed like the fixed Build log section, in other case and
+# with space around it (#102).
+repo: sirmeili/echoed
+page:
+  custom:
+    - heading: Made with it
+      layout: cards
+      items:
+        - - text: A box.
+    - heading: "  build LOG "
+      layout: cards
+      items:
+        - - text: Another box.

@@ -22,8 +22,10 @@
 //                             private-repo-leak for a private Sketch or
 //                             Wordmark
 // Then over the whole catalog:
-//   7. cross refs             broken-ref (grew-from-prototype, page.rendered-with),
-//                             missing-decision-record (page.bench.featured)
+//   7. cross refs             broken-ref (grew-from-prototype, page.custom),
+//                             missing-decision-record (page.bench.featured),
+//                             duplicate-heading (page.custom[].heading vs the
+//                             fixed section titles and each other)
 //   8. itemChecks             per-item checks, incl. the leak guard (private-repo-leak)
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -33,8 +35,11 @@ import { wordmarkFindings } from './wordmark.ts';
 import { MissingIssueError, RepoUnreadableError, type GitHubSource, type Visibility } from '../github/index.ts';
 import type { Finding } from '../build-rules/index.ts';
 import { missingFeatured, readDecisionRecords } from './decisions.ts';
+import { customLinks, duplicateHeadings } from './page.ts';
 import {
   ITEM_KINDS,
+  catalogRef,
+  findItem,
   MEILABS_FILE,
   STUB_FOLDERS,
   mergeStub,
@@ -246,25 +251,23 @@ async function readFromRepo(project: Project, stub: Stub, github: GitHubSource, 
 export type ItemCheck = (item: Item, catalog: Catalog) => Finding[];
 
 const grewFromKnownPrototype: ItemCheck = (item, catalog) =>
-  item.kind === 'project' && item.grewFromPrototype && !catalog.prototypes.some((p) => p.id === item.grewFromPrototype)
+  item.kind === 'project' && item.grewFromPrototype && !findItem(catalog, 'prototype', item.grewFromPrototype)
     ? [{
         rule: 'broken-ref',
         message: `${stubFile(item.id)} grew from prototype "${item.grewFromPrototype}", which doesn't exist`,
       }]
     : [];
 
-/** Every catalog item a Project page's "Rendered with it" names must exist. */
-const renderedWithKnownItems: ItemCheck = (item, catalog) => {
+/** Every catalog item a Project page's Custom sections link to must exist. */
+const customLinksKnownItems: ItemCheck = (item, catalog) => {
   if (item.kind !== 'project' || !item.page) return [];
-  return item.page['rendered-with'].flatMap((ref, i) => {
-    if ('url' in ref) return [];
-    const [kind, id] = 'project' in ref ? (['project', ref.project] as const) : (['prototype', ref.prototype] as const);
-    const known = kind === 'project' ? catalog.projects : catalog.prototypes;
-    return known.some((other) => other.id === id)
+  return customLinks(item.page).flatMap(({ field, link }) => {
+    const ref = catalogRef(link);
+    return !ref || findItem(catalog, ref.kind, ref.id)
       ? []
       : [{
           rule: 'broken-ref',
-          message: `${stubFile(item.id)}: page.rendered-with[${i}] names ${kind} "${id}", which doesn't exist`,
+          message: `${stubFile(item.id)}: ${field} names ${ref.kind} "${ref.id}", which doesn't exist`,
         }];
   });
 };
@@ -275,6 +278,20 @@ const featuredDecisionRecordsExist: ItemCheck = (item) => {
   return missingFeatured(item).map(({ index, number }) => ({
     rule: 'missing-decision-record',
     message: `${stubFile(item.id)}: page.bench.featured[${index}] names Decision record ${number}, which ${item.repo} doesn't have`,
+  }));
+};
+
+/**
+ * A Project page's headings, and so its anchors, must be unique: no Custom
+ * section headed like a fixed section or another Custom section.
+ */
+const customHeadingsUnique: ItemCheck = (item) => {
+  if (item.kind !== 'project' || !item.page) return [];
+  return duplicateHeadings(item.page).map(({ index, repeats }) => ({
+    rule: 'duplicate-heading',
+    message: `${stubFile(item.id)}: page.custom[${index}].heading repeats ${
+      'fixed' in repeats ? `the "${repeats.fixed}" section's title` : `page.custom[${repeats.custom}].heading`
+    }`,
   }));
 };
 
@@ -317,7 +334,7 @@ const privateRepoNotLinked: ItemCheck = (item) => {
 };
 
 /** Every check run over each loaded item. Add new ones here. */
-export const itemChecks: ItemCheck[] = [grewFromKnownPrototype, renderedWithKnownItems, featuredDecisionRecordsExist, privateRepoNotLinked];
+export const itemChecks: ItemCheck[] = [grewFromKnownPrototype, customLinksKnownItems, featuredDecisionRecordsExist, customHeadingsUnique, privateRepoNotLinked];
 
 export async function loadCatalog({ contentRoot, github }: LoadContext): Promise<LoadResult> {
   const errors: Finding[] = [];

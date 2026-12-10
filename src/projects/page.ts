@@ -49,20 +49,6 @@ const written = {
       featured: z.array(z.number().int().positive()).optional(),
     })
     .default({}),
-  /**
-   * "Rendered with it": things that use the Project. Each is a catalog item,
-   * `project: <id>` or `prototype: <id>`, linking to its page (an unknown id
-   * fails the build, ./load.ts), or an outside link with a label.
-   */
-  'rendered-with': z
-    .array(
-      z.union([
-        z.strictObject({ project: text }),
-        z.strictObject({ prototype: text }),
-        labelledLink,
-      ]),
-    )
-    .default([]),
 };
 
 // --- Images (#65) ---
@@ -154,12 +140,101 @@ const wordmark = {
   wordmark: svgFile.optional(),
 };
 
+// --- Custom sections (#87, spec #97) ---
+// Sections the Owner names and fills, after Surfaces and before the Build
+// log, in the order written. Each is a union member discriminated on
+// `layout`; a new layout is one more member of customSection. The pieces
+// layouts share (the image and the link) are defined once here.
+
+/** An image in a Custom section: a file in the image folder, shown bare, with its alt text and an optional caption. */
+const customImage = z.strictObject({ image: imageFile, alt: text, caption: text.optional() });
+
+/**
+ * Where a Custom section links: an outside link with a label, or a catalog
+ * item, `project: <id>` or `prototype: <id>`, shown by its name and linking
+ * to its page (its label is never written; an unknown id fails the build,
+ * ./load.ts).
+ */
+const customLink = z.union([labelledLink, z.strictObject({ project: text }), z.strictObject({ prototype: text })]);
+
+/** One element of a card: exactly one of text (with `*emphasis*`), an image or a link. */
+const cardElement = z.union(
+  [
+    z.strictObject({ text }),
+    customImage,
+    z.strictObject({ link: customLink }),
+  ],
+  { error: 'must be exactly one of text, an image or a link: { text }, { image, alt, caption? } or { link: { label, url } | { project } | { prototype } }' },
+);
+
+/** What every Custom section has, whatever its layout. */
+const customHead = {
+  /** Its heading, in the section-head row; it labels the section. */
+  heading: text,
+  /** A short note on the right of the heading row, like the Build log's count. */
+  note: text.optional(),
+};
+
+/** `cards`: a wrapping row of cards, each an ordered, non-empty list of elements. */
+const cardsSection = z.strictObject({
+  ...customHead,
+  layout: z.literal('cards'),
+  items: z.array(z.array(cardElement).min(1)).min(1),
+});
+
+/** One row of a grid: exactly one of a plain-text `name` or a `link`, with an optional `value` on the right. */
+const gridRow = z.union(
+  [
+    z.strictObject({ name: text, value: text.optional() }),
+    z.strictObject({ link: customLink, value: text.optional() }),
+  ],
+  { error: 'must have exactly one of name or link, and an optional value: { name, value? } or { link: { label, url } | { project } | { prototype }, value? }' },
+);
+
+/** `grid`: tight rows in the Build log's style, each a name or link on the left and an optional value on the right. */
+const gridSection = z.strictObject({
+  ...customHead,
+  layout: z.literal('grid'),
+  items: z.array(gridRow).min(1),
+});
+
+/** A prose image: a Custom section image that floats on its `side`, right unless the Stub says left. */
+const proseImage = customImage.extend({ side: z.enum(['left', 'right']).default('right') });
+
+/** One item of a prose section: a `text` paragraph (with `*emphasis*`) or the image. */
+const proseItem = z.union([z.strictObject({ text }), proseImage], {
+  error: 'must be exactly one of a text paragraph or an image: { text } or { image, alt, caption?, side? }',
+});
+
+/** `prose`: paragraphs with at most one image, which the text after it wraps around. */
+const proseSection = z.strictObject({
+  ...customHead,
+  layout: z.literal('prose'),
+  items: z
+    .array(proseItem)
+    .min(1)
+    .refine((items) => items.filter((item) => 'image' in item).length <= 1, { error: 'may hold at most one image' }),
+});
+
+export const customSection = z.discriminatedUnion('layout', [cardsSection, gridSection, proseSection]);
+export type CustomSection = z.infer<typeof customSection>;
+export type CardElement = z.infer<typeof cardElement>;
+export type GridRow = z.infer<typeof gridRow>;
+export type ProseItem = z.infer<typeof proseItem>;
+export type CustomLink = z.infer<typeof customLink>;
+
+const custom = {
+  /** The Custom sections, in the order the page shows them. */
+  custom: z.array(customSection).default([]),
+};
+
 export const pageBlock = z.strictObject({
   ...hero,
   ...written,
   ...surfaces,
   ...sketch,
   ...wordmark,
+  ...custom,
 });
 
 export type ProjectPage = z.infer<typeof pageBlock>;
@@ -184,14 +259,105 @@ export interface NamedImage {
 /** The fields that name an image: `image:` wherever it sits, and the hero's `wordmark:`. */
 const IMAGE_FIELDS = new Set(['image', 'wordmark']);
 
+/**
+ * Every field under `value` that `pick` picks, wherever it sits, with its
+ * path from `at` ("page.custom[0].items[1][2].link"). A picked field's value
+ * isn't walked further.
+ */
+function pickFields<T>(value: unknown, at: string, pick: (key: string, v: unknown) => v is T): { field: string; value: T }[] {
+  if (Array.isArray(value)) return value.flatMap((v, i) => pickFields(v, `${at}[${i}]`, pick));
+  if (!value || typeof value !== 'object') return [];
+  return Object.entries(value).flatMap(([k, v]) =>
+    pick(k, v) ? [{ field: `${at}.${k}`, value: v }] : pickFields(v, `${at}.${k}`, pick),
+  );
+}
+
+const isImageField = (key: string, v: unknown): v is string => IMAGE_FIELDS.has(key) && typeof v === 'string';
+const imagesUnder = (value: unknown, at: string): NamedImage[] =>
+  pickFields(value, at, isImageField).map(({ field, value: file }) => ({ field, file }));
+
 /** Every image the block names: each image field, wherever it sits. */
 export function pageImages(page: ProjectPage): NamedImage[] {
-  const walk = (value: unknown, at: string): NamedImage[] => {
-    if (Array.isArray(value)) return value.flatMap((v, i) => walk(v, `${at}[${i}]`));
-    if (!value || typeof value !== 'object') return [];
-    return Object.entries(value).flatMap(([k, v]) =>
-      IMAGE_FIELDS.has(k) && typeof v === 'string' ? [{ field: `${at}.${k}`, file: v }] : walk(v, `${at}.${k}`),
-    );
-  };
-  return walk(page, 'page');
+  return imagesUnder(page, 'page');
+}
+
+/** Every image the Custom sections name, wherever it sits in them (card elements, prose items). */
+export function customImages(page: ProjectPage): NamedImage[] {
+  return imagesUnder(page.custom, 'page.custom');
+}
+
+/** A link a Custom section names, with the field it's in as the Owner writes it ("page.custom[0].items[1][2].link"). */
+export interface NamedLink {
+  field: string;
+  link: CustomLink;
+}
+
+/** Every link the Custom sections name: each `link:` field, wherever it sits in them (card elements, grid rows). */
+export function customLinks(page: ProjectPage): NamedLink[] {
+  const isLinkField = (key: string, v: unknown): v is CustomLink => key === 'link' && !!v && typeof v === 'object';
+  return pickFields(page.custom, 'page.custom', isLinkField).map(({ field, value: link }) => ({ field, link }));
+}
+
+/** A heading as an anchor slug: "Rendered with it" is "rendered-with-it"; one with no letters or digits is "section". */
+function headingSlug(heading: string): string {
+  const slug = heading
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug || 'section';
+}
+
+/**
+ * A Custom section's anchor, made from its heading: "Rendered with it" is
+ * "custom-rendered-with-it". The `custom-` prefix keeps it apart from every
+ * id the page itself uses ("main", "build-log-title"); `duplicate-heading`
+ * keeps it apart from the other Custom sections'.
+ */
+export function customSectionId(heading: string): string {
+  return `custom-${headingSlug(heading)}`;
+}
+
+/**
+ * Every fixed section title a Project page can show, by section. Each fixed
+ * section's component heads it from here, and a Custom section may not be
+ * headed like one of these (`duplicate-heading`), so a new fixed section adds
+ * its title here.
+ */
+export const FIXED_SECTION_TITLES = {
+  specSheet: 'Spec sheet',
+  howItWorks: 'How it works',
+  surfaces: 'Surfaces',
+  buildLog: 'Build log',
+  benchNotes: 'Bench notes',
+  entries: 'Entries on this Project',
+  recentCommits: 'Recent commits',
+} as const;
+
+/** A Custom section whose heading repeats a fixed section's title or an earlier Custom section's heading. */
+export interface DuplicateHeading {
+  /** The repeating section's index in `page.custom`. */
+  index: number;
+  /** The fixed title it repeats, or the index of the earlier Custom section it repeats. */
+  repeats: { fixed: string } | { custom: number };
+}
+
+/**
+ * Each Custom section headed like a fixed section or an earlier Custom
+ * section as anchors: ignoring case, space and punctuation, so "C++"
+ * repeats "C" and "Build-log" repeats "Build log".
+ */
+export function duplicateHeadings(page: ProjectPage): DuplicateHeading[] {
+  const key = headingSlug;
+  const fixed = new Map(Object.values(FIXED_SECTION_TITLES).map((title) => [key(title), title]));
+  const earlier = new Map<string, number>();
+  return page.custom.flatMap((section, index): DuplicateHeading[] => {
+    const k = key(section.heading);
+    const title = fixed.get(k);
+    if (title) return [{ index, repeats: { fixed: title } }];
+    const first = earlier.get(k);
+    if (first !== undefined) return [{ index, repeats: { custom: first } }];
+    earlier.set(k, index);
+    return [];
+  });
 }

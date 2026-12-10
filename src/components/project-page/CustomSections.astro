@@ -1,0 +1,81 @@
+---
+// The Project page's Custom sections (#87, spec #97): the Stub's
+// `page.custom`, in order, after Surfaces and before the Build log. Each is
+// headed by the section-head row (heading, rule, optional note), labelled by
+// its heading, and anchored by an id made from it. A link to a catalog item
+// shows the item's name and goes to its page. Each layout has its own
+// markup below (cards, prose, grid); a new layout is one more branch. Text
+// paragraphs and images look the same in every layout (CustomText,
+// CustomImage). Absent when there are none.
+import CustomImage from './CustomImage.astro';
+import CustomText from './CustomText.astro';
+import { customLinkTarget, type Catalog, type Project } from '../../projects/model.ts';
+import { customImages, customSectionId, type ProjectPage } from '../../projects/page.ts';
+import { siteImage, type SiteImage } from '../../projects/site-images.ts';
+
+interface Props {
+  project: Project;
+  page: ProjectPage;
+  catalog: Catalog;
+}
+
+const { project, page, catalog } = Astro.props;
+
+/** Every image file the sections name, once each. */
+const imageFiles = new Set(customImages(page).map((image) => image.file));
+/** Each of those files processed for the site, by file. */
+const siteImages = new Map<string, SiteImage>(
+  await Promise.all([...imageFiles].map(async (file) => [file, await siteImage(project.id, file)] as const)),
+);
+
+const sections = page.custom.map((section) => ({ ...section, id: customSectionId(section.heading) }));
+---
+{sections.map((section) => (
+  <section class:list={['block', 'custom-section', `custom-${section.layout}`]} id={section.id} aria-labelledby={`${section.id}-title`}>
+    <div class="section-head">
+      <h2 class="section-title mono" id={`${section.id}-title`}>{section.heading}</h2>
+      <span class="section-rule" aria-hidden="true"></span>
+      {section.note && <span class="section-note mono">{section.note}</span>}
+    </div>
+    {section.layout === 'cards' && (
+      <div class="custom-cards-row">
+        {section.items.map((card) => (
+          <article class="custom-card card">
+            {card.map((el) => {
+              if ('text' in el) return <CustomText text={el.text} />;
+              if ('image' in el) return <CustomImage image={siteImages.get(el.image)!} alt={el.alt} caption={el.caption} />;
+              const link = customLinkTarget(el.link, catalog)!;
+              return <a class="link custom-link mono" href={link.href}>{link.label}</a>;
+            })}
+          </article>
+        ))}
+      </div>
+    )}
+    {section.layout === 'prose' && (
+      <div class="custom-prose-body">
+        {section.items.map((item) =>
+          'text' in item ? (
+            <CustomText text={item.text} />
+          ) : (
+            <CustomImage image={siteImages.get(item.image)!} alt={item.alt} caption={item.caption} side={item.side} />
+          ),
+        )}
+      </div>
+    )}
+    {section.layout === 'grid' && (
+      <ol class="log-rows custom-grid-rows">
+        {section.items.map((row) => {
+          const link = 'link' in row ? customLinkTarget(row.link, catalog)! : undefined;
+          return (
+            <li class="log-row custom-grid-row">
+              <span class="log-label">
+                {link ? <a class="log-name" href={link.href}>{link.label}</a> : <span class="log-name">{'name' in row && row.name}</span>}
+              </span>
+              {row.value && <span class="log-state mono">{row.value}</span>}
+            </li>
+          );
+        })}
+      </ol>
+    )}
+  </section>
+))}

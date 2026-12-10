@@ -1,7 +1,7 @@
 ---
 // The Project page's How it works: the Stub's `page.steps`, numbered, each
 // with a title, body and footer label. Absent when there are none.
-import type { ProjectPage } from '../../projects/page.ts';
+import { FIXED_SECTION_TITLES, type ProjectPage } from '../../projects/page.ts';
 
 interface Props {
   page: ProjectPage;
@@ -12,7 +12,7 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
 ---
 {page.steps.length > 0 && (
   <section class="block how-it-works" aria-labelledby="how-it-works-title">
-    <h2 class="section-title mono" id="how-it-works-title">How it works</h2>
+    <h2 class="section-title mono" id="how-it-works-title">{FIXED_SECTION_TITLES.howItWorks}</h2>
     <ol class="how-steps">
       {page.steps.map((step, i) => (
         <li class="how-step card">
