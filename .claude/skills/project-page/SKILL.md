@@ -47,7 +47,7 @@ Run them in order. Read each step file (in this folder) only when its phase runs
 | Phase      | What it does                                                                                 | Steps      |
 | ---------- | -------------------------------------------------------------------------------------------- | ---------- |
 | 1. Read    | Reads the Project's repo and Stub, and reports what's missing.                               | `read.md`  |
-| 2. Handoff | Builds the Handoff for what the repo is missing: milestones, `meilabs.yaml`, the `AGENTS.md` note. | not built yet |
+| 2. Handoff | Builds the Handoff for what the repo is missing: milestones, `meilabs.yaml`, the `AGENTS.md` note. | `handoff.md` |
 | 3. Page    | Drafts the `page:` block, screenshots, Sketch and Wordmark, and takes them through approval. | not built yet |
 
-Only the read phase is built so far. After it, show the Owner its report, say that the Handoff and page phases aren't built yet, and stop: write nothing.
+The page phase isn't built yet. After the Handoff phase, tell the Owner so and stop: write nothing in meilabs-dev.
