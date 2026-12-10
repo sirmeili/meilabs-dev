@@ -53,4 +53,31 @@ describe('checking candidates against the Wordmark rules', () => {
     ]);
     expect(results[1].errors[0].message).toContain('b.svg has <style>');
   });
+
+  it('warns, as the build does, about a candidate with no colour that follows the theme', async () => {
+    const s = await setup();
+    await s.write({ 'fixed.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40"><text x="0" y="30" fill="#222">Lab</text></svg>' });
+
+    const [result] = s.check('fixed.svg');
+
+    expect(result.errors).toEqual([]);
+    expect(result.warnings.map((w) => w.rule)).toEqual(['wordmark-fixed-colours']);
+  });
+
+  it("refuses a link into the repo only when it's named as private", async () => {
+    const s = await setup();
+    await s.write({ 'leaky.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40"><!-- from github.com/sirmeili/lab --><text x="0" y="30" fill="currentColor">Lab</text></svg>' });
+
+    expect(s.check('leaky.svg')[0].errors).toEqual([]);
+    expect(s.check('leaky.svg', '--private-repo', 'sirmeili/lab')[0].errors.map((e) => e.rule)).toEqual(['private-repo-leak']);
+  });
+
+  it('refuses no candidates, and a file it cannot read', async () => {
+    const s = await setup();
+
+    expect(s.run().status).toBe(1);
+    const missing = s.run('gone.svg');
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toContain('gone.svg');
+  });
 });
