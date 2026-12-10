@@ -47,6 +47,12 @@ function fail(message: string): never {
   process.exit(1);
 }
 
+/** A failure once the browser is open: thrown, so the browser is closed before the helper exits. */
+class ShotFailure extends Error {}
+const failShot = (message: string): never => {
+  throw new ShotFailure(message);
+};
+
 const list = (value: string) => value.split(',').map((v) => v.trim()).filter(Boolean);
 
 const { values, positionals } = parseArgs({
@@ -82,6 +88,7 @@ await mkdir(out, { recursive: true });
 
 const browser = await chromium.launch();
 const written: string[] = [];
+let failure: string | undefined;
 try {
   for (const theme of themes as Theme[]) {
     for (const width of widths) {
@@ -105,11 +112,11 @@ try {
         [THEME_KEY, theme],
       );
       const page = await context.newPage();
-      const response = await page.goto(url, { waitUntil: 'load' }).catch((e: Error) => fail(`couldn't load ${url}: ${e.message}`));
-      if (response && !response.ok()) fail(`couldn't load ${url}: ${response.status()}`);
+      const response = await page.goto(url, { waitUntil: 'load' }).catch((e: Error) => failShot(`couldn't load ${url}: ${e.message}`));
+      if (response && !response.ok()) failShot(`couldn't load ${url}: ${response.status()}`);
       if (wipe !== undefined) {
         const slider = page.getByRole('slider', { name: SKETCH_SLIDER }).first();
-        if ((await slider.count()) === 0) fail(`no Sketch figure on the page to drag to --wipe ${wipe}: ${url}`);
+        if ((await slider.count()) === 0) failShot(`no Sketch figure on the page to drag to --wipe ${wipe}: ${url}`);
         await slider.fill(String(Number(wipe)));
       }
       await page.evaluate(async () => {
@@ -118,8 +125,8 @@ try {
       });
       const file = path.join(out, `${values.name}-${theme}-${width}.png`);
       if (values.selector) {
-        const element = await page.$(values.selector).catch((e: Error) => fail(`bad --selector ${values.selector}: ${e.message}`));
-        if (!element) fail(`nothing on the page matches ${values.selector}: ${url}`);
+        const element = await page.$(values.selector).catch((e: Error) => failShot(`bad --selector ${values.selector}: ${e.message}`));
+        if (!element) failShot(`nothing on the page matches ${values.selector}: ${url}`);
         await element.screenshot({ path: file });
       } else {
         await page.screenshot({ path: file, fullPage: values['full-page'] });
@@ -128,8 +135,12 @@ try {
       await context.close();
     }
   }
+} catch (e) {
+  if (!(e instanceof ShotFailure)) throw e;
+  failure = e.message;
 } finally {
   await browser.close();
 }
+if (failure !== undefined) fail(failure);
 
 console.log(JSON.stringify(written, null, 2));
