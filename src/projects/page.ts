@@ -49,20 +49,6 @@ const written = {
       featured: z.array(z.number().int().positive()).optional(),
     })
     .default({}),
-  /**
-   * "Rendered with it": things that use the Project. Each is a catalog item,
-   * `project: <id>` or `prototype: <id>`, linking to its page (an unknown id
-   * fails the build, ./load.ts), or an outside link with a label.
-   */
-  'rendered-with': z
-    .array(
-      z.union([
-        z.strictObject({ project: text }),
-        z.strictObject({ prototype: text }),
-        labelledLink,
-      ]),
-    )
-    .default([]),
 };
 
 // --- Images (#65) ---
@@ -163,8 +149,13 @@ const wordmark = {
 /** An image in a Custom section: a file in the image folder, shown bare, with its alt text and an optional caption. */
 const customImage = z.strictObject({ image: imageFile, alt: text, caption: text.optional() });
 
-/** Where a Custom section links: an outside link with a label. (Catalog items, #99, join this union.) */
-const customLink = labelledLink;
+/**
+ * Where a Custom section links: an outside link with a label, or a catalog
+ * item, `project: <id>` or `prototype: <id>`, shown by its name and linking
+ * to its page (its label is never written; an unknown id fails the build,
+ * ./load.ts).
+ */
+const customLink = z.union([labelledLink, z.strictObject({ project: text }), z.strictObject({ prototype: text })]);
 
 /** One element of a card: exactly one of text (with `*emphasis*`), an image or a link. */
 const cardElement = z.union(
@@ -173,7 +164,7 @@ const cardElement = z.union(
     customImage,
     z.strictObject({ link: customLink }),
   ],
-  { error: 'must be exactly one of text, an image or a link: { text }, { image, alt, caption? } or { link: { label, url } }' },
+  { error: 'must be exactly one of text, an image or a link: { text }, { image, alt, caption? } or { link: { label, url } | { project } | { prototype } }' },
 );
 
 /** What every Custom section has, whatever its layout. */
@@ -213,6 +204,7 @@ export const customSection = z.discriminatedUnion('layout', [cardsSection, prose
 export type CustomSection = z.infer<typeof customSection>;
 export type CardElement = z.infer<typeof cardElement>;
 export type ProseItem = z.infer<typeof proseItem>;
+export type CustomLink = z.infer<typeof customLink>;
 
 const custom = {
   /** The Custom sections, in the order the page shows them. */
@@ -262,6 +254,24 @@ export function pageImages(page: ProjectPage): NamedImage[] {
   return walk(page, 'page');
 }
 
+/** A link a Custom section names, with the field it's in as the Owner writes it ("page.custom[0].items[1][2].link"). */
+export interface NamedLink {
+  field: string;
+  link: CustomLink;
+}
+
+/** Every link the Custom sections name: each `link:` field, wherever it sits in them (card elements, grid rows). */
+export function customLinks(page: ProjectPage): NamedLink[] {
+  const walk = (value: unknown, at: string): NamedLink[] => {
+    if (Array.isArray(value)) return value.flatMap((v, i) => walk(v, `${at}[${i}]`));
+    if (!value || typeof value !== 'object') return [];
+    return Object.entries(value).flatMap(([k, v]) =>
+      k === 'link' && v && typeof v === 'object' ? [{ field: `${at}.${k}`, link: v as CustomLink }] : walk(v, `${at}.${k}`),
+    );
+  };
+  return walk(page.custom, 'page.custom');
+}
+
 /** A Custom section's anchor, made from its heading: "Rendered with it" is "rendered-with-it". */
 export function customSectionId(heading: string): string {
   const slug = heading
@@ -270,4 +280,46 @@ export function customSectionId(heading: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
   return slug || 'section';
+}
+
+/**
+ * Every fixed section title a Project page can show. A Custom section may not
+ * be headed like one of these (`duplicate-heading`), so a new fixed section
+ * adds its title here.
+ */
+export const FIXED_SECTION_TITLES = [
+  'Spec sheet',
+  'How it works',
+  'Surfaces',
+  'Build log',
+  'Bench notes',
+  'Entries on this Project',
+  'Recent commits',
+] as const;
+
+/** A Custom section whose heading repeats a fixed section's title or an earlier Custom section's heading. */
+export interface DuplicateHeading {
+  /** The repeating section's index in `page.custom`. */
+  index: number;
+  /** The fixed title it repeats, or the index of the earlier Custom section it repeats. */
+  repeats: { fixed: string } | { custom: number };
+}
+
+/**
+ * Each Custom section headed like a fixed section or an earlier Custom
+ * section, ignoring case and surrounding space.
+ */
+export function duplicateHeadings(page: ProjectPage): DuplicateHeading[] {
+  const key = (heading: string) => heading.trim().toLowerCase();
+  const fixed = new Map(FIXED_SECTION_TITLES.map((title) => [key(title), title]));
+  const earlier = new Map<string, number>();
+  return page.custom.flatMap((section, index): DuplicateHeading[] => {
+    const k = key(section.heading);
+    const title = fixed.get(k);
+    if (title) return [{ index, repeats: { fixed: title } }];
+    const first = earlier.get(k);
+    if (first !== undefined) return [{ index, repeats: { custom: first } }];
+    earlier.set(k, index);
+    return [];
+  });
 }

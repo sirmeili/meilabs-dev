@@ -311,23 +311,6 @@ describe('a Project page’s Decision records', () => {
   });
 });
 
-describe('a Project page’s Rendered with it', () => {
-  it('links catalog items to their pages and outside links to their address, in the Stub’s order', async () => {
-    const doc = await page('/projects/benchtop/');
-    const links = [...doc.querySelectorAll('.rendered-with li a')].map((a) => [text(a), a.getAttribute('href')]);
-
-    expect(text(doc.querySelector('.rendered-with h2'))).toBe('Rendered with it');
-    expect(links).toEqual([
-      ['RollCall', '/projects/rollcall/'],
-      ['Club newsletter', 'https://example.com/newsletter'],
-    ]);
-  });
-
-  it('is absent when the Stub lists nothing', async () => {
-    expect((await page('/projects/rollcall/')).querySelector('.rendered-with')).toBeNull();
-  });
-});
-
 /** The page's Custom sections, in order. */
 const customSections = (doc: Document) => [...doc.querySelectorAll('.custom-section')];
 
@@ -351,7 +334,7 @@ describe('a Project page’s Custom sections (#98)', () => {
     );
     const from = blocks.indexOf('project-surfaces');
 
-    expect(blocks.slice(from, from + 4)).toEqual(['project-surfaces', 'Made on the bench', 'Also on the bench', 'project-build-log']);
+    expect(blocks.slice(from, from + 5)).toEqual(['project-surfaces', 'Made on the bench', 'Also on the bench', 'Rendered with it', 'project-build-log']);
   });
 
   it('show the heading and the note in the section-head row, and are labelled by the heading', async () => {
@@ -368,7 +351,7 @@ describe('a Project page’s Custom sections (#98)', () => {
   });
 
   it('show a cards section as one card per item, each with its elements in written order', async () => {
-    const [made, also] = customSections(await page('/projects/benchtop/'));
+    const [made] = customSections(await page('/projects/benchtop/'));
     const cards = [...made.querySelectorAll('.custom-card')];
 
     expect(cards.map(cardElements)).toEqual([
@@ -383,7 +366,24 @@ describe('a Project page’s Custom sections (#98)', () => {
         ['text', 'Plain words after.'],
       ],
     ]);
-    expect([...also.querySelectorAll('.custom-card')].map(cardElements)).toEqual([[['text', 'A lamp.']]]);
+  });
+
+  it('show a card link to a catalog item as the item’s name, linking to its page (#99)', async () => {
+    const [, also, rendered] = customSections(await page('/projects/benchtop/'));
+
+    expect([...also.querySelectorAll('.custom-card')].map(cardElements)).toEqual([
+      [['text', 'A lamp.']],
+      [['link', 'Jig', '/prototypes/jig/'], ['text', 'Where the lamp started.']],
+    ]);
+    expect(text(rendered.querySelector('h2'))).toBe('Rendered with it');
+    expect([...rendered.querySelectorAll('.custom-card')].map(cardElements)).toEqual([
+      [['link', 'RollCall', '/projects/rollcall/']],
+      [['link', 'Club newsletter', 'https://example.com/newsletter']],
+    ]);
+  });
+
+  it('leave the old “Rendered with it” section off the page (#99)', async () => {
+    expect((await page('/projects/benchtop/')).querySelector('.rendered-with')).toBeNull();
   });
 
   it('serve card images from the built site, bare, as processed images', async () => {

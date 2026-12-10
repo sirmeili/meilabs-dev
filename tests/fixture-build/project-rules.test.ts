@@ -75,14 +75,6 @@ describe('Project page build rules (#62)', () => {
     expect(error.message).toContain('7');
   });
 
-  it('fails the build when "Rendered with it" names an item that isn’t in the catalog', async () => {
-    const error = await expectBuildError('a-project-rendered-with-a-missing-item', 'broken-ref');
-
-    expect(error.message).toContain('projects/showcase.yaml');
-    expect(error.message).toContain('page.rendered-with[1]');
-    expect(error.message).toContain('ghost');
-  });
-
   it('fails the build when the page: block names an image that isn’t in the Project’s image folder', async () => {
     const error = await expectBuildError('a-project-page-naming-a-missing-image', 'missing-image');
 
@@ -360,6 +352,22 @@ describe('Custom section build rules (#98)', () => {
     expect(error.message).toMatch(/page\.custom\[8\]\.items\[1\]: [^;]*text paragraph or an image/);
   });
 
+  it('fails the build on a Stub that still writes page.rendered-with, which a Custom section replaces (#99)', async () => {
+    const error = await expectBuildError('a-project-with-an-invalid-custom-section', 'invalid-page-block', 'rendered-with');
+
+    expect(error.message).toContain('projects/jumbled.yaml');
+  });
+
+  it('fails the build when a card links to a Project or Prototype that isn’t in the catalog, naming the Stub and the field (#99)', async () => {
+    const project = await expectBuildError('a-project-custom-section-linking-a-missing-item', 'broken-ref', 'ghost');
+    const prototype = await expectBuildError('a-project-custom-section-linking-a-missing-item', 'broken-ref', 'phantom');
+
+    expect(project.message).toContain('projects/showcase.yaml: page.custom[0].items[1][2].link');
+    expect(project.message).toContain('project "ghost"');
+    expect(prototype.message).toContain('projects/showcase.yaml: page.custom[0].items[2][0].link');
+    expect(prototype.message).toContain('prototype "phantom"');
+  });
+
   it('fails the build when a card image isn’t in the Project’s image folder', async () => {
     const error = await expectBuildError('a-project-custom-section-naming-a-missing-image', 'missing-image');
 
@@ -374,5 +382,21 @@ describe('Custom section build rules (#98)', () => {
     expect(error.message).toContain('projects/chatty.yaml');
     expect(error.message).toContain('page.custom[0].items[0][1].link.url');
     expect(error.message).not.toContain('https://github.com/sirmeili/chatty/issues/3');
+  });
+});
+
+describe('Custom section headings (#102)', () => {
+  it('fails the build on a Custom section headed like a fixed section, ignoring case and space, naming the Stub and the field', async () => {
+    const error = await expectBuildError('a-project-custom-section-headed-like-a-fixed-section', 'duplicate-heading');
+
+    expect(error.message).toContain('projects/echoed.yaml: page.custom[1].heading');
+    expect(error.message).toContain('Build log');
+  });
+
+  it('fails the build on two Custom sections headed alike, ignoring case and space, naming the later one', async () => {
+    const error = await expectBuildError('a-project-with-two-custom-sections-headed-alike', 'duplicate-heading');
+
+    expect(error.message).toContain('projects/twinned.yaml: page.custom[2].heading');
+    expect(error.message).toContain('page.custom[0]');
   });
 });

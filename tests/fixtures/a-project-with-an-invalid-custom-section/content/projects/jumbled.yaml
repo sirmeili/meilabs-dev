@@ -1,6 +1,9 @@
 # Custom sections each wrong in one way (#98).
 repo: sirmeili/jumbled
 page:
+  # "Rendered with it" is a Custom section now; the old field is gone (#99).
+  rendered-with:
+    - project: jumbled
   custom:
     # No heading.
     - layout: cards

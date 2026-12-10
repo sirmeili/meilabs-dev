@@ -68,9 +68,6 @@
 .decision-record a { text-decoration: none; }
 .decision-record a:hover .record-title { text-decoration: underline; }
 
-/* Rendered with it (#64) */
-.rendered-with-list { display: flex; flex-wrap: wrap; gap: 8px 18px; list-style: none; padding: 0; margin: 0; }
-
 /* Custom sections (#98): a cards section is a wrapping row of cards, styled
    as How it works' steps; each card's text, bare images and links stack in
    written order. */

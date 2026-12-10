@@ -2,19 +2,21 @@
 // The Project page's Custom sections (#87, spec #97): the Stub's
 // `page.custom`, in order, after Surfaces and before the Build log. Each is
 // headed by the section-head row (heading, rule, optional note), labelled by
-// its heading, and anchored by an id made from it. Each layout has its own
-// markup below (cards, prose); a new layout is one more branch. Absent when
-// there are none.
-import type { Project } from '../../projects/model.ts';
+// its heading, and anchored by an id made from it. A link to a catalog item
+// shows the item's name and goes to its page. Each layout has its own
+// markup below (cards, prose); a new layout is one more branch. Absent
+// when there are none.
+import { customLinkTarget, type Catalog, type Project } from '../../projects/model.ts';
 import { customSectionId, emphasisRuns, type ProjectPage } from '../../projects/page.ts';
 import { siteImage, type SiteImage } from '../../projects/site-images.ts';
 
 interface Props {
   project: Project;
   page: ProjectPage;
+  catalog: Catalog;
 }
 
-const { project, page } = Astro.props;
+const { project, page, catalog } = Astro.props;
 
 /** Every image the sections name, processed once each, by file. */
 const elements = (section: ProjectPage['custom'][number]) => (section.layout === 'cards' ? section.items.flat() : section.items);
@@ -45,7 +47,8 @@ const sections = page.custom.map((section) => ({ ...section, id: customSectionId
                   </figure>
                 );
               }
-              return <a class="link custom-link mono" href={el.link.url}>{el.link.label}</a>;
+              const link = customLinkTarget(el.link, catalog)!;
+              return <a class="link custom-link mono" href={link.href}>{link.label}</a>;
             })}
           </article>
         ))}
