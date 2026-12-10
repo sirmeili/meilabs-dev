@@ -104,6 +104,26 @@ describe('shooting a page', () => {
     expect(JSON.parse(run.stdout)).toEqual([path.join(out, 'shot-light-390.png')]);
   });
 
+  it('shoots at a device scale, so a 2x shot has twice the pixels of its width', async () => {
+    const out = await mkdtemp(path.join(os.tmpdir(), 'project-page-shoot-'));
+
+    const run = await shoot(url, '--out', out, '--name', 'page', '--theme', 'light', '--width', '840,390', '--scale', '2');
+
+    expect(run.status, run.stderr).toBe(0);
+    expect(pngSize(await readFile(path.join(out, 'page-light-840.png')))).toEqual({ width: 1680, height: 1800 });
+    expect(pngSize(await readFile(path.join(out, 'page-light-390.png')))).toEqual({ width: 780, height: 1688 });
+  });
+
+  it('refuses a scale that is not a positive number', async () => {
+    const out = await mkdtemp(path.join(os.tmpdir(), 'project-page-shoot-'));
+
+    const run = await shoot(url, '--out', out, '--scale', 'big');
+
+    expect(run.status).not.toBe(0);
+    expect(run.stderr).toContain('--scale must be a positive number: big');
+    expect(await readdir(out)).toEqual([]);
+  });
+
   it('refuses a theme the site has no toggle for', async () => {
     const out = await mkdtemp(path.join(os.tmpdir(), 'project-page-shoot-'));
 
