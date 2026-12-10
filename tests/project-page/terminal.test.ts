@@ -51,6 +51,24 @@ describe('rendering terminal output', () => {
     expect([...terminal!.querySelectorAll('span')].some((s) => s.textContent?.includes('spools') && s.getAttribute('style'))).toBe(false);
   });
 
+  it('keeps a colour set before a carriage return for what is written after it', async () => {
+    const run = await render(`${ESC}[32m50%\r100%${ESC}[0m done\n`);
+
+    expect(run.status, run.stderr).toBe(0);
+    const terminal = terminalOf(run.html);
+    expect(terminal?.textContent).toContain('100% done');
+    expect(terminal?.textContent).not.toContain('50%');
+    expect([...terminal!.querySelectorAll('span')].find((s) => s.textContent === '100%')?.getAttribute('style')).toBe('color: #98c379');
+  });
+
+  it('ignores a 24-bit colour cut short, as a terminal would', async () => {
+    const run = await render(`${ESC}[38;2;10;20mcut${ESC}[0m\n`);
+
+    expect(run.status, run.stderr).toBe(0);
+    expect(run.html).not.toContain('undefined');
+    expect(terminalOf(run.html)?.querySelector('span')).toBeNull();
+  });
+
   it('heads the window with a title when given one', async () => {
     const run = await render('ok\n', '--title', 'lab — zsh');
 

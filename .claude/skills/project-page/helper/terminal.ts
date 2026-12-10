@@ -8,8 +8,8 @@
 // `script`, or a CLI forced to colour). Colours, bold, dim, italic and
 // underline are drawn as the codes ask; every other escape code (cursor moves,
 // line clears, window titles) is dropped, and a carriage return keeps only
-// what was written after it on its line, as a terminal shows a progress bar
-// once it's done. The window is `.terminal`, sized to its text, so
+// what was written after it on its line, in the colours set before it, as a
+// terminal shows a progress bar once it's done. The window is `.terminal`, sized to its text, so
 //
 //   node .claude/skills/project-page/helper/shoot.ts file://<page.html> \
 //     --out <dir> --theme dark --width 1280 --scale 2 --selector .terminal
@@ -94,7 +94,9 @@ function applySgr(style: Style, params: number[]): Style {
         colour = colour256(params[i + 2]);
         i += 2;
       } else if (params[i + 1] === 2) {
-        colour = `rgb(${params[i + 2]}, ${params[i + 3]}, ${params[i + 4]})`;
+        const rgb = params.slice(i + 2, i + 5);
+        // A sequence cut short, or out of range, sets no colour.
+        if (rgb.length === 3 && rgb.every((c) => Number.isInteger(c) && c >= 0 && c <= 255)) colour = `rgb(${rgb.join(', ')})`;
         i += 4;
       }
       if (colour) next[key] = colour;
@@ -116,11 +118,17 @@ function css(style: Style): string {
 
 const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** The output as a terminal leaves it: each line only what was written after its last carriage return. */
+/**
+ * The output as a terminal leaves it: each line only what was written after
+ * its last carriage return, in the colours set before it.
+ */
 const settled = raw
   .replace(/\r\n/g, '\n')
   .split('\n')
-  .map((line) => line.slice(line.lastIndexOf('\r') + 1))
+  .map((line) => {
+    const cut = line.lastIndexOf('\r');
+    return (line.slice(0, Math.max(cut, 0)).match(/\x1b\[[0-9;]*m/g) ?? []).join('') + line.slice(cut + 1);
+  })
   .join('\n')
   // Window titles and other OSC strings, ended by BEL or ST.
   .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
