@@ -18,13 +18,15 @@
 // page names it. Its path is the entry's "page"; served with the build, the
 // shoot helper can render it. Any built Project page will do.
 //
-// Exit 1 on a bad argument, an unreadable file, or a page with no Project
+// Runs from anywhere: the colour rule reads the site's colour variables from
+// the repo's stylesheet. Exit 1 on a bad argument, an unreadable file, or a page with no Project
 // page hero's heading; a candidate that breaks the rules still exits 0.
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { parseHTML } from 'linkedom';
 import { wordmarkMarkup, wordmarkSvgFindings } from '../../../../src/projects/wordmark.ts';
+import { atRepoRoot, repoPrivacy } from './svg-rules.ts';
 
 /** The Project page hero's heading, as Hero.astro writes it: the Project's name, or its Wordmark. */
 const HEADING = /(<h1\b[^>]*\bclass="page-title"[^>]*>)[\s\S]*?(<\/h1>)/;
@@ -43,22 +45,23 @@ const { values, positionals } = parseArgs({
 });
 if (positionals.length === 0) fail('usage: wordmark.ts <candidate.svg>... [--private-repo owner/name] [--page <built page>.html]');
 
-const page = values.page === undefined ? undefined : await builtPage(values.page);
+const [pageFile, ...files] = atRepoRoot([values.page ?? '', ...positionals]);
+const page = values.page === undefined ? undefined : await builtPage(values.page, pageFile);
 /** Where a candidate's copy of the page goes: beside the page, named for the candidate. */
 const shownAt = (built: { file: string }, file: string) => path.join(path.dirname(built.file), `${path.basename(file, path.extname(file))}.html`);
-for (const file of page ? positionals : []) {
-  if (shownAt(page!, file) === page!.file) fail(`${file}'s copy of the page would overwrite ${values.page}: rename the candidate`);
+for (const [i, file] of (page ? positionals : []).entries()) {
+  if (shownAt(page!, files[i]) === page!.file) fail(`${file}'s copy of the page would overwrite ${values.page}: rename the candidate`);
 }
 
-const project = values['private-repo'] ? { private: true, repo: values['private-repo'] } : { private: false, repo: '' };
+const project = repoPrivacy(values['private-repo']);
 
 const results = [];
-for (const file of positionals) {
-  const svg = await readFile(file, 'utf8').catch((e: Error) => fail(`can't read ${file}: ${e.message}`));
+for (const [i, file] of positionals.entries()) {
+  const svg = await readFile(files[i], 'utf8').catch((e: Error) => fail(`can't read ${file}: ${e.message}`));
   const findings = wordmarkSvgFindings({ svg, where: file }, project);
   let shown: string | undefined;
   if (page && findings.errors.length === 0) {
-    shown = shownAt(page, file);
+    shown = shownAt(page, files[i]);
     await writeFile(shown, page.html.replace(HEADING, (_, open: string, close: string) => `${open}${wordmarkMarkup(svg, page.name)}${close}`));
   }
   results.push({ file, ...findings, page: shown });
@@ -67,11 +70,11 @@ for (const file of positionals) {
 console.log(JSON.stringify(results, null, 2));
 
 /** The built page, and the Project's name as its hero's heading gives it. */
-async function builtPage(file: string) {
-  const html = await readFile(file, 'utf8').catch((e: Error) => fail(`can't read ${file}: ${e.message}`));
+async function builtPage(file: string, resolved: string) {
+  const html = await readFile(resolved, 'utf8').catch((e: Error) => fail(`can't read ${file}: ${e.message}`));
   const heading = HEADING.exec(html);
   if (!heading) fail(`${file} has no Project page hero's heading (<h1 class="page-title">): give a built Project page`);
   const h1 = parseHTML(`<!DOCTYPE html><html><body>${heading[0]}</body></html>`).document.querySelector('h1')!;
   const name = (h1.querySelector('svg')?.getAttribute('aria-label') ?? h1.textContent ?? '').trim();
-  return { file: path.resolve(file), html, name };
+  return { file: resolved, html, name };
 }

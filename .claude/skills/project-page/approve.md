@@ -20,6 +20,8 @@ Serve the build in the background, with the same `MEILABS_OUT_DIR`:
 MEILABS_OUT_DIR=<scratch>/out npx astro preview --host 127.0.0.1 --port 4330
 ```
 
+One preview server at a time, on port 4330, serving `<scratch>/out`, in every step that uses one (this one, the Sketch's, the Wordmark's): when one is already running and nothing has been rebuilt since, reuse it; before a build into `<scratch>/out`, stop it, and start it again after the build.
+
 Then shoot the Project page, whole, in both themes at desktop and phone width:
 
 ```
@@ -34,7 +36,7 @@ Send, together:
 
 - the dark and light shots at 1280, and one shot at 390;
 - the Stub diff: `git diff -- projects/<id>.yaml`, or the whole file for a new Stub;
-- the page parts still missing, each by its section name: `check.ts` lists them again (`sketch`, `wordmark`, a Surface with no screenshot, and any the Owner skipped);
+- the page parts still missing, each by its section name: `check.ts` lists them again (`sketch`, `wordmark`, and any the Owner skipped); and each Surface left without a screenshot, which `check.ts` doesn't count as missing;
 - each screenshot taken or retaken this run, by file name;
 - a Sketch drawn this run: its fully sketched shots from the Sketch step, beside the screenshots it's traced from.
 

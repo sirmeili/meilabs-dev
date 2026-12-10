@@ -64,6 +64,15 @@ describe('checking candidates against the Wordmark rules', () => {
     expect(result.warnings.map((w) => w.rule)).toEqual(['wordmark-fixed-colours']);
   });
 
+  it('counts a site colour variable as following the theme, run from outside the repo', async () => {
+    const s = await setup();
+    await s.write({ 'site.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40"><text x="0" y="30" fill="var(--text-primary)">Lab</text></svg>' });
+
+    const [result] = s.check('site.svg');
+
+    expect(result).toMatchObject({ file: 'site.svg', errors: [], warnings: [] });
+  });
+
   it("refuses a link into the repo only when it's named as private", async () => {
     const s = await setup();
     await s.write({ 'leaky.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40"><!-- from github.com/sirmeili/lab --><text x="0" y="30" fill="currentColor">Lab</text></svg>' });

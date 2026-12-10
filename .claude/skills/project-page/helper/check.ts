@@ -17,7 +17,11 @@
 // agents-note. Page parts, in this order: tagline, chips, links, spec, steps,
 // surfaces, screenshots, sketch, wordmark, bench. A page part is missing when
 // the Stub's `page:` block doesn't write it, or names an image for it that
-// isn't in the image folder.
+// isn't in the image folder. A Surface left without a screenshot is the
+// Owner's choice: `screenshots` is missing only when there are Surfaces and
+// none has one. With no screenshots there's no Sketch, so `sketch` is missing
+// only once there's a screenshot. `bench` needs its quote, paragraph and
+// featured Decision records.
 //
 // The repo is read only through the site's GitHub source (src/github/), set
 // up as the build sets it up (src/config.ts); with the live source and no
@@ -46,8 +50,10 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-const asFields = (data: unknown): Fields => (data && typeof data === 'object' && !Array.isArray(data) ? (data as Fields) : {});
-const listed = (value: unknown): Fields[] => (Array.isArray(value) ? value.map(asFields) : []);
+/** A YAML mapping's fields; anything else has none. */
+const fieldsOf = (data: unknown): Fields => (data && typeof data === 'object' && !Array.isArray(data) ? (data as Fields) : {});
+/** A YAML list's entries, each a mapping's fields; anything else has none. */
+const entriesOf = (value: unknown): Fields[] => (Array.isArray(value) ? value.map(fieldsOf) : []);
 const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
 
 /** The names whose check fails, in order. */
@@ -68,7 +74,7 @@ async function readStub(contentRoot: string, id: string): Promise<Fields | null>
     throw e;
   }
   try {
-    return asFields(parseYaml(text));
+    return fieldsOf(parseYaml(text));
   } catch (e) {
     fail(`${file} isn't valid YAML: ${(e as Error).message}`);
   }
@@ -87,7 +93,7 @@ async function missingHandoff(github: GitHubSource, repo: string, stub: Fields |
   const text = await github.readFile(repo, MEILABS_FILE);
   let file: Fields = {};
   try {
-    file = text === null ? {} : asFields(parseYaml(text));
+    file = text === null ? {} : fieldsOf(parseYaml(text));
   } catch {
     // A broken meilabs file is the build's to report; here it writes nothing.
   }
@@ -97,33 +103,38 @@ async function missingHandoff(github: GitHubSource, repo: string, stub: Fields |
     'meilabs-file': () => text !== null,
     milestones: async () => written('build-log') || written('history') || (await github.listMilestones(repo)).length > 0,
     roadmap: () => written('roadmap'),
-    stats: () => listed(fields.stats).length > 0,
+    stats: () => entriesOf(fields.stats).length > 0,
     'agents-note': async () => AGENTS_NOTE.test((await github.readFile(repo, 'AGENTS.md')) ?? ''),
   });
 }
 
 /** The page parts the Stub's `page:` block doesn't write, or names an image for that isn't in the image folder. */
 async function missingPage(contentRoot: string, id: string, stub: Fields | null): Promise<string[]> {
-  const page = asFields(stub?.page);
+  const page = fieldsOf(stub?.page);
   const folder = path.join(contentRoot, STUB_FOLDERS.project, id);
   const imageThere = async (file: unknown) => isText(file) && (await access(path.join(folder, file)).then(() => true, () => false));
   const allThere = async (files: unknown[]) => (await Promise.all(files.map(imageThere))).every(Boolean);
+  const anyThere = async (files: unknown[]) => (await Promise.all(files.map(imageThere))).some(Boolean);
 
-  const surfaces = listed(page.surfaces);
-  const sketch = asFields(page.sketch);
-  const bench = asFields(page.bench);
+  const surfaces = entriesOf(page.surfaces);
+  const screenshots = surfaces.map((s) => fieldsOf(s.screenshot).image).filter((image) => image !== undefined);
+  const sketch = fieldsOf(page.sketch);
+  const sketchScreenshots = entriesOf(sketch.screenshots);
+  const bench = fieldsOf(page.bench);
   return missing(PAGE_PARTS, {
     tagline: () => isText(page.tagline) && isText(page.kicker),
-    chips: () => listed(page.chips).length > 0,
-    links: () => listed(page.links).length > 0,
-    spec: () => listed(page.spec).length > 0,
-    steps: () => listed(page.steps).length > 0,
+    chips: () => entriesOf(page.chips).length > 0,
+    links: () => entriesOf(page.links).length > 0,
+    spec: () => entriesOf(page.spec).length > 0,
+    steps: () => entriesOf(page.steps).length > 0,
     surfaces: () => surfaces.length > 0,
-    screenshots: async () => surfaces.length > 0 && (await allThere(surfaces.map((s) => asFields(s.screenshot).image))),
+    screenshots: async () => (surfaces.length === 0 || screenshots.length > 0) && (await allThere(screenshots)),
     sketch: async () =>
-      listed(sketch.screenshots).length > 0 && (await allThere([sketch.image, ...listed(sketch.screenshots).map((s) => s.image)])),
+      page.sketch === undefined
+        ? !(await anyThere(screenshots))
+        : sketchScreenshots.length > 0 && (await allThere([sketch.image, ...sketchScreenshots.map((s) => s.image)])),
     wordmark: () => imageThere(page.wordmark),
-    bench: () => isText(bench.quote) && isText(bench.paragraph),
+    bench: () => isText(bench.quote) && isText(bench.paragraph) && Array.isArray(bench.featured) && bench.featured.length > 0,
   });
 }
 

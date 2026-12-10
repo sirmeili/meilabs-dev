@@ -46,7 +46,7 @@ Check them against the build's Wordmark rules, and put each one that passes in t
 node .claude/skills/project-page/helper/wordmark.ts <scratch>/wordmark-a.svg <scratch>/wordmark-b.svg <scratch>/wordmark-c.svg [--private-repo <owner/name>] --page <scratch>/out/projects/<id>/index.html
 ```
 
-`--private-repo` when the read step said the repo is private. `--page` is the Project page as built from the draft: build it and serve it in the background as in `approve.md`'s steps 1 and 2, and keep it serving through this step (pages the helper writes later are served too). The helper prints, for each candidate, its `errors` (what fails the build), its `warnings` (`wordmark-fixed-colours`: no colour follows the theme) and, when it has no errors, `page`: a copy of the built page beside it, `wordmark-a.html`, with the candidate in the hero. Fix every error and run it again; a candidate with errors is never shown.
+`--private-repo` when the read step said the repo is private. `--page` is the Project page as built from the draft: build it and serve it in the background as in `approve.md`'s steps 1 and 2, with its one preview server, and reuse that server through this step (pages the helper writes later are served too). The helper prints, for each candidate, its `errors` (what fails the build), its `warnings` (`wordmark-fixed-colours`: no colour follows the theme) and, when it has no errors, `page`: a copy of the built page beside it, `wordmark-a.html`, with the candidate in the hero. Fix every error and run it again; a candidate with errors is never shown.
 
 Shoot each candidate's page:
 
@@ -73,7 +73,7 @@ Remove the candidates' pages from the build output (`<scratch>/out/projects/<id>
 A Wordmark drawn here (not one taken from the repo as it is) is offered to the Project's repo through the Handoff, as its optional Wordmark section (`handoff-template.md`), for the README's header:
 
 - **A Handoff delivered in this run as a file:** add the section to that file.
-- **One filed as an issue in this run:** ask the Owner whether to add the section to it, and on a yes, `gh issue edit <n> --repo <owner/name> --body-file <scratch>/handoff.md` with the body plus the section.
+- **One filed as an issue in this run:** ask the Owner whether to add the section to it, and on a yes, write the body plus the section to `<scratch>/handoff.md` and try `gh api -X PATCH repos/<owner/name>/issues/<n> -F body=@<scratch>/handoff.md`. When it fails, tell the Owner why, write the section to `<scratch>/handoff-<id>-wordmark.md`, and give them that full path.
 - **No Handoff in this run:** ask the Owner whether to send it as a Handoff of its own ("<Name>'s Wordmark"), delivered as `handoff.md`'s step 3 says.
 
 Then go on to `approve.md`.

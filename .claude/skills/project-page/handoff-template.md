@@ -1,6 +1,6 @@
 # The Handoff template
 
-RollCall's Handoff (sirmeili/meilabs-dev#76) is the template. A Handoff holds only the sections it needs, numbered in this order; leave out a section whose item is set up, and renumber.
+RollCall's Handoff (sirmeili/meilabs-dev#76) is the template. A Handoff holds only the sections it needs, numbered in this order: on a run with no names, the missing items'; on a `handoff` rebuild, every item's, set up or not (milestones only as `handoff.md` says). Leave out the rest, and renumber.
 
 Fill `<…>` from the repo. Write it for a reader in that repo: name issues as `#n` (they're that repo's), and keep meilabs-dev issue numbers out of it.
 

@@ -52,7 +52,7 @@ node .claude/skills/project-page/helper/sketch.ts <scratch>/sketch.svg [--privat
 
 It prints `errors`: `sketch-fixed-colour` (a colour that won't follow the theme, or a shape with no fill), `private-repo-leak`, and `sketch-frame` (not drawn on `viewBox="0 0 1000 520"`). Fix every one and run it again.
 
-Then put it in the draft. On a run with names, first copy the Stub and the old `sketch.svg` to `<scratch>/before/`, so a no puts them back. Copy the Sketch to `projects/<id>/sketch.svg`, and write the Stub's `sketch:` after its `links`, as RollCall's Stub has it: `image: sketch.svg`, then each chosen screenshot's `image`, its `alt` (which Surface and which screen, as `screenshots.md`'s step 5 says) and its `box`. Build and serve the draft as in `approve.md`'s steps 1 and 2, and keep it serving.
+Then put it in the draft, uncommitted, so the page can render it. On a run with names, first copy the Stub and the old `sketch.svg` to `<scratch>/before/`, so a no puts them back. Copy the Sketch to `projects/<id>/sketch.svg`, and write the Stub's `sketch:` after its `links`, as RollCall's Stub has it: `image: sketch.svg`, then each chosen screenshot's `image`, its `alt` (which Surface and which screen, as `screenshots.md`'s step 5 says) and its `box`. Build and serve the draft as in `approve.md`'s steps 1 and 2, with its one preview server.
 
 Shoot the figure in both themes, at rest, fully sketched, and all screenshots:
 
@@ -78,9 +78,9 @@ Send together:
 - the fully sketched shots, dark and light, side by side;
 - beside them, the screenshots it's traced from, by file name (`projects/<id>/<image>`);
 - the shots at rest, dark and light;
-- the `sketch:` diff: `git diff -- projects/<id>.yaml`.
+- the proposed changes: the `sketch:` diff (`git diff -- projects/<id>.yaml`), and the SVG's (`git diff -- projects/<id>/sketch.svg`, or the whole file for a new Sketch).
 
-Ask: "Keep this Sketch, or what should change?" Redraw for each change as new files (`<scratch>/sketch-b.svg`, …), then check, render and show it again (steps 5 and 6), until the Owner says yes. Nothing is committed here: the approval step commits the page.
+Ask: "Keep this Sketch, or what should change?" Redraw for each change as new files (`<scratch>/sketch-b.svg`, …), then check, render and show it again (steps 5 and 6), until the Owner says yes. Until then it's kept only as a proposal: nothing is committed, and a no puts it back, as below. The approval step commits the page.
 
 On a no to the whole Sketch, put back what step 5 saved (or, for a new one, remove `projects/<id>/sketch.svg` and the `sketch:`), and leave `sketch` as missing.
 

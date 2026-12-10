@@ -26,7 +26,7 @@ It prints JSON:
 - `stub`: whether `projects/<id>.yaml` exists.
 - `private`: whether the repo is private, by GitHub or by the Stub's `private: true`; `null` when neither can say.
 - `handoff.missing`: what the repo lacks, of `meilabs-file`, `milestones` (GitHub milestones, or a written `build-log:` or `history:`), `roadmap`, `stats` and `agents-note` (the `### meilabs.dev` note in its `AGENTS.md`). `null` when the repo can't be read.
-- `page.missing`: the parts the Stub's `page:` block doesn't write, of `tagline`, `chips`, `links`, `spec`, `steps`, `surfaces`, `screenshots`, `sketch`, `wordmark` and `bench`. A part whose image isn't in `projects/<id>/` counts as missing.
+- `page.missing`: the parts the Stub's `page:` block doesn't write, of `tagline`, `chips`, `links`, `spec`, `steps`, `surfaces`, `screenshots`, `sketch`, `wordmark` and `bench`. A part whose image isn't in `projects/<id>/` counts as missing. A Surface left without a screenshot is the Owner's choice: `screenshots` is missing only when there are Surfaces and none has one. With no screenshots there's no Sketch, so `sketch` is missing only once there's a screenshot. `bench` is missing until its quote, paragraph and `featured` Decision records are all written.
 - `unreadable`: there only when the repo can't be read, saying why.
 
 When the repo is `unreadable`, tell the Owner why and ask them to grant this session access to it, or to point you at what you need. Don't go on without it.

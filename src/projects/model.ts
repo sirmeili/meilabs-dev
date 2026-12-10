@@ -225,6 +225,9 @@ export function mergeStub(fetched: Record<string, unknown>, stub: Record<string,
   return merged;
 }
 
+/** Where a Project's repo is and whether it's private: all the private-repo-leak rule needs. */
+export type RepoPrivacy = Pick<Project, 'private' | 'repo'>;
+
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The first link in `text` into the repo (github.com/<owner>/<repo>, or anything under it), if any. */
