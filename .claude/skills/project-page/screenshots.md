@@ -95,4 +95,4 @@ With no screenshots at all, there's no Sketch: tell the Owner when a run leaves 
 
 ## 7. Next
 
-The Sketch is traced from the screenshots chosen here, so it comes after this step. Then, when `wordmark` is named or missing, read `wordmark.md` and follow it: it ends in the approval step. Otherwise read `approve.md` and follow it. In approval, show the Owner each new or retaken image beside the page shots, by file name.
+The Sketch is traced from the screenshots chosen here, so it comes after this step: read `sketch.md` and follow it. It goes on to the Wordmark and approval steps. In approval, show the Owner each new or retaken image beside the page shots, by file name.

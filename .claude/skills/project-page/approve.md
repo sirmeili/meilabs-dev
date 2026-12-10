@@ -35,7 +35,8 @@ Send, together:
 - the dark and light shots at 1280, and one shot at 390;
 - the Stub diff: `git diff -- projects/<id>.yaml`, or the whole file for a new Stub;
 - the page parts still missing, each by its section name: `check.ts` lists them again (`sketch`, `wordmark`, a Surface with no screenshot, and any the Owner skipped);
-- each screenshot taken or retaken this run, by file name.
+- each screenshot taken or retaken this run, by file name;
+- a Sketch drawn this run: its fully sketched shots from the Sketch step, beside the screenshots it's traced from.
 
 Ask: "Ship this as it is, or what should change?"
 
