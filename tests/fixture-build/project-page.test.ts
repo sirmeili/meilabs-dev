@@ -429,7 +429,7 @@ describe('a Project page’s Custom sections (#98)', () => {
 
 /** A prose section's paragraphs and image in order, as [kind, what it shows]; an image also gives its side. */
 const proseElements = (section: Element) =>
-  [...section.querySelector('.custom-prose')!.children].map((el) => {
+  [...section.querySelector('.custom-prose-body')!.children].map((el) => {
     if (el.matches('p.custom-text')) return ['text', el.innerHTML];
     if (el.matches('figure.custom-image')) {
       return ['image', el.querySelector('img')?.getAttribute('alt'), text(el.querySelector('figcaption')) ?? null, el.getAttribute('data-side')];

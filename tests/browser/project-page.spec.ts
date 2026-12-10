@@ -286,7 +286,7 @@ const proseSection = (page: Page, heading: string) => page.getByRole('region', {
 /** A prose section's box, its image's box, and the boxes of its paragraphs' lines. */
 const proseBoxes = (page: Page, heading: string) =>
   proseSection(page, heading)
-    .locator('.custom-prose')
+    .locator('.custom-prose-body')
     .evaluate((prose) => {
       const box = (r: DOMRect) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width });
       const lines = [...prose.querySelectorAll('.custom-text')].flatMap((p) => {
@@ -322,6 +322,19 @@ for (const [heading, side] of [
     }
   });
 }
+
+test('a prose Custom section’s heading row runs as wide as every other section’s, its text kept to a reading width', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/projects/bench/');
+  const width = (heading: string, selector: string) =>
+    page.getByRole('region', { name: heading }).locator(selector).first().evaluate((el) => el.getBoundingClientRect().width);
+
+  const cardsHead = await width('Made on the bench', '.section-head');
+  for (const heading of ['How the bench began', 'Where it stands now']) {
+    expect(Math.abs((await width(heading, '.section-head')) - cardsHead)).toBeLessThanOrEqual(1);
+    expect(await width(heading, '.custom-prose-body')).toBeLessThan(cardsHead);
+  }
+});
 
 test('at phone width a prose Custom section’s image stacks full-width above its text, with no horizontal scroll', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

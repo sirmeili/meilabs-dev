@@ -52,7 +52,7 @@ const sections = page.custom.map((section) => ({ ...section, id: customSectionId
       </div>
     )}
     {section.layout === 'prose' && (
-      <div class="custom-prose">
+      <div class="custom-prose-body">
         {section.items.map((item) =>
           'text' in item ? (
             <CustomText text={item.text} />
