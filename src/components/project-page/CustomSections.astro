@@ -4,10 +4,13 @@
 // headed by the section-head row (heading, rule, optional note), labelled by
 // its heading, and anchored by an id made from it. A link to a catalog item
 // shows the item's name and goes to its page. Each layout has its own
-// markup below (cards, prose, grid); a new layout is one more branch. Absent
-// when there are none.
+// markup below (cards, prose, grid); a new layout is one more branch. Text
+// paragraphs and images look the same in every layout (CustomText,
+// CustomImage). Absent when there are none.
+import CustomImage from './CustomImage.astro';
+import CustomText from './CustomText.astro';
 import { customLinkTarget, type Catalog, type Project } from '../../projects/model.ts';
-import { customSectionId, emphasisRuns, type ProjectPage } from '../../projects/page.ts';
+import { customImages, customSectionId, type ProjectPage } from '../../projects/page.ts';
 import { siteImage, type SiteImage } from '../../projects/site-images.ts';
 
 interface Props {
@@ -18,12 +21,12 @@ interface Props {
 
 const { project, page, catalog } = Astro.props;
 
-/** The elements of a section that may hold an image: cards' elements and prose items; grid rows hold none. */
-const elements = (section: ProjectPage['custom'][number]) =>
-  section.layout === 'cards' ? section.items.flat() : section.layout === 'prose' ? section.items : [];
-/** Every image the sections name, processed once each, by file. */
-const files = new Set(page.custom.flatMap((section) => elements(section).flatMap((el) => ('image' in el ? [el.image] : []))));
-const images = new Map<string, SiteImage>(await Promise.all([...files].map(async (file) => [file, await siteImage(project.id, file)] as const)));
+/** Every image file the sections name, once each. */
+const imageFiles = new Set(customImages(page).map((image) => image.file));
+/** Each of those files processed for the site, by file. */
+const siteImages = new Map<string, SiteImage>(
+  await Promise.all([...imageFiles].map(async (file) => [file, await siteImage(project.id, file)] as const)),
+);
 
 const sections = page.custom.map((section) => ({ ...section, id: customSectionId(section.heading) }));
 ---
@@ -39,16 +42,8 @@ const sections = page.custom.map((section) => ({ ...section, id: customSectionId
         {section.items.map((card) => (
           <article class="custom-card card">
             {card.map((el) => {
-              if ('text' in el) return <p class="custom-text">{emphasisRuns(el.text).map((run) => (run.em ? <em>{run.text}</em> : run.text))}</p>;
-              if ('image' in el) {
-                const img = images.get(el.image)!;
-                return (
-                  <figure class="custom-image">
-                    <img src={img.src} width={img.width} height={img.height} alt={el.alt} loading="lazy" decoding="async" />
-                    {el.caption && <figcaption class="mono">{el.caption}</figcaption>}
-                  </figure>
-                );
-              }
+              if ('text' in el) return <CustomText text={el.text} />;
+              if ('image' in el) return <CustomImage image={siteImages.get(el.image)!} alt={el.alt} caption={el.caption} />;
               const link = customLinkTarget(el.link, catalog)!;
               return <a class="link custom-link mono" href={link.href}>{link.label}</a>;
             })}
@@ -58,16 +53,13 @@ const sections = page.custom.map((section) => ({ ...section, id: customSectionId
     )}
     {section.layout === 'prose' && (
       <div class="custom-prose">
-        {section.items.map((item) => {
-          if ('text' in item) return <p class="custom-text">{emphasisRuns(item.text).map((run) => (run.em ? <em>{run.text}</em> : run.text))}</p>;
-          const img = images.get(item.image)!;
-          return (
-            <figure class="custom-image custom-prose-image" data-side={item.side}>
-              <img src={img.src} width={img.width} height={img.height} alt={item.alt} loading="lazy" decoding="async" />
-              {item.caption && <figcaption class="mono">{item.caption}</figcaption>}
-            </figure>
-          );
-        })}
+        {section.items.map((item) =>
+          'text' in item ? (
+            <CustomText text={item.text} />
+          ) : (
+            <CustomImage image={siteImages.get(item.image)!} alt={item.alt} caption={item.caption} side={item.side} />
+          ),
+        )}
       </div>
     )}
     {section.layout === 'grid' && (

@@ -1,0 +1,12 @@
+---
+// A text paragraph in a Custom section (#87, spec #97), its `*words*`
+// emphasised. Cards and prose sections both show it.
+import { emphasisRuns } from '../../projects/page.ts';
+
+interface Props {
+  text: string;
+}
+
+const { text } = Astro.props;
+---
+<p class="custom-text">{emphasisRuns(text).map((run) => (run.em ? <em>{run.text}</em> : run.text))}</p>

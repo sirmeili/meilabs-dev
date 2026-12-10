@@ -259,16 +259,31 @@ export interface NamedImage {
 /** The fields that name an image: `image:` wherever it sits, and the hero's `wordmark:`. */
 const IMAGE_FIELDS = new Set(['image', 'wordmark']);
 
+/**
+ * Every field under `value` that `pick` picks, wherever it sits, with its
+ * path from `at` ("page.custom[0].items[1][2].link"). A picked field's value
+ * isn't walked further.
+ */
+function pickFields<T>(value: unknown, at: string, pick: (key: string, v: unknown) => v is T): { field: string; value: T }[] {
+  if (Array.isArray(value)) return value.flatMap((v, i) => pickFields(v, `${at}[${i}]`, pick));
+  if (!value || typeof value !== 'object') return [];
+  return Object.entries(value).flatMap(([k, v]) =>
+    pick(k, v) ? [{ field: `${at}.${k}`, value: v }] : pickFields(v, `${at}.${k}`, pick),
+  );
+}
+
+const isImageField = (key: string, v: unknown): v is string => IMAGE_FIELDS.has(key) && typeof v === 'string';
+const imagesUnder = (value: unknown, at: string): NamedImage[] =>
+  pickFields(value, at, isImageField).map(({ field, value: file }) => ({ field, file }));
+
 /** Every image the block names: each image field, wherever it sits. */
 export function pageImages(page: ProjectPage): NamedImage[] {
-  const walk = (value: unknown, at: string): NamedImage[] => {
-    if (Array.isArray(value)) return value.flatMap((v, i) => walk(v, `${at}[${i}]`));
-    if (!value || typeof value !== 'object') return [];
-    return Object.entries(value).flatMap(([k, v]) =>
-      IMAGE_FIELDS.has(k) && typeof v === 'string' ? [{ field: `${at}.${k}`, file: v }] : walk(v, `${at}.${k}`),
-    );
-  };
-  return walk(page, 'page');
+  return imagesUnder(page, 'page');
+}
+
+/** Every image the Custom sections name, wherever it sits in them (card elements, prose items). */
+export function customImages(page: ProjectPage): NamedImage[] {
+  return imagesUnder(page.custom, 'page.custom');
 }
 
 /** A link a Custom section names, with the field it's in as the Owner writes it ("page.custom[0].items[1][2].link"). */
@@ -279,14 +294,8 @@ export interface NamedLink {
 
 /** Every link the Custom sections name: each `link:` field, wherever it sits in them (card elements, grid rows). */
 export function customLinks(page: ProjectPage): NamedLink[] {
-  const walk = (value: unknown, at: string): NamedLink[] => {
-    if (Array.isArray(value)) return value.flatMap((v, i) => walk(v, `${at}[${i}]`));
-    if (!value || typeof value !== 'object') return [];
-    return Object.entries(value).flatMap(([k, v]) =>
-      k === 'link' && v && typeof v === 'object' ? [{ field: `${at}.${k}`, link: v as CustomLink }] : walk(v, `${at}.${k}`),
-    );
-  };
-  return walk(page.custom, 'page.custom');
+  const isLinkField = (key: string, v: unknown): v is CustomLink => key === 'link' && !!v && typeof v === 'object';
+  return pickFields(page.custom, 'page.custom', isLinkField).map(({ field, value: link }) => ({ field, link }));
 }
 
 /** A heading as an anchor slug: "Rendered with it" is "rendered-with-it"; one with no letters or digits is "section". */
@@ -310,19 +319,20 @@ export function customSectionId(heading: string): string {
 }
 
 /**
- * Every fixed section title a Project page can show. A Custom section may not
- * be headed like one of these (`duplicate-heading`), so a new fixed section
- * adds its title here.
+ * Every fixed section title a Project page can show, by section. Each fixed
+ * section's component heads it from here, and a Custom section may not be
+ * headed like one of these (`duplicate-heading`), so a new fixed section adds
+ * its title here.
  */
-export const FIXED_SECTION_TITLES = [
-  'Spec sheet',
-  'How it works',
-  'Surfaces',
-  'Build log',
-  'Bench notes',
-  'Entries on this Project',
-  'Recent commits',
-] as const;
+export const FIXED_SECTION_TITLES = {
+  specSheet: 'Spec sheet',
+  howItWorks: 'How it works',
+  surfaces: 'Surfaces',
+  buildLog: 'Build log',
+  benchNotes: 'Bench notes',
+  entries: 'Entries on this Project',
+  recentCommits: 'Recent commits',
+} as const;
 
 /** A Custom section whose heading repeats a fixed section's title or an earlier Custom section's heading. */
 export interface DuplicateHeading {
@@ -339,7 +349,7 @@ export interface DuplicateHeading {
  */
 export function duplicateHeadings(page: ProjectPage): DuplicateHeading[] {
   const key = headingSlug;
-  const fixed = new Map(FIXED_SECTION_TITLES.map((title) => [key(title), title]));
+  const fixed = new Map(Object.values(FIXED_SECTION_TITLES).map((title) => [key(title), title]));
   const earlier = new Map<string, number>();
   return page.custom.flatMap((section, index): DuplicateHeading[] => {
     const k = key(section.heading);
