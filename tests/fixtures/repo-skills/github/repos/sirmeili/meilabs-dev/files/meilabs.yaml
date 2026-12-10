@@ -2,3 +2,5 @@
 skills:
   journal:
     came-from: [{track: agentic-engineering}]
+  project-page:
+    came-from: [{track: agentic-engineering}]
