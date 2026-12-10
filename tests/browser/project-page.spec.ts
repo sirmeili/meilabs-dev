@@ -339,3 +339,46 @@ test('at phone width a prose Custom section’s image stacks full-width above it
   }));
   expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
 });
+
+// The site fixture's Bench also has a grid Custom section (#100).
+const gridSection = (page: Page) => page.getByRole('region', { name: 'Parts on the bench' });
+
+test('at phone width a grid Custom section’s rows fit, each value beside its name, with no horizontal scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/projects/bench/');
+  await expect(gridSection(page).locator('.log-row')).toHaveCount(3);
+
+  const section = (await gridSection(page).boundingBox())!;
+  const rows = await gridSection(page).locator('.log-row').evaluateAll((els) =>
+    els.map((row) => {
+      const box = (el: Element) => el.getBoundingClientRect();
+      const name = box(row.querySelector('.log-name')!);
+      const value = box(row.querySelector('.log-state')!);
+      return {
+        left: box(row).left,
+        right: box(row).right,
+        overflow: row.scrollWidth - row.clientWidth,
+        nameRight: name.right,
+        nameWidth: name.width,
+        valueLeft: value.left,
+        valueRight: value.right,
+        valueWidth: value.width,
+      };
+    }),
+  );
+  for (const row of rows) {
+    expect(row.left).toBeGreaterThanOrEqual(section.x - 0.5);
+    expect(row.right).toBeLessThanOrEqual(section.x + section.width + 0.5);
+    expect(row.overflow).toBeLessThanOrEqual(0);
+    expect(row.valueLeft).toBeGreaterThan(row.nameRight);
+    expect(row.valueRight).toBeLessThanOrEqual(row.right);
+    expect(row.valueWidth).toBeLessThanOrEqual((row.right - row.left) / 2);
+  }
+  // A short value keeps to its own width, leaving the row to the name.
+  expect(rows[0].nameWidth).toBeGreaterThan(rows[0].valueWidth * 2);
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+});

@@ -4,7 +4,7 @@
 // headed by the section-head row (heading, rule, optional note), labelled by
 // its heading, and anchored by an id made from it. A link to a catalog item
 // shows the item's name and goes to its page. Each layout has its own
-// markup below (cards, prose); a new layout is one more branch. Absent
+// markup below (cards, prose, grid); a new layout is one more branch. Absent
 // when there are none.
 import { customLinkTarget, type Catalog, type Project } from '../../projects/model.ts';
 import { customSectionId, emphasisRuns, type ProjectPage } from '../../projects/page.ts';
@@ -18,8 +18,10 @@ interface Props {
 
 const { project, page, catalog } = Astro.props;
 
+/** The elements of a section that may hold an image: cards' elements and prose items; grid rows hold none. */
+const elements = (section: ProjectPage['custom'][number]) =>
+  section.layout === 'cards' ? section.items.flat() : section.layout === 'prose' ? section.items : [];
 /** Every image the sections name, processed once each, by file. */
-const elements = (section: ProjectPage['custom'][number]) => (section.layout === 'cards' ? section.items.flat() : section.items);
 const files = new Set(page.custom.flatMap((section) => elements(section).flatMap((el) => ('image' in el ? [el.image] : []))));
 const images = new Map<string, SiteImage>(await Promise.all([...files].map(async (file) => [file, await siteImage(project.id, file)] as const)));
 
@@ -67,6 +69,21 @@ const sections = page.custom.map((section) => ({ ...section, id: customSectionId
           );
         })}
       </div>
+    )}
+    {section.layout === 'grid' && (
+      <ol class="log-rows custom-grid-rows">
+        {section.items.map((row) => {
+          const link = 'link' in row ? customLinkTarget(row.link, catalog)! : undefined;
+          return (
+            <li class="log-row custom-grid-row">
+              <span class="log-label">
+                {link ? <a class="log-name" href={link.href}>{link.label}</a> : <span class="log-name">{'name' in row && row.name}</span>}
+              </span>
+              {row.value && <span class="log-state mono">{row.value}</span>}
+            </li>
+          );
+        })}
+      </ol>
     )}
   </section>
 ))}

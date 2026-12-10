@@ -352,6 +352,14 @@ describe('Custom section build rules (#98)', () => {
     expect(error.message).toMatch(/page\.custom\[8\]\.items\[1\]: [^;]*text paragraph or an image/);
   });
 
+  it('fails the build on a grid row with both a name and a link, or with neither (#100)', async () => {
+    const both = await invalid('page.custom[9].items[1]');
+    const neither = await invalid('page.custom[10].items[0]');
+
+    expect(both.message).toMatch(/page\.custom\[9\]\.items\[1\]: [^;]*exactly one of name or link/);
+    expect(neither.message).toMatch(/page\.custom\[10\]\.items\[0\]: [^;]*exactly one of name or link/);
+  });
+
   it('fails the build on a Stub that still writes page.rendered-with, which a Custom section replaces (#99)', async () => {
     const error = await expectBuildError('a-project-with-an-invalid-custom-section', 'invalid-page-block', 'rendered-with');
 
@@ -366,6 +374,13 @@ describe('Custom section build rules (#98)', () => {
     expect(project.message).toContain('project "ghost"');
     expect(prototype.message).toContain('projects/showcase.yaml: page.custom[0].items[2][0].link');
     expect(prototype.message).toContain('prototype "phantom"');
+  });
+
+  it('fails the build when a grid row links to a Project that isn’t in the catalog, naming the Stub and the field (#100)', async () => {
+    const error = await expectBuildError('a-project-custom-section-linking-a-missing-item', 'broken-ref', 'wraith');
+
+    expect(error.message).toContain('projects/showcase.yaml: page.custom[1].items[1].link');
+    expect(error.message).toContain('project "wraith"');
   });
 
   it('fails the build when a card image isn’t in the Project’s image folder', async () => {

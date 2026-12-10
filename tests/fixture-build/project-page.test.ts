@@ -334,7 +334,7 @@ describe('a Project page’s Custom sections (#98)', () => {
     );
     const from = blocks.indexOf('project-surfaces');
 
-    expect(blocks.slice(from, from + 5)).toEqual(['project-surfaces', 'Made on the bench', 'Also on the bench', 'Rendered with it', 'project-build-log']);
+    expect(blocks.slice(from, from + 6)).toEqual(['project-surfaces', 'Made on the bench', 'Also on the bench', 'Rendered with it', 'Parts on the bench', 'project-build-log']);
   });
 
   it('show the heading and the note in the section-head row, and are labelled by the heading', async () => {
@@ -384,6 +384,24 @@ describe('a Project page’s Custom sections (#98)', () => {
 
   it('leave the old “Rendered with it” section off the page (#99)', async () => {
     expect((await page('/projects/benchtop/')).querySelector('.rendered-with')).toBeNull();
+  });
+
+  it('show a grid section as rows in the Build log’s style, the name or link on the left and the value, if any, on the right (#100)', async () => {
+    const grid = customSections(await page('/projects/benchtop/')).find((s) => text(s.querySelector('h2')) === 'Parts on the bench')!;
+    const rows = [...grid.querySelectorAll('ol.log-rows > li.log-row')];
+
+    expect(text(grid.querySelector('.section-note'))).toBe('4 parts');
+    expect(
+      rows.map((row) => {
+        const name = row.querySelector('.log-name');
+        return [name?.tagName.toLowerCase(), text(name), name?.getAttribute('href') ?? null, text(row.querySelector('.log-state')) ?? null];
+      }),
+    ).toEqual([
+      ['span', 'Walnut offcut', null, '2 left'],
+      ['a', 'Reader board', 'https://example.com/reader', 'v2'],
+      ['a', 'RollCall', '/projects/rollcall/', 'In use'],
+      ['span', 'Spare screws', null, null],
+    ]);
   });
 
   it('serve card images from the built site, bare, as processed images', async () => {

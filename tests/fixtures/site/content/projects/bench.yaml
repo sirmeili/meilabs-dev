@@ -68,3 +68,15 @@ page:
           side: left
         - text: It stands under the window now, where the light is good in the morning and the cables reach the router.
         - text: The pegboard holds every tool the readers need, and nothing else.
+    # A grid Custom section with a long unbroken name and a long value, for how
+    # its rows fit at phone width (#100).
+    - heading: Parts on the bench
+      note: 3 parts
+      layout: grid
+      items:
+        - name: Walnut offcut
+          value: 2 left
+        - link: { label: https://example.com/a-very-long-part-address-with-no-spaces-to-break-at, url: https://example.com/part }
+          value: v2
+        - name: Reader board
+          value: on order since the spring, from a supplier abroad
