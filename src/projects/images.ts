@@ -14,7 +14,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { Finding } from '../build-rules/index.ts';
 import { readBuildConfig } from '../config.ts';
-import { STUB_FOLDERS, linkIntoRepo, stubFile, type Project } from './model.ts';
+import { STUB_FOLDERS, linkIntoRepo, stubFile, type Project, type RepoPrivacy } from './model.ts';
 import { pageImages } from './page.ts';
 import { fixedColours, unfilledShapes } from './svg.ts';
 
@@ -51,7 +51,7 @@ export async function readInlinedSvg(contentRoot: string, project: Project, fiel
 }
 
 /** A private Project's inlined SVG may not link into its repo, since the page inlines it (private-repo-leak). */
-export function privateRepoLeak(project: Project, { svg, where }: InlinedSvg): Finding[] {
+export function privateRepoLeak(project: RepoPrivacy, { svg, where }: InlinedSvg): Finding[] {
   return project.private && linkIntoRepo(svg, project.repo)
     ? [{ rule: 'private-repo-leak', message: `${where} links into the private repo ${project.repo}, and the page inlines it` }]
     : [];
@@ -65,7 +65,15 @@ export function privateRepoLeak(project: Project, { svg, where }: InlinedSvg): F
  */
 export async function sketchFindings(contentRoot: string, project: Project): Promise<Finding[]> {
   const sketch = await readInlinedSvg(contentRoot, project, 'page.sketch.image', project.page?.sketch?.image);
-  if (!sketch) return [];
+  return sketch ? sketchSvgFindings(sketch, project) : [];
+}
+
+/**
+ * The Sketch's rules (above) for one SVG, wherever it is: the build's Sketch,
+ * or one /project-page draws and checks before the Owner sees it. Only the
+ * Project's repo and whether it's private matter.
+ */
+export function sketchSvgFindings(sketch: InlinedSvg, project: RepoPrivacy): Finding[] {
   const { svg, where } = sketch;
   const findings: Finding[] = [];
   const fixed = fixedColours(svg);

@@ -54,5 +54,13 @@ describe("this repo's meilabs.yaml", () => {
       expect(journal?.home).toEqual({ kind: 'repo', repo: site, visibility: 'public' });
       expect(journal?.body).toContain('# /journal');
     });
+
+    it('shows /project-page as a Repo skill', async () => {
+      const found = await findRepoSkills(createGitHubSource({ kind: 'fixture', dir }), { repo: site });
+      const projectPage = found.skills.find((s) => s.id === 'project-page');
+
+      expect(projectPage?.home).toEqual({ kind: 'repo', repo: site, visibility: 'public' });
+      expect(projectPage?.body).toContain('# /project-page');
+    });
   });
 });

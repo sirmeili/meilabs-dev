@@ -67,6 +67,10 @@ _Avoid_: ADR (in what Visitors read)
 **Bench notes**:
 The part of a Project page about how the agents built it: its Decision records, its working rules and a few stats.
 
+**Handoff**:
+The changes a Project's repo needs for its Project page, written by meilabs.dev for the Owner to apply there, since meilabs.dev never changes another repo.
+_Avoid_: Patch, PR
+
 **Entry**:
 A dated post about anything on the site, in the owner's own words. It may start as an AI draft, but once the owner approves it, it is never rewritten.
 _Avoid_: Post, blog post, journal entry
