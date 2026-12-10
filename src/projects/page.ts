@@ -252,3 +252,45 @@ export function customSectionId(heading: string): string {
     .replace(/^-+|-+$/g, '');
   return slug || 'section';
 }
+
+/**
+ * Every fixed section title a Project page can show. A Custom section may not
+ * be headed like one of these (`duplicate-heading`), so a new fixed section
+ * adds its title here.
+ */
+export const FIXED_SECTION_TITLES = [
+  'Spec sheet',
+  'How it works',
+  'Surfaces',
+  'Build log',
+  'Bench notes',
+  'Entries on this Project',
+  'Recent commits',
+] as const;
+
+/** A Custom section whose heading repeats a fixed section's title or an earlier Custom section's heading. */
+export interface DuplicateHeading {
+  /** The repeating section's index in `page.custom`. */
+  index: number;
+  /** The fixed title it repeats, or the index of the earlier Custom section it repeats. */
+  repeats: { fixed: string } | { custom: number };
+}
+
+/**
+ * Each Custom section headed like a fixed section or an earlier Custom
+ * section, ignoring case and surrounding space.
+ */
+export function duplicateHeadings(page: ProjectPage): DuplicateHeading[] {
+  const key = (heading: string) => heading.trim().toLowerCase();
+  const fixed = new Map(FIXED_SECTION_TITLES.map((title) => [key(title), title]));
+  const earlier = new Map<string, number>();
+  return page.custom.flatMap((section, index): DuplicateHeading[] => {
+    const k = key(section.heading);
+    const title = fixed.get(k);
+    if (title) return [{ index, repeats: { fixed: title } }];
+    const first = earlier.get(k);
+    if (first !== undefined) return [{ index, repeats: { custom: first } }];
+    earlier.set(k, index);
+    return [];
+  });
+}
