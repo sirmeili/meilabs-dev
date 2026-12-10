@@ -73,7 +73,7 @@ Remove the candidates' pages from the build output (`<scratch>/out/projects/<id>
 A Wordmark drawn here (not one taken from the repo as it is) is offered to the Project's repo through the Handoff, as its optional Wordmark section (`handoff-template.md`), for the README's header:
 
 - **A Handoff delivered in this run as a file:** add the section to that file.
-- **One filed as an issue in this run:** ask the Owner whether to add the section to it, and on a yes, `gh issue edit <n> --repo <owner/name> --body-file <scratch>/handoff.md` with the body plus the section.
+- **One filed as an issue in this run:** ask the Owner whether to add the section to it, and on a yes, write the body plus the section to `<scratch>/handoff.md` and try `gh api -X PATCH repos/<owner/name>/issues/<n> -F body=@<scratch>/handoff.md`. When it fails, tell the Owner why, write the section to `<scratch>/handoff-<id>-wordmark.md`, and give them that full path.
 - **No Handoff in this run:** ask the Owner whether to send it as a Handoff of its own ("<Name>'s Wordmark"), delivered as `handoff.md`'s step 3 says.
 
 Then go on to `approve.md`.

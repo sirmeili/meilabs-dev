@@ -44,13 +44,13 @@ Show the Owner the whole Handoff, and revise until they say it's right.
 
 It goes to the Project's own repo or to the Owner: never into meilabs-dev's working tree, and never filed in any other repo, since a private repo's details stay with it.
 
-- When the session can reach the repo (`check` read it), ask the Owner whether to file it there as an issue. On a yes:
+- When `check` read the repo, ask the Owner whether to file it there as an issue. Reading it doesn't prove this session may file there, so on a yes, try:
 
   ```
-  gh issue create --repo <owner/name> --title "<title>" --body-file <scratch>/handoff.md
+  gh api repos/<owner/name>/issues -f title="<title>" -F body=@<scratch>/handoff.md --jq .html_url
   ```
 
-  and give the Owner the issue's link.
-- Otherwise, or on a no, write it to `<scratch>/handoff-<id>.md` and give the Owner that full path.
+  (`gh api`, not `gh issue create`: a cloud session may refuse the porcelain), and give the Owner the issue's link. When it fails, tell the Owner why, and deliver it as a file instead.
+- Otherwise, on a no, or when filing failed, write it to `<scratch>/handoff-<id>.md` and give the Owner that full path.
 
 Then go on to the page phase in `SKILL.md`.
