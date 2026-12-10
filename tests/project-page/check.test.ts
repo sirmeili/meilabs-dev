@@ -137,3 +137,136 @@ describe('a fully set-up Project', () => {
     });
   });
 });
+
+describe('a partly set-up Project', () => {
+  it('reports `roadmap:` missing when the repo has milestones but no Roadmap', async () => {
+    const s = await setup();
+    await s.site({ 'projects/lab.yaml': `repo: sirmeili/lab\n${FULL_PAGE}`, ...FULL_PAGE_IMAGES });
+    await s.onGitHub('sirmeili/lab', {
+      'repo.json': '{"visibility": "public"}',
+      'files/meilabs.yaml': `${MEILABS_FILE}stats:\n  - { value: 3, label: releases }\n`,
+      'files/AGENTS.md': AGENTS_NOTE,
+      'milestones.json': JSON.stringify([{ number: 1, title: 'M1 Server core', state: 'closed' }]),
+    });
+
+    expect(s.check('lab').handoff).toEqual({ missing: ['roadmap'] });
+  });
+
+  it('reports the milestones and the AGENTS.md note missing when the repo has neither', async () => {
+    const s = await setup();
+    await s.site({ 'projects/lab.yaml': `repo: sirmeili/lab\n${FULL_PAGE}`, ...FULL_PAGE_IMAGES });
+    await s.onGitHub('sirmeili/lab', {
+      'repo.json': '{"visibility": "public"}',
+      'files/meilabs.yaml': SET_UP_MEILABS_FILE,
+      'files/AGENTS.md': '# AGENTS.md\n\nmeilabs.dev is mentioned, but there is no meilabs.dev note.\n',
+    });
+
+    expect(s.check('lab').handoff).toEqual({ missing: ['milestones', 'agents-note'] });
+  });
+
+  it('counts a written `build-log:` in place of milestones, for a repo with nothing to turn into them', async () => {
+    const s = await setup();
+    await s.site({ 'projects/lab.yaml': 'repo: sirmeili/lab' });
+    await s.onGitHub('sirmeili/lab', {
+      'repo.json': '{"visibility": "public"}',
+      'files/meilabs.yaml': `${SET_UP_MEILABS_FILE}build-log:\n  - { name: First print, status: Built }\n`,
+      'files/AGENTS.md': AGENTS_NOTE,
+    });
+
+    expect(s.check('lab').handoff).toEqual({ missing: [] });
+  });
+});
+
+describe('a Stub with some sections written', () => {
+  it('reports only the parts it doesn’t write, and a part whose image isn’t in the image folder', async () => {
+    const s = await setup();
+    await s.site({
+      'projects/lab.yaml': `
+repo: sirmeili/lab
+page:
+  kicker: Project // 02 · Software
+  tagline: A *lab*.
+  wordmark: wordmark.svg
+  chips: [{ name: server, state: Built }]
+  surfaces:
+    - name: Web app
+      kind: Browser
+      body: The app.
+      screenshot: { image: web.png, alt: Web app }
+    - name: CLI
+      kind: Terminal
+      body: The CLI.
+  bench:
+    quote: the issue is the contract.
+`,
+      'projects/lab/wordmark.svg': '<svg/>',
+      'projects/lab/web.png': 'png',
+    });
+    await s.onGitHub('sirmeili/lab', { 'repo.json': '{"visibility": "public"}', 'files/meilabs.yaml': SET_UP_MEILABS_FILE });
+
+    expect(s.check('lab').page).toEqual({ missing: ['links', 'spec', 'steps', 'screenshots', 'sketch', 'bench'] });
+  });
+
+  it('reports the Wordmark missing when its file isn’t in the image folder', async () => {
+    const s = await setup();
+    await s.site({ 'projects/lab.yaml': `repo: sirmeili/lab\n${FULL_PAGE.replace('wordmark.svg', 'gone.svg')}`, ...FULL_PAGE_IMAGES });
+    await s.onGitHub('sirmeili/lab', { 'repo.json': '{"visibility": "public"}' });
+
+    expect(s.check('lab').page).toEqual({ missing: ['wordmark'] });
+  });
+
+  it('reports the tagline missing while the kicker is', async () => {
+    const s = await setup();
+    await s.site({ 'projects/lab.yaml': 'repo: sirmeili/lab\npage:\n  tagline: A *lab*.\n' });
+    await s.onGitHub('sirmeili/lab', { 'repo.json': '{"visibility": "public"}' });
+
+    expect(s.check('lab').page.missing).toContain('tagline');
+  });
+});
+
+describe('a private repo', () => {
+  it('is reported private, and still checked through the GitHub source', async () => {
+    const s = await setup();
+    await s.site({ 'projects/lab.yaml': 'repo: sirmeili/secret-lab\nprivate: true' });
+    await s.onGitHub('sirmeili/secret-lab', {
+      'repo.json': '{"visibility": "private"}',
+      'files/meilabs.yaml': SET_UP_MEILABS_FILE,
+      'files/AGENTS.md': AGENTS_NOTE,
+    });
+
+    const out = s.check('lab');
+
+    expect(out.private).toBe(true);
+    expect(out.handoff).toEqual({ missing: ['milestones'] });
+  });
+
+  it('is reported private by GitHub when there is no Stub yet to mark it', async () => {
+    const s = await setup();
+    await s.onGitHub('sirmeili/secret-lab', { 'repo.json': '{"visibility": "private"}' });
+
+    expect(s.check('lab', '--repo', 'sirmeili/secret-lab').private).toBe(true);
+  });
+});
+
+describe('an unreadable repo', () => {
+  it('is reported clearly, with no Handoff items, and the page still checked from the Stub', async () => {
+    const s = await setup();
+    await s.site({ 'projects/lab.yaml': 'repo: sirmeili/gone\nprivate: true\npage:\n  chips: [{ name: server, state: Built }]\n' });
+
+    const out = s.check('lab');
+
+    expect(out.unreadable).toBe("can't read GitHub repo sirmeili/gone: no repo.json in the fixture");
+    expect(out.handoff).toBeNull();
+    expect(out.private).toBe(true);
+    expect(out.page.missing).not.toContain('chips');
+  });
+
+  it('says nothing of privacy when no Stub marks it', async () => {
+    const s = await setup();
+
+    const out = s.check('lab', '--repo', 'sirmeili/gone');
+
+    expect(out.unreadable).toContain('sirmeili/gone');
+    expect(out.private).toBeNull();
+  });
+});
