@@ -65,7 +65,15 @@ export function privateRepoLeak(project: Pick<Project, 'private' | 'repo'>, { sv
  */
 export async function sketchFindings(contentRoot: string, project: Project): Promise<Finding[]> {
   const sketch = await readInlinedSvg(contentRoot, project, 'page.sketch.image', project.page?.sketch?.image);
-  if (!sketch) return [];
+  return sketch ? sketchSvgFindings(sketch, project) : [];
+}
+
+/**
+ * The Sketch's rules (above) for one SVG, wherever it is: the build's Sketch,
+ * or one /project-page draws and checks before the Owner sees it. Only the
+ * Project's repo and whether it's private matter.
+ */
+export function sketchSvgFindings(sketch: InlinedSvg, project: Pick<Project, 'private' | 'repo'>): Finding[] {
   const { svg, where } = sketch;
   const findings: Finding[] = [];
   const fixed = fixedColours(svg);
