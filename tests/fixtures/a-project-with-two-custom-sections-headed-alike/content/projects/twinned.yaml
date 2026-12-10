@@ -1,0 +1,17 @@
+# Two Custom sections with the same heading, in other case and with space
+# around the second (#102).
+repo: sirmeili/twinned
+page:
+  custom:
+    - heading: Made with it
+      layout: cards
+      items:
+        - - text: A box.
+    - heading: Also on the bench
+      layout: cards
+      items:
+        - - text: A jig.
+    - heading: " made WITH it"
+      layout: cards
+      items:
+        - - text: Another box.

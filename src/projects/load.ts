@@ -23,7 +23,9 @@
 //                             Wordmark
 // Then over the whole catalog:
 //   7. cross refs             broken-ref (grew-from-prototype, page.rendered-with),
-//                             missing-decision-record (page.bench.featured)
+//                             missing-decision-record (page.bench.featured),
+//                             duplicate-heading (page.custom[].heading vs the
+//                             fixed section titles and each other)
 //   8. itemChecks             per-item checks, incl. the leak guard (private-repo-leak)
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -33,6 +35,7 @@ import { wordmarkFindings } from './wordmark.ts';
 import { MissingIssueError, RepoUnreadableError, type GitHubSource, type Visibility } from '../github/index.ts';
 import type { Finding } from '../build-rules/index.ts';
 import { missingFeatured, readDecisionRecords } from './decisions.ts';
+import { duplicateHeadings } from './page.ts';
 import {
   ITEM_KINDS,
   MEILABS_FILE,
@@ -278,6 +281,20 @@ const featuredDecisionRecordsExist: ItemCheck = (item) => {
   }));
 };
 
+/**
+ * A Project page's headings, and so its anchors, must be unique: no Custom
+ * section headed like a fixed section or another Custom section.
+ */
+const customHeadingsUnique: ItemCheck = (item) => {
+  if (item.kind !== 'project' || !item.page) return [];
+  return duplicateHeadings(item.page).map(({ index, repeats }) => ({
+    rule: 'duplicate-heading',
+    message: `${stubFile(item.id)}: page.custom[${index}].heading repeats ${
+      'fixed' in repeats ? `the "${repeats.fixed}" section's title` : `page.custom[${repeats.custom}].heading`
+    }`,
+  }));
+};
+
 /** An item's fields that aren't written text: its repo's name, and what's read from the repo (its links are never shown for a private one). */
 const NOT_WRITTEN = new Set(['repo', 'roadmapItems', 'milestones']);
 
@@ -317,7 +334,7 @@ const privateRepoNotLinked: ItemCheck = (item) => {
 };
 
 /** Every check run over each loaded item. Add new ones here. */
-export const itemChecks: ItemCheck[] = [grewFromKnownPrototype, renderedWithKnownItems, featuredDecisionRecordsExist, privateRepoNotLinked];
+export const itemChecks: ItemCheck[] = [grewFromKnownPrototype, renderedWithKnownItems, featuredDecisionRecordsExist, customHeadingsUnique, privateRepoNotLinked];
 
 export async function loadCatalog({ contentRoot, github }: LoadContext): Promise<LoadResult> {
   const errors: Finding[] = [];

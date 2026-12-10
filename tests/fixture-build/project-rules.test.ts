@@ -364,3 +364,19 @@ describe('Custom section build rules (#98)', () => {
     expect(error.message).not.toContain('https://github.com/sirmeili/chatty/issues/3');
   });
 });
+
+describe('Custom section headings (#102)', () => {
+  it('fails the build on a Custom section headed like a fixed section, ignoring case and space, naming the Stub and the field', async () => {
+    const error = await expectBuildError('a-project-custom-section-headed-like-a-fixed-section', 'duplicate-heading');
+
+    expect(error.message).toContain('projects/echoed.yaml: page.custom[1].heading');
+    expect(error.message).toContain('Build log');
+  });
+
+  it('fails the build on two Custom sections headed alike, ignoring case and space, naming the later one', async () => {
+    const error = await expectBuildError('a-project-with-two-custom-sections-headed-alike', 'duplicate-heading');
+
+    expect(error.message).toContain('projects/twinned.yaml: page.custom[2].heading');
+    expect(error.message).toContain('page.custom[0]');
+  });
+});
