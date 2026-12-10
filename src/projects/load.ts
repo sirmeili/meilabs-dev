@@ -22,7 +22,7 @@
 //                             private-repo-leak for a private Sketch or
 //                             Wordmark
 // Then over the whole catalog:
-//   7. cross refs             broken-ref (grew-from-prototype, page.rendered-with),
+//   7. cross refs             broken-ref (grew-from-prototype, page.custom),
 //                             missing-decision-record (page.bench.featured)
 //   8. itemChecks             per-item checks, incl. the leak guard (private-repo-leak)
 import { readdir, readFile } from 'node:fs/promises';
@@ -33,8 +33,11 @@ import { wordmarkFindings } from './wordmark.ts';
 import { MissingIssueError, RepoUnreadableError, type GitHubSource, type Visibility } from '../github/index.ts';
 import type { Finding } from '../build-rules/index.ts';
 import { missingFeatured, readDecisionRecords } from './decisions.ts';
+import { customLinks } from './page.ts';
 import {
   ITEM_KINDS,
+  catalogRef,
+  findItem,
   MEILABS_FILE,
   STUB_FOLDERS,
   mergeStub,
@@ -253,18 +256,16 @@ const grewFromKnownPrototype: ItemCheck = (item, catalog) =>
       }]
     : [];
 
-/** Every catalog item a Project page's "Rendered with it" names must exist. */
-const renderedWithKnownItems: ItemCheck = (item, catalog) => {
+/** Every catalog item a Project page's Custom sections link to must exist. */
+const customLinksKnownItems: ItemCheck = (item, catalog) => {
   if (item.kind !== 'project' || !item.page) return [];
-  return item.page['rendered-with'].flatMap((ref, i) => {
-    if ('url' in ref) return [];
-    const [kind, id] = 'project' in ref ? (['project', ref.project] as const) : (['prototype', ref.prototype] as const);
-    const known = kind === 'project' ? catalog.projects : catalog.prototypes;
-    return known.some((other) => other.id === id)
+  return customLinks(item.page).flatMap(({ field, link }) => {
+    const ref = catalogRef(link);
+    return !ref || findItem(catalog, ref.kind, ref.id)
       ? []
       : [{
           rule: 'broken-ref',
-          message: `${stubFile(item.id)}: page.rendered-with[${i}] names ${kind} "${id}", which doesn't exist`,
+          message: `${stubFile(item.id)}: ${field} names ${ref.kind} "${ref.id}", which doesn't exist`,
         }];
   });
 };
@@ -317,7 +318,7 @@ const privateRepoNotLinked: ItemCheck = (item) => {
 };
 
 /** Every check run over each loaded item. Add new ones here. */
-export const itemChecks: ItemCheck[] = [grewFromKnownPrototype, renderedWithKnownItems, featuredDecisionRecordsExist, privateRepoNotLinked];
+export const itemChecks: ItemCheck[] = [grewFromKnownPrototype, customLinksKnownItems, featuredDecisionRecordsExist, privateRepoNotLinked];
 
 export async function loadCatalog({ contentRoot, github }: LoadContext): Promise<LoadResult> {
   const errors: Finding[] = [];

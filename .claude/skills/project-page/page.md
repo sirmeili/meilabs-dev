@@ -46,7 +46,7 @@ Draft only from what the repo shows. A section the repo says nothing about goes 
 What stays out of the draft:
 
 - what the build derives: Decision records, the Build log, releases, languages, `started`, and every field outside `page:`. The Owner may ask for an override; it goes in the field the build reads, never in `page:`.
-- `rendered-with`.
+- `custom:`, the Custom sections. Leave any the Stub has exactly as they are: never draft, rewrite or remove them, and never list them as missing.
 - for a private repo (`private: true`): any URL into it, `github.com/<owner>/<name>` and `raw.githubusercontent.com/<owner>/<name>` alike, in any field.
 
 ## 4. Interview
