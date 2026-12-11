@@ -23,7 +23,10 @@
 //                             Wordmark
 //   6b. Model views           where each `model:` loads from (./model-views.ts);
 //                             unreadable-model for a private repo's model
-//                             the build can't copy
+//                             the build can't copy; the model-not-on-main
+//                             warning (a public repo's manifest isn't on
+//                             main) and the too-many-model-views warning
+//                             (more than 8 on one page)
 // Then over the whole catalog:
 //   7. cross refs             broken-ref (grew-from-prototype, page.custom),
 //                             missing-decision-record (page.bench.featured),

@@ -5,7 +5,9 @@
 // Project's repo (./page.ts modelPath). By the repo's visibility:
 //   public    the Visitor's browser loads the manifest from the repo's main
 //             branch (its raw URL), and the page links "Open in 3D ↗" to the
-//             hosted viewer with it.
+//             hosted viewer with it. A manifest that isn't on main only
+//             warns (model-not-on-main): the page still builds, and shows
+//             the poster when the model doesn't load.
 //   private   the build reads the manifest and every file it needs from the
 //             repo's main branch and copies them into the site under the
 //             Project's page (/projects/<id>/models/<path in the repo>, by
@@ -78,17 +80,43 @@ export interface ResolvedModels {
   warnings: Finding[];
 }
 
-/** Where each Model view the Project's page names loads its model from, and any problems with it. */
+/**
+ * The most Model views one page has without a warning (too-many-model-views),
+ * counting every `model:` field, even two naming one manifest: each is a live
+ * viewer of its own.
+ */
+const MAX_MODEL_VIEWS = 8;
+
+/**
+ * Where each Model view the Project's page names loads its model from, and
+ * any problems with it. Warnings, never errors, for a public repo's model,
+ * since a push to that repo mustn't fail this site's build:
+ * model-not-on-main (the page shows the poster alone) and
+ * too-many-model-views.
+ */
 export async function resolveModels(project: Project, github: GitHubSource): Promise<ResolvedModels> {
   const result: ResolvedModels = { models: {}, errors: [], warnings: [] };
   if (!project.page) return result;
+  const named = pageModels(project.page);
+  if (named.length > MAX_MODEL_VIEWS) {
+    result.warnings.push({
+      rule: 'too-many-model-views',
+      message: `${stubFile(project.id)}: /projects/${project.id}/ has ${named.length} Model views (Surfaces and Custom sections together); more than ${MAX_MODEL_VIEWS} may be slow for the Visitor`,
+    });
+  }
   const seen = new Set<string>();
-  for (const { field, path: manifest } of pageModels(project.page)) {
+  for (const { field, path: manifest } of named) {
     if (seen.has(manifest)) continue;
     seen.add(manifest);
     if (!project.private) {
       const src = rawUrl(project.repo, manifest);
       result.models[manifest] = { manifest, src, openIn3d: openIn3dUrl(src) };
+      if ((await github.readFile(project.repo, manifest, { ref: MODEL_BRANCH })) === null) {
+        result.warnings.push({
+          rule: 'model-not-on-main',
+          message: `${stubFile(project.id)}: ${field}: ${manifest} isn’t on ${project.repo}’s ${MODEL_BRANCH} branch; the page shows its screenshot alone until it is`,
+        });
+      }
       continue;
     }
     const copy = await filesToCopy(project.repo, manifest, github);

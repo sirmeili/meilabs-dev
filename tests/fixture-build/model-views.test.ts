@@ -4,7 +4,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { buildFixture, expectBuildError } from '../support/fixture-build.ts';
+import { buildFixture, expectBuildError, expectBuildWarning } from '../support/fixture-build.ts';
 
 const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
 
@@ -235,5 +235,45 @@ describe('a Model view’s rules', () => {
     const error = await expectBuildError('a-model-view-in-a-grid-or-on-the-sketch', 'invalid-page-block', 'page.custom[0].items[0].model: ');
 
     expect(error.message).toMatch(/page\.custom\[0\]\.items\[0\]\.model: [^;]*a grid row takes no image, so no Model view/);
+  });
+});
+
+describe('a Model view’s warnings (#126)', () => {
+  it('warns when a public Model view’s manifest isn’t on its repo’s main branch, naming the Stub, the field and the path', async () => {
+    const warning = await expectBuildWarning('a-public-model-view-not-on-main', 'model-not-on-main');
+
+    expect(warning.message).toContain(
+      'projects/lost-model.yaml: page.surfaces[0].screenshot.model: hardware/manifest.json isn’t on sirmeili/lost-model’s main branch',
+    );
+  });
+
+  it('still builds that page, with the screenshot as the poster', async () => {
+    const doc = await (await buildFixture('a-public-model-view-not-on-main')).page('/projects/lost-model/');
+    const card = surface(doc, 'Controller');
+
+    expect(card.querySelector('.model-view img')?.getAttribute('alt')).toBe('A line drawing of the controller');
+  });
+
+  it('doesn’t warn for manifests that are on main', async () => {
+    const build = await buildFixture('model-views');
+
+    expect(build.passed).toBe(true);
+    expect(build.warnings.filter((w) => w.rule === 'model-not-on-main')).toEqual([]);
+  });
+
+  it('warns when one page has more than 8 Model views, Surfaces and Custom sections together, naming the page and the count', async () => {
+    const warning = await expectBuildWarning('a-page-with-too-many-model-views', 'too-many-model-views');
+
+    expect(warning.message).toContain('projects/crowded.yaml');
+    expect(warning.message).toContain('/projects/crowded/');
+    expect(warning.message).toContain('9 Model views');
+  });
+
+  it('doesn’t warn for a page with 8 Model views', async () => {
+    const build = await buildFixture('a-page-with-too-many-model-views');
+
+    expect(build.warnings.filter((w) => w.rule === 'too-many-model-views').map((w) => w.message)).toEqual([
+      expect.stringContaining('projects/crowded.yaml'),
+    ]);
   });
 });

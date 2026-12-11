@@ -1,0 +1,12 @@
+# A public Model view whose manifest isn't on its repo's main branch (#126):
+# the build warns, and the page still builds, the screenshot its poster.
+repo: sirmeili/lost-model
+page:
+  surfaces:
+    - name: Controller
+      kind: Hardware
+      body: The controller on the wall.
+      screenshot:
+        image: drawing.svg
+        alt: A line drawing of the controller
+        model: hardware/manifest.json
