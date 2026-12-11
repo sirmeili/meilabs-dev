@@ -109,8 +109,6 @@
 .surface-tall:has(.surface-spec) .surface-shot { max-height: 20rem; }
 /* A wide screenshot fills its column; a phone-shaped one stops at 32rem tall, centred (#60). */
 .surface-shot { display: block; width: auto; max-width: 100%; height: auto; max-height: 32rem; justify-self: center; border: 1px solid var(--border-strong); background: var(--bg-pill); }
-/* A Cut-out (#116): no box around it, so the card shows through, fitted inside its space. */
-.surface-shot.cutout { object-fit: contain; border: 0; background: transparent; }
 .surface-card .surface-frame { max-height: none; padding: 0; }
 .surface-frame img { display: block; width: 100%; height: auto; }
 .frame-browser { width: 100%; border-radius: 8px; overflow: hidden; }
@@ -168,8 +166,8 @@ a.log-code:hover, a.log-name:hover { text-decoration: underline; }
 .sketch-ink svg { display: block; width: 100%; height: 100%; filter: url(#sketch-wobble); overflow: visible; }
 .sketch-shots { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--wipe)) 0 0); }
 .sketch-shot { position: absolute; display: block; object-fit: cover; border: 1px solid var(--border-strong); background: var(--bg-pill); }
-/* A Cut-out (#115): no box around it, so the page shows through, fitted inside its box rather than cropped. */
-.sketch-shot.cutout { object-fit: contain; border: 0; background: transparent; }
+/* A Cut-out (#115, #116): no box around it, so the page or card shows through, fitted inside its space rather than cropped. */
+.sketch-shot.cutout, .surface-shot.cutout { object-fit: contain; border: 0; background: transparent; }
 .sketch-wipe-line { position: absolute; top: 0; bottom: 0; left: var(--wipe); width: 0; border-left: 1.5px dashed var(--accent); pointer-events: none; }
 .sketch-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; font-size: 11.5px; color: var(--text-muted); }
 .sketch-slider { flex: 1 1 140px; min-width: 0; accent-color: var(--accent); }
