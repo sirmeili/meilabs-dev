@@ -56,7 +56,7 @@ A screenshot with no background of its own, such as a line drawing or a render o
 _Avoid_: Unframed, transparent, bare
 
 **Model view**:
-A live 3D model a Visitor can turn, shown in place of a screenshot on a Surface or in a Custom section. The screenshot shows until the model comes into view.
+A live 3D model a Visitor can turn, shown in place of a screenshot on a Surface or in a Custom section. The screenshot shows until the model comes into view. It's 3D Mockup Viewer's compact embed, loaded with `embedViewer()` from the vendored `embed.mjs` (ADR 0002).
 _Avoid_: Embed, 3D view, viewer
 
 **Custom section**:
