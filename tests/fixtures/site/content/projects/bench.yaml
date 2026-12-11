@@ -14,7 +14,7 @@ page:
         box: { x: 640, y: 150, w: 320, h: 300 }
         cutout: true
   # A wide screenshot, a phone-shaped one, and a tall one beside a spec sheet,
-  # for how Surface screenshots fit (#60), then a bare Cut-out (#116).
+  # for how Surface screenshots fit (#60), then a Cut-out (#116).
   surfaces:
     - name: Dashboard
       kind: Web app

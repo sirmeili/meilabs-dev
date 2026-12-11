@@ -515,7 +515,7 @@ describe('a Project page’s Surfaces', () => {
     expect(tablet.querySelector('.surface-frame')).toBeNull();
   });
 
-  it('marks a bare Cut-out Surface screenshot, and leaves a bare framed one unmarked (#116)', async () => {
+  it('marks a Cut-out Surface screenshot, and leaves another screenshot with no frame: unmarked (#116)', async () => {
     const [controller, kiosk] = surfaceCards(await page('/projects/traced/'));
 
     const cutout = controller.querySelector('img')!;

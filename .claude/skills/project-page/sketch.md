@@ -17,7 +17,7 @@ The Stub's `sketch:` holds the SVG's file name and 1 to 3 screenshots, each with
         cutout: true
 ```
 
-A screenshot is framed: a border and a grey fill, cropped to fill its box. `cutout: true` marks a Cut-out instead, an image with no background of its own, such as a line drawing or a render on transparency. It shows with no border and no background, so the page shows through it in both themes, and it's fitted inside its box rather than cropped. Screenshots draw in list order, so where boxes overlap, a later one draws over an earlier one: list a screenshot after the one it should sit on.
+A screenshot has a border and a grey fill, and is cropped to fill its box. `cutout: true` marks a Cut-out instead, an image with no background of its own, such as a line drawing or a render on transparency: it shows with no border and no background, so the page shows through it in both themes, and it's fitted inside its box rather than cropped.
 
 Work in a scratch folder (`<scratch>` below).
 
@@ -62,7 +62,7 @@ It prints `errors`: `sketch-fixed-colour` (a colour that won't follow the theme,
 
 Then put it in the draft, uncommitted, so the page can render it. On a run with names, first copy the Stub and the old `sketch.svg` to `<scratch>/before/`, so a no puts them back. Copy the Sketch to `projects/<id>/sketch.svg`, and write the Stub's `sketch:` after its `links`, as RollCall's Stub has it: `image: sketch.svg`, then each chosen screenshot's `image`, its `alt` (which Surface and which screen, as `screenshots.md`'s step 5 says) and its `box`.
 
-Then decide each screenshot's `cutout`. Suggest `cutout: true` for an SVG, or for a PNG that `file projects/<id>/<image>` reports as RGBA, and ask the Owner: "<image> looks like a Cut-out (no background of its own). Show it without a box? (`cutout: true`)". Never set it silently: an RGBA PNG can be fully opaque, and an SVG can draw its own background. Leave `cutout` out for a framed screenshot.
+Then decide each screenshot's `cutout`, as `screenshots.md`'s step 5 says: propose it for an SVG or an RGBA PNG, and ask.
 
 Build and serve the draft as in `approve.md`'s steps 1 and 2, with its one preview server.
 

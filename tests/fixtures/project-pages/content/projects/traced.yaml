@@ -1,5 +1,5 @@
 # A Sketch with a Cut-out between two framed screenshots (#115), and Surfaces
-# with a bare Cut-out screenshot and a bare framed one (#116).
+# with a Cut-out screenshot and another with no `frame` (#116).
 repo: sirmeili/traced
 page:
   sketch:
