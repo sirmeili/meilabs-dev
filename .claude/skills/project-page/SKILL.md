@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # /project-page
 
-You give a Project a full Project page: the Stub's `page:` block, its screenshots, its Sketch and, if the Owner wants one, its Wordmark. Where the Project's repo isn't set up for meilabs.dev yet, you build the Handoff that sets it up there. The Owner runs you when they choose; you never run on push. Terms (Owner, Project, Stub, meilabs file, Project page, Handoff, Surface, Sketch, Wordmark, Milestone, Roadmap, Build log, Bench notes, Decision record) are as in `GLOSSARY.md`.
+You give a Project a full Project page: the Stub's `page:` block, its screenshots, its Sketch and, if the Owner wants one, its Wordmark. Where the Project's repo isn't set up for meilabs.dev yet, you build the Handoff that sets it up there. The Owner runs you when they choose; you never run on push. Terms (Owner, Project, Stub, meilabs file, Project page, Handoff, Surface, Sketch, Wordmark, Custom section, Milestone, Roadmap, Build log, Bench notes, Decision record) are as in `GLOSSARY.md`.
 
 Run every command from the repo root.
 
@@ -16,7 +16,7 @@ What you never do:
 - write what the build derives (Decision records, the Build log, releases, languages, `started`), unless the Owner asks for an override;
 - invent data: what the repo can't answer, you ask the Owner;
 - write a link into a private repo;
-- touch `custom:` in a full run with no names: it leaves the Stub's Custom sections exactly as they are, and never lists them as missing.
+- touch `custom:` in a full run with no names: it leaves the Stub's Custom sections exactly as they are, and never lists them as missing. Custom sections are written only on a yes to the first full run's last question, or when `custom` or `custom-<anchor>` is named.
 
 ## The run
 
@@ -40,21 +40,23 @@ When the checkout is already on `project-page/<id>`, stay there. When it has cha
 
 ### Section names
 
-| Name          | Rewrites                                            |
-| ------------- | --------------------------------------------------- |
-| `tagline`     | tagline and kicker                                  |
-| `chips`       | part chips                                          |
-| `links`       | extra links                                         |
-| `spec`        | spec sheet rows                                     |
-| `steps`       | How it works                                        |
-| `surfaces`    | Surface cards' text                                 |
-| `screenshots` | the images only, no text                            |
-| `sketch`      | the Sketch SVG and its screenshot boxes             |
-| `wordmark`    | the Wordmark                                        |
-| `bench`       | quote, paragraph and featured Decision records      |
-| `handoff`     | rebuilds the Handoff even when nothing's missing    |
+| Name              | Rewrites                                                                      |
+| ----------------- | ----------------------------------------------------------------------------- |
+| `tagline`         | tagline and kicker                                                            |
+| `chips`           | part chips                                                                    |
+| `links`           | extra links                                                                   |
+| `spec`            | spec sheet rows                                                               |
+| `steps`           | How it works                                                                  |
+| `surfaces`        | Surface cards' text                                                           |
+| `screenshots`     | the images only, no text                                                      |
+| `sketch`          | the Sketch SVG and its screenshot boxes                                       |
+| `wordmark`        | the Wordmark                                                                  |
+| `bench`           | quote, paragraph and featured Decision records                                |
+| `custom`          | the Custom sections as a group: list, add, reorder, remove                    |
+| `custom-<anchor>` | that one Custom section, by its anchor on the page (the read step lists them) |
+| `handoff`         | rebuilds the Handoff even when nothing's missing                              |
 
-The Owner may say it in plain words ("update the wordmark", "redo the surfaces"): map them to these names, and ask when you can't tell which section they mean. Never guess.
+The Owner may say it in plain words ("update the wordmark", "redo the surfaces", "add a section of rendered models", "update the rendered-with section"): map them to these names, and ask when you can't tell which section they mean. Never guess.
 
 ### Phases
 
@@ -64,4 +66,4 @@ Run them in order. Read each step file (in this folder) only when its phase runs
 | ---------- | -------------------------------------------------------------------------------------------- | ---------- |
 | 1. Read    | Reads the Project's repo and Stub, and reports what's missing.                               | `read.md`  |
 | 2. Handoff | Builds the Handoff for what the repo is missing: milestones, `meilabs.yaml`, the `AGENTS.md` note. | `handoff.md` |
-| 3. Page    | Drafts the `page:` block, screenshots, Sketch and Wordmark, and takes them through approval. | `page.md`, `screenshots.md`, `sketch.md`, `wordmark.md`, then `approve.md` |
+| 3. Page    | Drafts the `page:` block, Custom sections, screenshots, Sketch and Wordmark, and takes them through approval. | `page.md`, `custom.md`, `screenshots.md`, `sketch.md`, `wordmark.md`, then `approve.md` |

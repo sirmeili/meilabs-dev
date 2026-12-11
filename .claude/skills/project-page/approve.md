@@ -38,6 +38,7 @@ Send, together:
 - the Stub diff: `git diff -- projects/<id>.yaml`, or the whole file for a new Stub;
 - the page parts still missing, each by its section name: `check.ts` lists them again (`sketch`, `wordmark`, and any the Owner skipped); and each Surface left without a screenshot, which `check.ts` doesn't count as missing;
 - each screenshot taken or retaken this run, by file name;
+- each image added or removed for a Custom section this run, by file name;
 - a Sketch drawn this run: its fully sketched shots from the Sketch step, beside the screenshots it's traced from.
 
 Ask: "Ship this as it is, or what should change?"
@@ -55,6 +56,8 @@ git add projects/<id>.yaml projects/<id>/
 git commit -m "<Name>'s Project page: <the sections written>"
 git push -u origin project-page/<id>
 ```
+
+`<the sections written>` uses the section names from `SKILL.md`, and names each Custom section written by its anchor: "RollCall's Project page: tagline, custom-rendered-with-it".
 
 ## 6. The PR
 
