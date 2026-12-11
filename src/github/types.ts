@@ -111,6 +111,12 @@ export interface GitHubSource {
    * branch, or `opts.ref` (a branch name) when given. Throws RepoUnreadableError for an unreadable repo.
    */
   readFile(repo: string, path: string, opts?: { ref?: string }): Promise<string | null>;
+  /**
+   * The file's bytes, as they are (for files that aren't text, like a 3D
+   * model's parts), or null when the repo has no such file. Reads the default
+   * branch, or `opts.ref` when given. Throws RepoUnreadableError for an unreadable repo.
+   */
+  readFileBytes(repo: string, path: string, opts?: { ref?: string }): Promise<Uint8Array | null>;
   /** Names of the folders directly inside a folder, sorted; [] when the repo has no such folder. Throws RepoUnreadableError for an unreadable repo. */
   listFolders(repo: string, path: string): Promise<string[]>;
   /** Names of the files directly inside a folder (not its folders), sorted; [] when the repo has no such folder. Throws RepoUnreadableError for an unreadable repo. */

@@ -126,6 +126,19 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
     return Array.isArray(body) ? body : []; // a file, not a folder
   }
 
+  /** GitHub's answer with a file's raw contents, or null when the repo has no such file. */
+  async function rawFile(repo: string, filePath: string, ref?: string): Promise<Response | null> {
+    const encoded = filePath.split('/').map(encodeURIComponent).join('/');
+    const query = ref ? `?ref=${encodeURIComponent(ref)}` : '';
+    const res = await request(`${API}/repos/${repo}/contents/${encoded}${query}`, 'application/vnd.github.raw+json');
+    if (res.status === 404) {
+      await getVisibility(repo); // throws if it's the repo, not the file, we can't see
+      return null;
+    }
+    if (!res.ok) await failed(res, `reading ${repo}/${filePath}`);
+    return res;
+  }
+
   return {
     getVisibility,
 
@@ -142,15 +155,13 @@ export function createLiveGitHubSource({ token, privateToken }: LiveGitHubOption
     },
 
     async readFile(repo, filePath, opts = {}) {
-      const encoded = filePath.split('/').map(encodeURIComponent).join('/');
-      const ref = opts.ref ? `?ref=${encodeURIComponent(opts.ref)}` : '';
-      const res = await request(`${API}/repos/${repo}/contents/${encoded}${ref}`, 'application/vnd.github.raw+json');
-      if (res.status === 404) {
-        await getVisibility(repo); // throws if it's the repo, not the file, we can't see
-        return null;
-      }
-      if (!res.ok) await failed(res, `reading ${repo}/${filePath}`);
-      return res.text();
+      const res = await rawFile(repo, filePath, opts.ref);
+      return res && res.text();
+    },
+
+    async readFileBytes(repo, filePath, opts = {}) {
+      const res = await rawFile(repo, filePath, opts.ref);
+      return res && new Uint8Array(await res.arrayBuffer());
     },
 
     async listFolders(repo, folder) {
