@@ -1,0 +1,46 @@
+# Model views (#120): a public Project whose Surfaces show its 3D model,
+# from the manifest on its repo's main branch
+# (github/repos/sirmeili/turntable/branches/main/hardware/case/). A long spec
+# sheet and How it works come first, so the Surfaces start well below the fold
+# in the browser tests.
+repo: sirmeili/turntable
+page:
+  spec:
+    - { key: Part 1, value: Value 1 }
+    - { key: Part 2, value: Value 2 }
+    - { key: Part 3, value: Value 3 }
+    - { key: Part 4, value: Value 4 }
+    - { key: Part 5, value: Value 5 }
+    - { key: Part 6, value: Value 6 }
+    - { key: Part 7, value: Value 7 }
+    - { key: Part 8, value: Value 8 }
+    - { key: Part 9, value: Value 9 }
+    - { key: Part 10, value: Value 10 }
+    - { key: Part 11, value: Value 11 }
+    - { key: Part 12, value: Value 12 }
+  steps:
+    - title: Spin
+      body: The platter turns at a steady speed.
+      footer: motor
+    - title: Read
+      body: The arm reads the groove.
+      footer: arm
+    - title: Play
+      body: The sound comes out of the speaker.
+      footer: speaker
+  surfaces:
+    - name: Case
+      kind: Hardware
+      body: The case the turntable sits in.
+      screenshot:
+        image: case.png
+        alt: The turntable's case
+        model: hardware/case/manifest.json
+    - name: Case, drawn
+      kind: Hardware
+      body: The case as a line drawing.
+      screenshot:
+        image: case-drawing.svg
+        alt: A line drawing of the turntable's case
+        cutout: true
+        model: hardware/case/manifest.json

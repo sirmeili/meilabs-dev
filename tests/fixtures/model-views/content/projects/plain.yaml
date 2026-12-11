@@ -1,0 +1,10 @@
+# A Project page with a screenshot and no Model view.
+repo: sirmeili/plain
+page:
+  surfaces:
+    - name: Box
+      kind: Hardware
+      body: A plain box.
+      screenshot:
+        image: box.png
+        alt: The plain box

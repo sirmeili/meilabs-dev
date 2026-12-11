@@ -178,3 +178,23 @@ a.log-code:hover, a.log-name:hover { text-decoration: underline; }
 .sketch-figure.is-drawing .sketch-fade, .sketch-figure.is-drawing .sketch-ink text { animation: sketch-fade var(--draw-ms, 1.7s) ease-out both; }
 @keyframes sketch-draw { to { stroke-dashoffset: 0; } }
 @keyframes sketch-fade { from { opacity: 0; } }
+
+/* Model views (#120, ModelView.astro). The poster sets the view's size; the
+   live model (.model-live) sits over it, hidden until it has loaded, then the
+   poster hides and keeps its place. Looks by data-look are #125; the touch
+   cue is #124. */
+.model-view { display: grid; gap: 8px; min-width: 0; justify-items: center; }
+.model-stage { position: relative; max-width: 100%; }
+.model-stage > img { display: block; }
+.model-live { position: absolute; inset: 0; visibility: hidden; }
+.model-view[data-state='live'] .model-live { visibility: visible; }
+.model-view[data-state='live'] .model-stage > img { visibility: hidden; }
+.model-open { justify-self: start; font-size: 12px; }
+.surface-card .surface-model { max-height: none; }
+.surface-tall .surface-model .surface-shot { max-height: 26rem; }
+.surface-tall:has(.surface-spec) .surface-model .surface-shot { max-height: 20rem; }
+@media (min-width: 760px) {
+  .surface-wide .surface-model { grid-column: 2; grid-row: 1 / span 2; justify-items: stretch; }
+  .surface-wide .surface-model .surface-shot { width: 100%; max-height: none; }
+  .surface-tall:has(.surface-spec) .surface-model { grid-column: 2; grid-row: 1; }
+}

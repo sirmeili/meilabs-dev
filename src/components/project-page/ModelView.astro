@@ -1,0 +1,45 @@
+---
+// A Model view (#120): a live 3D model in place of an image. The image (the
+// default slot, as the page would show it anyway, with its alt text) is the
+// poster: it's all a Visitor sees with no JS, and it stays until the model
+// has loaded, which src/scripts/model-view.ts starts the first time the view
+// comes into view. A model that fails to load leaves the poster alone.
+//
+// `look` is the poster's look, which the live model takes on (#125):
+// `boxed` (a Surface screenshot with its border and fill), `cutout` (a
+// Cut-out) or `bare` (a Custom section image). A public model gets an
+// "Open in 3D ↗" link to the hosted viewer.
+import { MOCKUP_VIEWER, type ResolvedModel } from '../../projects/model-views.ts';
+
+interface Props {
+  /** Where the model loads from; absent while it can't be shown (the poster alone). */
+  model?: ResolvedModel;
+  look: 'boxed' | 'cutout' | 'bare';
+  /** The poster's alt text, for the live view's title. */
+  title: string;
+  /** Classes for the view's place in its container, such as a Surface card's grid. */
+  class?: string;
+}
+
+const { model, look, title, class: className } = Astro.props;
+---
+{model ? (
+  <div
+    class:list={['model-view', className]}
+    data-model-view
+    data-look={look}
+    data-src={model.src}
+    data-viewer={MOCKUP_VIEWER.viewer}
+    data-embed={MOCKUP_VIEWER.embed}
+    data-title={title}
+  >
+    <div class="model-stage"><slot /></div>
+    {model.openIn3d && <a class="link model-open mono" href={model.openIn3d}>Open in 3D ↗</a>}
+  </div>
+) : (
+  <slot />
+)}
+<script>
+  import { startModelViews } from '../../scripts/model-view.ts';
+  startModelViews();
+</script>

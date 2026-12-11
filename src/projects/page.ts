@@ -83,18 +83,38 @@ export const frame = z.enum(['browser', 'phone']);
  */
 const cutout = z.boolean().optional();
 
+/**
+ * `model:` makes an image a Model view (#120): a path, from the Project's
+ * repo root, to a 3D Mockup Viewer manifest there, such as
+ * hardware/enclosure/manifest.json. The image becomes the poster, shown until
+ * the live model comes into view. Written the same way for a public and a
+ * private repo; ./model-views.ts works out where the page loads it from.
+ * No URL, no absolute path and no `.` or `..` segment, so it stays in the repo.
+ */
+export const modelPath = z
+  .string()
+  .regex(
+    /^(?!\/)(?!.*(?:^|\/)\.\.?(?:\/|$))[\w./-]+\.json$/,
+    'must be a path to a 3D Mockup Viewer manifest in the Project’s repo, such as hardware/enclosure/manifest.json',
+  );
+
 // --- Surfaces (#65) ---
 
 /**
  * A Surface's screenshot: in its `frame`, or with no frame and optionally a
- * Cut-out (`cutout` above). A browser window or phone always has a screen
- * behind the image, so `cutout` can't go with `frame`.
+ * Cut-out (`cutout` above) and a Model view (`model` above). A browser window
+ * or phone always has a screen behind the image, so neither `cutout` nor
+ * `model` can go with `frame`.
  */
 const surfaceScreenshot = screenshot
-  .extend({ frame: frame.optional(), cutout })
+  .extend({ frame: frame.optional(), cutout, model: modelPath.optional() })
   .refine((shot) => !(shot.cutout && shot.frame), {
     path: ['cutout'],
     message: 'a Cut-out can’t have a frame, since a browser window or phone has a screen behind the image',
+  })
+  .refine((shot) => !(shot.model && shot.frame), {
+    path: ['model'],
+    message: 'a Model view can’t have a frame, since a browser window or phone has a screen behind the image',
   });
 
 const surfaces = {
@@ -315,6 +335,18 @@ export function pageImages(page: ProjectPage): NamedImage[] {
 /** Every image the Custom sections name, wherever it sits in them (card elements, prose items). */
 export function customImages(page: ProjectPage): NamedImage[] {
   return imagesUnder(page.custom, 'page.custom');
+}
+
+/** A Model view the block names, with the field it's named in ("page.surfaces[0].screenshot.model") and its manifest's path in the repo. */
+export interface NamedModel {
+  field: string;
+  path: string;
+}
+
+/** Every Model view the block names: each `model:` field, wherever it sits (Surfaces, Custom sections). */
+export function pageModels(page: ProjectPage): NamedModel[] {
+  const isModelField = (key: string, v: unknown): v is string => key === 'model' && typeof v === 'string';
+  return pickFields(page, 'page', isModelField).map(({ field, value: path }) => ({ field, path }));
 }
 
 /** A link a Custom section names, with the field it's in as the Owner writes it ("page.custom[0].items[1][2].link"). */
