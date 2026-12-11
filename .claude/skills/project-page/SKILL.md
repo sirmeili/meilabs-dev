@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # /project-page
 
-You give a Project a full Project page: the Stub's `page:` block, its screenshots, its Sketch and, if the Owner wants one, its Wordmark. Where the Project's repo isn't set up for meilabs.dev yet, you build the Handoff that sets it up there. The Owner runs you when they choose; you never run on push. Terms (Owner, Project, Stub, meilabs file, Project page, Handoff, Surface, Sketch, Wordmark, Custom section, Milestone, Roadmap, Build log, Bench notes, Decision record) are as in `GLOSSARY.md`.
+You give a Project a full Project page: the Stub's `page:` block, its screenshots, its Sketch and, if the Owner wants one, its Wordmark. Where the Project's repo isn't set up for meilabs.dev yet, you build the Handoff that sets it up there. The Owner runs you when they choose; you never run on push. Terms (Owner, Project, Stub, meilabs file, Project page, Handoff, Surface, Sketch, Wordmark, Custom section, Model view, Milestone, Roadmap, Build log, Bench notes, Decision record) are as in `GLOSSARY.md`.
 
 Run every command from the repo root.
 

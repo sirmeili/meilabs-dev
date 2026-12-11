@@ -36,7 +36,8 @@ Read `handoff-template.md` (in this folder) now: it's the Handoff's shape and ea
 3. **`stats:`** (`stats` missing). Each stat from something the repo shows, with its source. When you find none, ask the Owner for them; with no answer, leave `stats:` out and say so.
 4. **The `AGENTS.md` note** (`agents-note` missing), from the template.
 5. **`meilabs.yaml` itself** (`meilabs-file` missing). The whole file: `name`, `summary`, `status` and the items above, each from the repo's README, or asked.
-6. **The Wordmark** comes later: the page phase's Wordmark step (`wordmark.md`) adds it to this Handoff when it draws a new one.
+6. **3D Mockup Viewer manifests.** When the Stub already has a Surface or Custom section image of a physical model that the repo has no manifest for on `main`, draft the manifest now, as `model-views.md` (in this folder) says, as one more item in this Handoff. A model the page phase finds later goes in a second Handoff.
+7. **The Wordmark** comes later: the page phase's Wordmark step (`wordmark.md`) adds it to this Handoff when it draws a new one.
 
 Show the Owner the whole Handoff, and revise until they say it's right.
 
