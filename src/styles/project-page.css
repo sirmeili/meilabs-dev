@@ -166,6 +166,8 @@ a.log-code:hover, a.log-name:hover { text-decoration: underline; }
 .sketch-ink svg { display: block; width: 100%; height: 100%; filter: url(#sketch-wobble); overflow: visible; }
 .sketch-shots { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--wipe)) 0 0); }
 .sketch-shot { position: absolute; display: block; object-fit: cover; border: 1px solid var(--border-strong); background: var(--bg-pill); }
+/* A Cut-out (#115): no box around it, so the page shows through, fitted inside its box rather than cropped. */
+.sketch-shot.cutout { object-fit: contain; border: 0; background: transparent; }
 .sketch-wipe-line { position: absolute; top: 0; bottom: 0; left: var(--wipe); width: 0; border-left: 1.5px dashed var(--accent); pointer-events: none; }
 .sketch-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; font-size: 11.5px; color: var(--text-muted); }
 .sketch-slider { flex: 1 1 140px; min-width: 0; accent-color: var(--accent); }

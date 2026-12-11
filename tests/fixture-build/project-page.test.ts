@@ -553,6 +553,19 @@ describe('a Project page’s Sketch (#66)', () => {
     expect(shots[0].getAttribute('src')).toBe('/projects/rollcall/images/kiosk.png.webp');
   });
 
+  it('marks a Cut-out among framed screenshots, with its alt text and box unchanged (#115)', async () => {
+    const doc = await page('/projects/traced/');
+    const shots = [...doc.querySelectorAll('.sketch-figure .sketch-shot')];
+
+    expect(shots.map((img) => [img.getAttribute('alt'), img.classList.contains('cutout')])).toEqual([
+      ['The kiosk', false],
+      ['A line drawing of the controller', true],
+      ['The scanner', false],
+    ]);
+    expect(placed(shots[1])).toEqual({ left: 30, top: 40, width: 30, height: 40 });
+    expect(shots[1].getAttribute('src')).toBe('/projects/traced/images/drawing.svg');
+  });
+
   it('has a slider for the wipe and a replay button', async () => {
     const figure = (await page('/projects/rollcall/')).querySelector('.sketch-figure')!;
 

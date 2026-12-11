@@ -68,6 +68,23 @@ test('with reduced motion, the figure loads at its resting state', async ({ page
   expect(await figure(page).locator('.sketch-ink svg rect').first().evaluate((el) => getComputedStyle(el).strokeDashoffset)).toBe('0px');
 });
 
+test('a Cut-out on the Sketch has no border and no background and is fitted in its box; a framed screenshot keeps its border and fill (#115)', async ({ page }) => {
+  await page.goto('/projects/bench/');
+  const look = (alt: string) =>
+    figure(page)
+      .getByRole('img', { name: alt, exact: true })
+      .evaluate((el) => {
+        const style = getComputedStyle(el);
+        return { border: style.borderTopWidth, background: style.backgroundColor, fit: style.objectFit };
+      });
+
+  expect(await look("A line drawing of the bench's reader")).toEqual({ border: '0px', background: 'rgba(0, 0, 0, 0)', fit: 'contain' });
+  const framed = await look("The bench's dashboard");
+  expect(framed.border).toBe('1px');
+  expect(framed.background).not.toBe('rgba(0, 0, 0, 0)');
+  expect(framed.fit).toBe('cover');
+});
+
 test('the Project page has no horizontal scroll at phone width', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/projects/bench/');

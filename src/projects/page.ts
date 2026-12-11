@@ -111,17 +111,28 @@ const box = z
     message: `must fit in the Sketch's ${SKETCH_FRAME.width}×${SKETCH_FRAME.height} frame`,
   });
 
+/**
+ * A screenshot on the Sketch, placed in its box on the frame. `cutout: true`
+ * marks a Cut-out (an image with no background of its own, such as a line
+ * drawing or a render on transparency): it's shown with no border and no
+ * background, fitted inside its box rather than cropped to fill it. Absent,
+ * it's framed. Screenshots draw in list order, so a later one draws over an
+ * earlier one where their boxes overlap.
+ */
+const sketchScreenshot = screenshot.extend({ box, cutout: z.boolean().optional() });
+
 const sketch = {
   /**
    * The hand-drawn Sketch of the Surfaces, an SVG in the image folder, and the
-   * 1–3 screenshots it wipes away to, each placed in its box on the frame.
+   * 1–3 screenshots it wipes away to, each placed in its box on the frame
+   * (sketchScreenshot above).
    * The SVG colours only with currentColor or the site's colour variables
    * (./images.ts sketchFindings); the page inlines it so they follow the theme.
    */
   sketch: z
     .strictObject({
       image: svgFile,
-      screenshots: z.array(screenshot.extend({ box })).min(1).max(3),
+      screenshots: z.array(sketchScreenshot).min(1).max(3),
     })
     .optional(),
 };
