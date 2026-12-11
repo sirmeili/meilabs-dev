@@ -1,0 +1,119 @@
+# RNET Bridge: its fields come from sirmeili/rnet-bridge/meilabs.yaml. The page:
+# block is how its Project page is presented; its images are in projects/rnet-bridge/.
+repo: sirmeili/rnet-bridge
+page:
+  kicker: Project // 03 · Hardware + Home Assistant
+  wordmark: wordmark.svg
+  tagline: A Russound whole-house amp, with *every zone a media player* in Home Assistant.
+  chips:
+    - name: firmware
+      state: Built
+    - name: ha integration
+      state: Built
+    - name: enclosure
+      state: Built
+  links:
+    - label: Releases
+      url: https://github.com/sirmeili/rnet-bridge/releases
+    - label: Add to HACS
+      url: https://my.home-assistant.io/redirect/hacs_repository/?owner=sirmeili&repository=rnet-bridge&category=integration
+    - label: 3D case mockup
+      url: https://sirmeili.github.io/3d-mockup-viewer/openscad/viewer.html?manifest=https://raw.githubusercontent.com/sirmeili/rnet-bridge/main/hardware/enclosure/manifest.json
+    - label: Spec
+      url: https://github.com/sirmeili/rnet-bridge/blob/main/docs/SPEC.md
+
+  sketch:
+    image: sketch.svg
+    screenshots:
+      - image: caa66.svg
+        alt: A Russound CAA66 controller, line drawing
+        box: { x: 8, y: 11, w: 380, h: 275 }
+      - image: zone-controls.png
+        alt: RNET Bridge in Home Assistant, a zone's controls
+        box: { x: 620, y: 50, w: 361, h: 400 }
+      - image: bridge-case.png
+        alt: RNET Bridge case, 3D render
+        box: { x: 293, y: 259, w: 300, h: 216 }
+
+  spec:
+    - key: Kind
+      value: LAN bridge + HACS integration
+    - key: Bridge
+      value: ESP32-POE-ISO · MOD-RS232
+    - key: Firmware
+      value: C++17 · PlatformIO · Arduino
+    - key: Integration
+      value: Python · asyncio · HACS
+    - key: API
+      value: WebSocket/JSON · mDNS
+    - key: Talks to
+      value: Russound CAA6.6 · Home Assistant
+
+  steps:
+    - title: Poll
+      body: >-
+        The bridge speaks RNET to the controller over RS-232 (framing, checksums,
+        handshakes, retries) and polls every zone, so its live copy matches the keypads.
+      footer: 'Input: RNET at 19200 8N1'
+    - title: Push
+      body: >-
+        Every zone change goes out as JSON over a WebSocket. Home Assistant finds
+        the bridge over mDNS, and a keypad change shows up there within about 3 seconds.
+      footer: 'Output: zone state over WebSocket'
+    - title: Control
+      body: >-
+        Each zone is a media player in Home Assistant. A command goes back to the
+        bridge, which sends it to the controller, and the next poll confirms it.
+      footer: 'Actions: power · volume · source · tone'
+
+  surfaces:
+    - name: The bridge
+      kind: ESP32 · PoE
+      body: >-
+        A small ESP32 board and an RS-232 module in a printed case, plugged into
+        the controller's DB9 port. It owns all the RNET timing, keeps a live model
+        of all six zones, and runs on PoE Ethernet with Wi-Fi as a fallback.
+      screenshot:
+        image: bridge-case.png
+        alt: RNET Bridge case, 3D render
+      note: firmware updates over the network
+      spec:
+        - key: Board
+          value: Olimex ESP32-POE-ISO
+        - key: Serial
+          value: Olimex MOD-RS232 · null-modem
+        - key: Network
+          value: Ethernet (PoE), Wi-Fi fallback
+        - key: Case
+          value: parametric OpenSCAD
+      link:
+        label: Open in 3D ↗
+        url: https://sirmeili.github.io/3d-mockup-viewer/openscad/viewer.html?manifest=https://raw.githubusercontent.com/sirmeili/rnet-bridge/main/hardware/enclosure/manifest.json
+    - name: Integration
+      kind: Home Assistant
+      body: >-
+        Installed through HACS, it discovers the bridge and makes each zone a media
+        player with power, volume, mute and source, plus bass, treble, balance,
+        loudness and turn-on volume. Zones and sources are named in Home Assistant,
+        so nothing needs reflashing.
+      screenshot:
+        image: zone-controls.png
+        alt: RNET Bridge in Home Assistant, a zone's controls
+      spec:
+        - key: Install
+          value: HACS · config flow
+        - key: Requires
+          value: Home Assistant 2026.3+
+        - key: Discovery
+          value: zeroconf (mDNS)
+        - key: Updates
+          value: local push
+
+  bench:
+    quote: trust the hardware over the PDF — what the controller does is the spec.
+    paragraph: >-
+      Work goes milestone by milestone from the spec, each on a branch and a pull
+      request. The protocol code is pure C++ with native unit tests; the integration
+      clears ruff, mypy and pytest on current and minimum Home Assistant, and HACS
+      validation. Agents can't reach the controller, so what they can't verify waits
+      as a named constant until it's checked on the hardware.
