@@ -78,6 +78,7 @@ page:
       screenshot:
         image: bridge-case.png
         alt: RNET Bridge case, 3D render
+        model: hardware/enclosure/manifest.json
       note: firmware updates over the network
       spec:
         - key: Board
@@ -88,9 +89,6 @@ page:
           value: Ethernet (PoE), Wi-Fi fallback
         - key: Case
           value: parametric OpenSCAD
-      link:
-        label: Open in 3D ↗
-        url: https://sirmeili.github.io/3d-mockup-viewer/openscad/viewer.html?manifest=https://raw.githubusercontent.com/sirmeili/rnet-bridge/main/hardware/enclosure/manifest.json
     - name: Integration
       kind: Home Assistant
       body: >-
