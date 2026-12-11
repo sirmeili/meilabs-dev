@@ -21,7 +21,9 @@
 //                             wordmark-fixed-colours warning (./wordmark.ts);
 //                             private-repo-leak for a private Sketch or
 //                             Wordmark
-//   6b. Model views           where each `model:` loads from (./model-views.ts)
+//   6b. Model views           where each `model:` loads from (./model-views.ts);
+//                             unreadable-model for a private repo's model
+//                             the build can't copy
 // Then over the whole catalog:
 //   7. cross refs             broken-ref (grew-from-prototype, page.custom),
 //                             missing-decision-record (page.bench.featured),
