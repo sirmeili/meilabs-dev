@@ -11,6 +11,7 @@ Every item, image and description is real: from the Project's repo, the catalog 
   - **An unknown anchor:** when no section has that anchor, say so, list the ones there are (as for `custom` alone, below), and ask which the Owner means. With none there, say the Stub has no Custom sections and offer `custom` to add one. Never pick the nearest anchor yourself.
   - **Plain words** ("update the rendered-with section"): match them against the headings and anchors in `page.custom`. When exactly one section fits, name it by heading and anchor and go on with it. When none or more than one could, list them and ask which.
 - **`custom` alone:** list the Custom sections in page order, each by heading, anchor and layout ("Rendered with it: `custom-rendered-with-it`, cards"), or say there are none. Then ask: "Add one, reorder them, or remove one?" (with none, only whether to add one; with one, add or remove). Add goes to step 2, reorder to step 8, remove to step 9; changing one goes to step 7.
+- **A section with no anchor** (`heading` and `anchor` null in `page.custom`: its heading isn't text) can't be named or changed by anchor. List it as "a section with no heading", with its layout, and say `npm run check:content` reports why; fix that error first, on the Owner's say, or report it.
 
 ## 2. Ask for the subject
 
@@ -98,12 +99,23 @@ Then show the Owner the diff (`git diff -- projects/<id>.yaml`, or the whole fil
 The section named, `custom-<anchor>`, is the only thing this step writes. The other Custom sections, every other section of `page:` and every line outside it stay exactly as they are.
 
 1. **Ask what should change:** "What should change in <heading>?" Make only that change (an item's text, a link, an image, the order of two items, the note), and keep the rest of the section as it was approved, down to its formatting. Don't tidy, reword or reorder anything the Owner didn't name.
-2. **Look for new material:** search again on the section's subject as in step 3, such as models rendered since the section was written. List only what the section doesn't already hold, one line each as in step 3, and ask: "Add any of these, and where?" Add only what the Owner says yes to, where they say; with no yes, add nothing. When there's nothing new, say so in a line. An item added or dropped changes a count note ("4 models") to match.
-3. **Redraft only on request:** a full redraft (new heading, layout or items throughout) happens only when the Owner asks for one ("redraft it", "start it over"). Then go through steps 3 to 5 for this section, and keep its place among the others.
-4. **Images:** a new image comes from the sources, and follows the rules, in step 5's Images. An image the change drops is deleted only when no other field in the Stub names it (`grep -n '<image>' projects/<id>.yaml`), and listed in the diff.
+2. **Look for new material:** the Stub doesn't keep a section's subject, so first say it in a sentence from the heading, note and items ("3D models rendered with the viewer, each with a render and a page to open"), and ask: "I'll look for more on this: <subject>. Is that what the section is about?" Take the Owner's correction as the subject. Then search on it as in step 3, such as models rendered since the section was written. List only what the section doesn't already hold, one line each as in step 3, and ask: "Add any of these, and where?" Add only what the Owner says yes to, where they say; with no yes, add nothing. When there's nothing new, say so in a line. An item added or dropped changes a count note ("4 models") to match.
+3. **Redraft only on request:** a full redraft (new heading, layout or items throughout) happens only when the Owner asks for one ("redraft it", "start it over"). Ask for the subject first: "Still about <subject>, or about something else?", with the subject from sub-step 2 (confirming it there first if you haven't). Then go through steps 3 to 5 for this section on that subject, and keep its place among the others.
+4. **Images:** a new image comes from the sources, and follows the rules, in step 5's Images. An image the change takes out of an `image:` field is deleted only when no field in the edited Stub names it. Once the edit is in the Stub, ask the images helper, with each image file the change took out:
+
+   ```
+   node .claude/skills/project-page/helper/custom-images.ts <id> --dropped <file>...
+   ```
+
+   It prints `delete` and `keep` as in step 9, by the same rule: only an `image:` field in `page:` or `wordmark:` names an image. Don't grep the Stub for this. Delete each file in `delete` (`rm <file>`), and keep each one in `keep`.
 5. **A new heading is a new anchor**, so a new run name: tell the Owner the new one. The commit names the section by its new anchor.
 
-Check and show it as in step 6. Before showing it, read the diff yourself: it touches only this section's lines (and its images). A change anywhere else is a mistake: put it back. Until the Owner says yes, the change is only a proposal, as in step 6, and a no puts back what was there.
+The section keeps its place, so step 6's placement question doesn't apply. Run step 6's content check and fix its errors as step 6 lists them. Before showing it, read the diff yourself: it touches only this section's lines (and its images). A change anywhere else is a mistake: put it back. Then show the Owner, as step 9 does:
+
+- the diff: `git diff -- projects/<id>.yaml projects/<id>/`, which shows each image deleted;
+- each image added, deleted or kept (with the field that still names it), by file name.
+
+Revise for each change they ask, checking again before you show it. Until the Owner says yes, the change is only a proposal, and a no puts back what was there: the section, and each image deleted (`git restore -- <file>`).
 
 ## 8. Reorder
 
@@ -137,4 +149,4 @@ Ask: "Remove <heading> like this?" On a no, put the section back where it was, a
 
 When a change here makes another section stale, tell the Owner and offer to update it; change it only on their yes.
 
-Then, when `screenshots` is named or missing, read `screenshots.md` and follow it. Otherwise read `sketch.md` and follow it: it knows when there's nothing for it to do, and goes on to the Wordmark and approval steps. In approval, name each image added or removed for a Custom section, and the Custom sections written, reordered or removed, by anchor.
+Then go to the next step, as `SKILL.md`'s page phase steps table says. In approval, name each image added or removed for a Custom section, and the Custom sections written, reordered or removed, by anchor.

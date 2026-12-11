@@ -67,3 +67,18 @@ Run them in order. Read each step file (in this folder) only when its phase runs
 | 1. Read    | Reads the Project's repo and Stub, and reports what's missing.                               | `read.md`  |
 | 2. Handoff | Builds the Handoff for what the repo is missing: milestones, `meilabs.yaml`, the `AGENTS.md` note. | `handoff.md` |
 | 3. Page    | Drafts the `page:` block, Custom sections, screenshots, Sketch and Wordmark, and takes them through approval. | `page.md`, `custom.md`, `screenshots.md`, `sketch.md`, `wordmark.md`, then `approve.md` |
+
+### The page phase's steps
+
+This table is the one place that says which page step comes next. The steps run in its order. `page.md` always runs first; after each step, go to the next one below whose "Runs when" holds, and skip the rest.
+
+| Step             | Runs when                                                                                                             |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `page.md`        | always, first (it writes the text sections, or none)                                                                  |
+| `custom.md`      | the Owner said yes to the first full run's last question, or `custom` or a `custom-<anchor>` is named                  |
+| `screenshots.md` | `screenshots` is named or missing                                                                                     |
+| `sketch.md`      | `sketch` is named or missing, or no names were given and the Stub has a Sketch (it checks it still draws the Surfaces) |
+| `wordmark.md`    | `wordmark` is named or missing                                                                                        |
+| `approve.md`     | this run wrote something, or the branch holds a draft not yet committed                                               |
+
+When no step after `page.md` runs, tell the Owner there's nothing to write, and stop.
