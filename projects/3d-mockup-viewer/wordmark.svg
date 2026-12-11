@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 0 462 80" width="462" height="80">
+  <!-- 3D Mockup Viewer's Wordmark, drawn for its Project page: an open box with
+       "3" and "D" on its sides and its lid lifted straight up, as in the viewer's
+       Exploded view; then "Mockup" in Inter ExtraBold and "Viewer" in Inter Regular.
+       The box and "Mockup" are currentColor and the letters on the box the page
+       background, so they follow the theme; the lid and "Viewer" are meilabs.dev's
+       accent orange. -->
+  <g transform="translate(6 15) scale(.78)">
+    <path d="M10 23 L40 40 L40 74 L10 57 Z" fill="currentColor"/>
+    <path d="M40 40 L70 23 L70 57 L40 74 Z" fill="currentColor" opacity=".62"/>
+    <path d="M40 6 L70 23 L40 40 L10 23 Z" fill="currentColor" opacity=".3"/>
+    <path d="M40 6 L70 23 L40 40 L10 23 Z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/>
+    <g font-family="Inter, sans-serif" font-weight="800" font-size="29" text-anchor="middle" fill="var(--bg-page)">
+      <text transform="matrix(1 .5667 0 1 10 23)" x="15" y="28">3</text>
+      <text transform="matrix(1 -.5667 0 1 40 40)" x="15" y="28">D</text>
+    </g>
+    <path d="M10 -1 L40 16 L40 21 L10 4 Z" fill="var(--accent)" opacity=".75"/>
+    <path d="M40 16 L70 -1 L70 4 L40 21 Z" fill="var(--accent)" opacity=".55"/>
+    <path d="M40 -18 L70 -1 L40 16 L10 -1 Z" fill="var(--accent)"/>
+  </g>
+  <text x="90" y="59" font-family="Inter, sans-serif" font-size="54" letter-spacing="-1.2"><tspan font-weight="800" fill="currentColor">Mockup</tspan><tspan font-weight="400" fill="var(--accent)">Viewer</tspan></text>
+</svg>
