@@ -189,6 +189,12 @@ a.log-code:hover, a.log-name:hover { text-decoration: underline; }
 .model-live { position: absolute; inset: 0; visibility: hidden; }
 .model-view[data-state='live'] .model-live { visibility: visible; }
 .model-view[data-state='live'] .model-stage > img { visibility: hidden; }
+/* The live model takes on its poster's look (#125): a boxed poster's box
+   (as .surface-shot's), drawn over the poster's own so nothing moves; a
+   Cut-out's and a bare image's none, so the page shows round the viewer's
+   frame (its stage still paints inside it: 3D Mockup Viewer has no
+   transparent stage yet). */
+.model-view[data-look='boxed'] .model-live { border: 1px solid var(--border-strong); background: var(--bg-pill); }
 .model-open { justify-self: start; font-size: 12px; }
 .surface-card .surface-model { max-height: none; }
 .surface-tall .surface-model .surface-shot { max-height: 26rem; }
