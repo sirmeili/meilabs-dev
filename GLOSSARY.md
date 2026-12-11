@@ -55,6 +55,10 @@ _Avoid_: Wireframe, mockup
 A screenshot with no background of its own, such as a line drawing or a render on transparency, shown without a box around it so the page shows through.
 _Avoid_: Unframed, transparent, bare
 
+**Model view**:
+A live 3D model a Visitor can turn, shown in place of a screenshot on a Surface or in a Custom section. The screenshot shows until the model comes into view.
+_Avoid_: Embed, 3D view, viewer
+
 **Custom section**:
 A section of a Project page whose heading and content are written in the Stub for that one Project, rather than one of the sections every Project page has. A Project page has zero or more.
 _Avoid_: Extra section, freeform section, written section
