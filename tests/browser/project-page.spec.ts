@@ -2,7 +2,7 @@
 // the page's fit at phone width, and how Surface screenshots fit their cards
 // (#60), and how the Wordmark sits in the hero (#82). The site fixture's Bench
 // has a Sketch and Surfaces, each with a Cut-out; its Banner has a Wordmark.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const figure = (page: Page) => page.locator('.project-hero .sketch-figure');
 
@@ -68,21 +68,47 @@ test('with reduced motion, the figure loads at its resting state', async ({ page
   expect(await figure(page).locator('.sketch-ink svg rect').first().evaluate((el) => getComputedStyle(el).strokeDashoffset)).toBe('0px');
 });
 
-test('a Cut-out on the Sketch has no border and no background and is fitted in its box; a framed screenshot keeps its border and fill (#115)', async ({ page }) => {
-  await page.goto('/projects/bench/');
-  const look = (alt: string) =>
-    figure(page)
-      .getByRole('img', { name: alt, exact: true })
-      .evaluate((el) => {
-        const style = getComputedStyle(el);
-        return { border: style.borderTopWidth, background: style.backgroundColor, fit: style.objectFit };
-      });
+// Cut-outs (#115, #116). The site fixture's Bench has a Cut-out on its Sketch
+// and on its Reader Surface, beside a screenshot with its border and fill.
 
-  expect(await look("A line drawing of the bench's reader")).toEqual({ border: '0px', background: 'rgba(0, 0, 0, 0)', fit: 'contain' });
-  const framed = await look("The bench's dashboard");
-  expect(framed.border).toBe('1px');
-  expect(framed.background).not.toBe('rgba(0, 0, 0, 0)');
-  expect(framed.fit).toBe('cover');
+/** A screenshot's border width, background colour and fitting. */
+const boxing = (shot: Locator) =>
+  shot.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { border: style.borderTopWidth, background: style.backgroundColor, fit: style.objectFit };
+  });
+
+/**
+ * Checks, in the light theme (the page loaded with a light system theme) and
+ * then the dark, that the Cut-out has no border, no background and is fitted
+ * in its space, and that the other screenshot keeps its border and fill.
+ * Returns the other screenshot's fitting, per theme.
+ */
+async function expectCutOutInBothThemes(page: Page, cutOut: Locator, boxed: Locator): Promise<string[]> {
+  const fits: string[] = [];
+  for (const theme of ['light', 'dark']) {
+    if (theme === 'dark') {
+      await page.getByRole('button', { name: 'Colour theme: system' }).click();
+      await page.getByRole('menuitemradio', { name: 'Dark' }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    }
+
+    expect(await boxing(cutOut), theme).toEqual({ border: '0px', background: 'rgba(0, 0, 0, 0)', fit: 'contain' });
+    const other = await boxing(boxed);
+    expect(other.border, theme).toBe('1px');
+    expect(other.background, theme).not.toBe('rgba(0, 0, 0, 0)');
+    fits.push(other.fit);
+  }
+  return fits;
+}
+
+test('a Cut-out on the Sketch has no border and no background and is fitted in its box, in light and dark; another screenshot keeps its border and fill (#115)', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await page.goto('/projects/bench/');
+  const shot = (alt: string) => figure(page).getByRole('img', { name: alt, exact: true });
+
+  const fits = await expectCutOutInBothThemes(page, shot("A line drawing of the bench's reader"), shot("The bench's dashboard"));
+  expect(fits).toEqual(['cover', 'cover']);
 });
 
 test('the Project page has no horizontal scroll at phone width', async ({ page }) => {
@@ -183,22 +209,16 @@ test('a Surface with a tall screenshot and a spec sheet shows the screenshot bes
   expect(shot.y).toBeLessThan(spec.y + spec.height);
 });
 
-test('a Cut-out Surface screenshot has no border and no background and is fitted in its space; a bare framed one keeps its border and fill (#116)', async ({ page }) => {
+test('a Cut-out Surface screenshot has no border and no background and is fitted in its space, in light and dark; another with no frame keeps its border and fill (#116)', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await page.goto('/projects/bench/');
-  const look = (name: string, alt: string) =>
+  const shot = (name: string, alt: string) =>
     page
       .locator('.surface-card')
       .filter({ has: page.getByRole('heading', { name, exact: true }) })
-      .getByRole('img', { name: alt, exact: true })
-      .evaluate((el) => {
-        const style = getComputedStyle(el);
-        return { border: style.borderTopWidth, background: style.backgroundColor, fit: style.objectFit };
-      });
+      .getByRole('img', { name: alt, exact: true });
 
-  expect(await look('Reader', "A line drawing of the bench's reader")).toEqual({ border: '0px', background: 'rgba(0, 0, 0, 0)', fit: 'contain' });
-  const framed = await look('Dashboard', "The bench's dashboard");
-  expect(framed.border).toBe('1px');
-  expect(framed.background).not.toBe('rgba(0, 0, 0, 0)');
+  await expectCutOutInBothThemes(page, shot('Reader', "A line drawing of the bench's reader"), shot('Dashboard', "The bench's dashboard"));
 });
 
 // The Wordmark (#82). The site fixture's Banner has a wide one: a ring and a
