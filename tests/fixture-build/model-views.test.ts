@@ -100,7 +100,9 @@ describe('a private Model view on a Surface (#122)', () => {
 
   it('copies no part the manifest omits', async () => {
     const build = await buildFixture('model-views');
+    const copied = path.join(build.outDir, 'projects', 'vault', 'models', 'hardware', 'lockbox', 'body.stl');
 
+    expect((await readFile(copied)).equals(await repoFile('sirmeili/vault', 'hardware/lockbox/body.stl'))).toBe(true);
     await expect(readFile(path.join(build.outDir, 'projects', 'vault', 'models', 'hardware', 'lockbox', 'ghost.stl'))).rejects.toThrow(/ENOENT/);
   });
 
