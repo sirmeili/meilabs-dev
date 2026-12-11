@@ -1,6 +1,7 @@
-// /project-page's Custom section images helper (ticket #108, spec #96): which
-// of a Custom section's images removing it would leave unnamed, so the skill
-// deletes those and keeps the rest. An image is named by the fields the
+// /project-page's Custom section images helper (spec #96, tickets #107 and
+// #108): which of a Custom section's images removing it would leave unnamed,
+// and which of the images an update dropped no field names any more, so the
+// skill deletes those and keeps the rest. An image is named by the fields the
 // build's missing-image rule reads: every `image:` in `page:`, and `wordmark:`.
 //
 // Each test builds a content root with a Stub and its images, runs the helper
@@ -76,7 +77,7 @@ describe('removing a Custom section', () => {
     });
   });
 
-  it('deletes a prose section’s image', async () => {
+  it("deletes a prose section's image", async () => {
     const s = await site({ 'projects/lab.yaml': STUB, ...IMAGES });
 
     expect(s.images('lab', 'custom-why-it-exists')).toEqual({
@@ -106,11 +107,39 @@ describe('removing a Custom section', () => {
     expect(s.images('lab', 'custom-rendered-with-it')).toMatchObject({ delete: ['projects/lab/robot.png'] });
   });
 
-  it('lists nothing to delete for an image that isn’t in the image folder', async () => {
+  it("lists nothing to delete for an image that isn't in the image folder", async () => {
     const { 'projects/lab/why.png': _gone, ...rest } = IMAGES;
     const s = await site({ 'projects/lab.yaml': STUB, ...rest });
 
     expect(s.images('lab', 'custom-why-it-exists')).toMatchObject({ delete: [], keep: [] });
+  });
+});
+
+describe('images an update dropped', () => {
+  it('deletes each one no field in the edited Stub names, and keeps each one a field still names, with those fields', async () => {
+    // The update took robot.png and web.png out of the first section; web.png is still a Surface's screenshot.
+    const edited = STUB.replace(/        - - \{ image: robot\.png[^\n]*\n[^\n]*\n        - - \{ image: web\.png[^\n]*\n[^\n]*\n/, '');
+    const s = await site({ 'projects/lab.yaml': edited, ...IMAGES });
+
+    expect(s.images('lab', '--dropped', 'robot.png', 'web.png')).toEqual({
+      delete: ['projects/lab/robot.png'],
+      keep: [{ image: 'projects/lab/web.png', namedBy: ['page.surfaces[0].screenshot.image'] }],
+    });
+  });
+
+  it("keeps an image the update dropped from one place but the section still names in another", async () => {
+    const s = await site({ 'projects/lab.yaml': STUB, ...IMAGES });
+
+    expect(s.images('lab', '--dropped', 'robot.png')).toEqual({
+      delete: [],
+      keep: [{ image: 'projects/lab/robot.png', namedBy: ['page.custom[0].items[0][0].image'] }],
+    });
+  });
+
+  it("lists nothing to delete for an image that isn't in the image folder", async () => {
+    const s = await site({ 'projects/lab.yaml': STUB, ...IMAGES });
+
+    expect(s.images('lab', '--dropped', 'gone.png')).toEqual({ delete: [], keep: [] });
   });
 });
 
@@ -135,6 +164,19 @@ describe('a Stub the build would reject', () => {
 
     expect(run.status).not.toBe(0);
     expect(run.stderr).toContain('npm run check:content');
+  });
+});
+
+describe('a Stub that isn\'t valid YAML', () => {
+  it('fails cleanly, naming the Stub and pointing at the content check', async () => {
+    const s = await site({ 'projects/lab.yaml': 'repo: sirmeili/lab\npage: [unclosed\n', ...IMAGES });
+
+    const run = s.run(['lab', 'custom-rendered-with-it']);
+
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('projects/lab.yaml');
+    expect(run.stderr).toContain('npm run check:content');
+    expect(run.stderr).not.toMatch(/\bat .+:\d+:\d+/);
   });
 });
 
