@@ -91,6 +91,9 @@ Fix every error in what you wrote:
 - `missing-image`: an image the section names isn't in `projects/<id>/`.
 - `invalid-page-block`: the section's shape isn't one the schema allows.
 - `private-repo-leak`: a link into a private repo. Take it out.
+- `unreadable-model`: a private repo's model, named by an image's `model:`, can't be copied from its `main`. See `model-views.md`'s build messages.
+
+A Model view can also warn (`model-not-on-main`, `too-many-model-views`): `model-views.md`'s build messages say what to do.
 
 Report an error elsewhere to the Owner.
 

@@ -90,6 +90,8 @@ npm run check:content
 
 A `missing-image` error is an image the Stub names that isn't in `projects/<id>/`: put it there, or take the name out.
 
+A `model:` can bring a Model view's own messages (`unreadable-model`, `model-not-on-main`, `too-many-model-views`): `model-views.md`'s build messages say what to do.
+
 ## 6. Say what's gone stale
 
 Each image the Sketch shows (`page.sketch.screenshots`) sits in a box drawn for it. Check every one of them, taken this run or not, and when an image's shape no longer fits its box, say so: compare the image's width ÷ height with the box's `w` ÷ `h`, and report any off by more than 2%. For example: "spools.png is now 780 × 1500 (0.52); its Sketch box is 200 × 433 (0.46)." Offer to update the Sketch (`sketch`), and change it only on the Owner's yes.

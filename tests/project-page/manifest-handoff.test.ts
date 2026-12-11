@@ -1,4 +1,4 @@
-// /project-page's manifest helper (spec #120, ticket #127): when a Project's
+// /project-page's 3D Mockup Viewer manifest helper (spec #120, ticket #127): when a Project's
 // repo has a model but no 3D Mockup Viewer manifest for it, the manifest goes
 // to the repo through a Handoff, so a later run can offer a Model view on the
 // model's image. The helper writes that Handoff's manifest item: one more
@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 import { repoRoot } from '../../src/config.ts';
 import { cleanEnv, writeFiles } from '../support/git.ts';
 
-const HELPER = path.join(repoRoot, '.claude', 'skills', 'project-page', 'helper', 'manifest.ts');
+const HELPER = path.join(repoRoot, '.claude', 'skills', 'project-page', 'helper', 'mockup-viewer-manifest.ts');
 
 /** A case drawn in OpenSCAD: one part rendered from its .scad, one from an STL already in the repo. */
 const CASE = {
@@ -121,7 +121,7 @@ describe('the manifest in a second Handoff, when the first was already given', (
     expect(run.stderr).toBe('');
     expect(run.status).toBe(0);
     expect(JSON.parse(run.stdout)).toEqual({
-      title: "Lab's 3D model manifest",
+      title: "Lab's 3D Mockup Viewer manifest",
       body: [
         '## What',
         '',
@@ -161,9 +161,27 @@ describe('the manifest in a second Handoff, when the first was already given', (
 
     expect(run.status).toBe(0);
     const out = JSON.parse(run.stdout) as { title: string; body: string };
-    expect(out.title).toBe("Lab's 3D model manifests");
+    expect(out.title).toBe("Lab's 3D Mockup Viewer manifests");
     expect(out.body).toContain('## 1. 3D Mockup Viewer manifests');
     expect(out.body).not.toContain('## 2.');
+  });
+});
+
+describe('paths the helper takes', () => {
+  it('a manifest in a folder whose name starts with two dots', async () => {
+    const helper = await setup({ '..models/case/lid.stl': 'solid lid\nendsolid lid\n' });
+    const run = await helper([{ path: '..models/case/manifest.json', manifest: { parts: [{ id: 'lid', file: 'lid.stl' }] } }], ITEM);
+
+    expect(run.stderr).toBe('');
+    expect(run.status).toBe(0);
+  });
+
+  it('a part in another folder of the repo, relative to the manifest’s', async () => {
+    const helper = await setup({ 'hardware/shared/hinge.stl': 'solid hinge\nendsolid hinge\n' });
+    const run = await helper([{ path: 'hardware/case/manifest.json', manifest: { parts: [{ id: 'hinge', file: '../shared/hinge.stl' }] } }], ITEM);
+
+    expect(run.stderr).toBe('');
+    expect(run.status).toBe(0);
   });
 });
 
@@ -188,8 +206,12 @@ describe('manifests the helper refuses', () => {
     await refuses(at({ parts: [{ id: 'lid', file: 'https://example.com/lid.stl' }] }), /part lid.*relative/);
   });
 
+  it('a part path that leaves the repo', () =>
+    refuses(at({ parts: [{ id: 'lid', file: '../../../lid.stl' }] }), /part lid.*relative/));
+
   it('a manifest path outside the repo or not .json', async () => {
     await refuses(at(CASE, '../case/manifest.json'), /\.json path from the repo's root/);
+    await refuses(at(CASE, 'hardware/../../case/manifest.json'), /\.json path from the repo's root/);
     await refuses(at(CASE, 'hardware/case/manifest.yaml'), /\.json path from the repo's root/);
   });
 
