@@ -75,6 +75,22 @@ export const screenshot = z.strictObject({ image: imageFile, alt: text });
 export const frame = z.enum(['browser', 'phone']);
 
 // --- Surfaces (#65) ---
+
+/**
+ * A Surface's screenshot, in its `frame` or bare. `cutout: true` marks a bare
+ * one as a Cut-out (an image with no background of its own, such as a line
+ * drawing or a render on transparency): it's shown with no border and no
+ * background, fitted inside its space. Absent, a bare screenshot is framed
+ * with a border and a fill. A browser window or phone always has a screen
+ * behind the image, so `cutout` can't go with `frame`.
+ */
+const surfaceScreenshot = screenshot
+  .extend({ frame: frame.optional(), cutout: z.boolean().optional() })
+  .refine((shot) => !(shot.cutout && shot.frame), {
+    path: ['cutout'],
+    message: 'a Cut-out can’t have a frame, since a browser window or phone has a screen behind the image',
+  });
+
 const surfaces = {
   /** One card per way people use the Project. */
   surfaces: z
@@ -84,7 +100,8 @@ const surfaces = {
         /** The kind label, such as "Web app" or "Hardware". */
         kind: text,
         body: text,
-        screenshot: screenshot.extend({ frame: frame.optional() }).optional(),
+        /** Its screenshot (surfaceScreenshot above). */
+        screenshot: surfaceScreenshot.optional(),
         /** A note in the card's margin. */
         note: text.optional(),
         /** A mini spec sheet. */

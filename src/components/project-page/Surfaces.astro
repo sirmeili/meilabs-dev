@@ -7,7 +7,8 @@
 // Each card takes its shape from its screenshot (#60): a wide one spans the
 // row with the screenshot beside the text; a tall one, or a card without
 // one, is half a row with the screenshot under the text, sharing the row
-// with the next half-row card.
+// with the next half-row card. A bare Cut-out is marked `cutout`, so the
+// stylesheet shows it with no box around it (#116).
 import type { Project } from '../../projects/model.ts';
 import { FIXED_SECTION_TITLES, type ProjectPage } from '../../projects/page.ts';
 import { siteImage } from '../../projects/site-images.ts';
@@ -22,7 +23,7 @@ const { project, page } = Astro.props;
 const cards = await Promise.all(
   page.surfaces.map(async (surface) => ({
     ...surface,
-    shot: surface.screenshot && { ...(await siteImage(project.id, surface.screenshot.image)), alt: surface.screenshot.alt, frame: surface.screenshot.frame },
+    shot: surface.screenshot && { ...(await siteImage(project.id, surface.screenshot.image)), alt: surface.screenshot.alt, frame: surface.screenshot.frame, cutout: surface.screenshot.cutout },
   })),
 );
 /** A card's shape: wide when its screenshot is at least as wide as it is tall. */
@@ -46,7 +47,7 @@ const shape = (card: (typeof cards)[number]) => (card.shot && card.shot.width >=
             {surface.link && <a class="link surface-link mono" href={surface.link.url}>{surface.link.label}</a>}
           </div>
           {surface.shot && !surface.shot.frame && (
-            <img class="surface-shot" src={surface.shot.src} width={surface.shot.width} height={surface.shot.height} alt={surface.shot.alt} loading="lazy" decoding="async" />
+            <img class:list={['surface-shot', { cutout: surface.shot.cutout }]} src={surface.shot.src} width={surface.shot.width} height={surface.shot.height} alt={surface.shot.alt} loading="lazy" decoding="async" />
           )}
           {surface.shot?.frame && (
             <div class:list={['surface-shot', 'surface-frame', `frame-${surface.shot.frame}`]}>

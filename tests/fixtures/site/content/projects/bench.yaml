@@ -14,7 +14,7 @@ page:
         box: { x: 640, y: 150, w: 320, h: 300 }
         cutout: true
   # A wide screenshot, a phone-shaped one, and a tall one beside a spec sheet,
-  # for how Surface screenshots fit (#60).
+  # for how Surface screenshots fit (#60), then a bare Cut-out (#116).
   surfaces:
     - name: Dashboard
       kind: Web app
@@ -39,6 +39,13 @@ page:
           value: ESP32
         - key: Reader
           value: PN532
+    - name: Reader
+      kind: Hardware
+      body: The reader, drawn.
+      screenshot:
+        image: drawing.svg
+        alt: A line drawing of the bench's reader
+        cutout: true
   # A cards Custom section with wide images and a long unbroken link, for
   # how cards fit at phone width and in both themes (#98).
   custom:

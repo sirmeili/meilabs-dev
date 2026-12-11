@@ -25,6 +25,13 @@ describe('Project page build rules (#62)', () => {
     expect(error.message).toContain('page.chips[0].state');
   });
 
+  it('fails the build when a Surface screenshot is both a Cut-out and framed, naming the Stub and the field (#116)', async () => {
+    const error = await expectBuildError('a-surface-screenshot-cut-out-and-framed', 'invalid-page-block');
+
+    expect(error.message).toContain('projects/clashing.yaml');
+    expect(error.message).toContain('page.surfaces[0].screenshot.cutout');
+  });
+
   it('fails the build when a repo’s meilabs file has a page: block, which belongs in the Stub', async () => {
     const error = await expectBuildError('a-meilabs-file-with-a-page-block', 'page-in-meilabs-file');
 

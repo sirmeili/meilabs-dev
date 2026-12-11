@@ -1,4 +1,5 @@
-# A Sketch with a Cut-out between two framed screenshots (#115).
+# A Sketch with a Cut-out between two framed screenshots (#115), and Surfaces
+# with a bare Cut-out screenshot and a bare framed one (#116).
 repo: sirmeili/traced
 page:
   sketch:
@@ -14,3 +15,17 @@ page:
       - image: kiosk.png
         alt: The scanner
         box: { x: 640, y: 104, w: 320, h: 312 }
+  surfaces:
+    - name: Controller
+      kind: Hardware
+      body: The controller on the wall.
+      screenshot:
+        image: drawing.svg
+        alt: A line drawing of the controller
+        cutout: true
+    - name: Kiosk
+      kind: Web app
+      body: The kiosk by the door.
+      screenshot:
+        image: kiosk.png
+        alt: The kiosk

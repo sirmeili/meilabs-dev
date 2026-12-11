@@ -515,6 +515,20 @@ describe('a Project page’s Surfaces', () => {
     expect(tablet.querySelector('.surface-frame')).toBeNull();
   });
 
+  it('marks a bare Cut-out Surface screenshot, and leaves a bare framed one unmarked (#116)', async () => {
+    const [controller, kiosk] = surfaceCards(await page('/projects/traced/'));
+
+    const cutout = controller.querySelector('img')!;
+    expect(cutout.getAttribute('alt')).toBe('A line drawing of the controller');
+    expect(cutout.classList.contains('cutout')).toBe(true);
+    expect(controller.querySelector('.surface-frame')).toBeNull();
+
+    const framed = kiosk.querySelector('img')!;
+    expect(framed.getAttribute('alt')).toBe('The kiosk');
+    expect(framed.classList.contains('cutout')).toBe(false);
+    expect(kiosk.querySelector('.surface-frame')).toBeNull();
+  });
+
   it('has no Surfaces section when the page: block names none', async () => {
     const doc = await page('/projects/hushed/');
 

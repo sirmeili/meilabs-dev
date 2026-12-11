@@ -109,6 +109,8 @@
 .surface-tall:has(.surface-spec) .surface-shot { max-height: 20rem; }
 /* A wide screenshot fills its column; a phone-shaped one stops at 32rem tall, centred (#60). */
 .surface-shot { display: block; width: auto; max-width: 100%; height: auto; max-height: 32rem; justify-self: center; border: 1px solid var(--border-strong); background: var(--bg-pill); }
+/* A Cut-out (#116): no box around it, so the card shows through, fitted inside its space. */
+.surface-shot.cutout { object-fit: contain; border: 0; background: transparent; }
 .surface-card .surface-frame { max-height: none; padding: 0; }
 .surface-frame img { display: block; width: 100%; height: auto; }
 .frame-browser { width: 100%; border-radius: 8px; overflow: hidden; }

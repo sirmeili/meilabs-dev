@@ -1,7 +1,7 @@
 // The Project page in the browser (#62): the Sketch figure's theme and motion,
 // the page's fit at phone width, and how Surface screenshots fit their cards
 // (#60), and how the Wordmark sits in the hero (#82). The site fixture's Bench
-// has a Sketch and two Surfaces; its Banner has a Wordmark.
+// has a Sketch and Surfaces, each with a Cut-out; its Banner has a Wordmark.
 import { expect, test, type Page } from '@playwright/test';
 
 const figure = (page: Page) => page.locator('.project-hero .sketch-figure');
@@ -181,6 +181,24 @@ test('a Surface with a tall screenshot and a spec sheet shows the screenshot bes
   const shot = (await wall.getByRole('img', { name: "The bench's wall unit", exact: true }).boundingBox())!;
   expect(shot.x).toBeGreaterThanOrEqual(spec.x + spec.width);
   expect(shot.y).toBeLessThan(spec.y + spec.height);
+});
+
+test('a Cut-out Surface screenshot has no border and no background and is fitted in its space; a bare framed one keeps its border and fill (#116)', async ({ page }) => {
+  await page.goto('/projects/bench/');
+  const look = (name: string, alt: string) =>
+    page
+      .locator('.surface-card')
+      .filter({ has: page.getByRole('heading', { name, exact: true }) })
+      .getByRole('img', { name: alt, exact: true })
+      .evaluate((el) => {
+        const style = getComputedStyle(el);
+        return { border: style.borderTopWidth, background: style.backgroundColor, fit: style.objectFit };
+      });
+
+  expect(await look('Reader', "A line drawing of the bench's reader")).toEqual({ border: '0px', background: 'rgba(0, 0, 0, 0)', fit: 'contain' });
+  const framed = await look('Dashboard', "The bench's dashboard");
+  expect(framed.border).toBe('1px');
+  expect(framed.background).not.toBe('rgba(0, 0, 0, 0)');
 });
 
 // The Wordmark (#82). The site fixture's Banner has a wide one: a ring and a
