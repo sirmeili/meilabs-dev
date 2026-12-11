@@ -1,0 +1,18 @@
+# `model:` where a Model view can't go (#123): on a Sketch screenshot (the
+# Sketch's wipe stays still) and in a grid row (a grid takes no images).
+repo: sirmeili/misplaced-model
+page:
+  sketch:
+    image: sketch.svg
+    screenshots:
+      - image: kiosk.png
+        alt: The kiosk
+        box: { x: 40, y: 52, w: 560, h: 364 }
+        model: hardware/manifest.json
+  custom:
+    - heading: Parts
+      layout: grid
+      items:
+        - name: Case
+          value: printed
+          model: hardware/manifest.json

@@ -1,0 +1,52 @@
+# Model views in Custom sections (#123): a public Project whose `cards` image
+# and `prose` image show its 3D model, from the manifest on its repo's main
+# branch (github/repos/sirmeili/lamp/branches/main/hardware/shade/). Custom
+# section images are bare, so their Model views are too. A long spec sheet
+# and How it works come first, so the sections start well below the fold in
+# the browser tests.
+repo: sirmeili/lamp
+page:
+  spec:
+    - { key: Part 1, value: Value 1 }
+    - { key: Part 2, value: Value 2 }
+    - { key: Part 3, value: Value 3 }
+    - { key: Part 4, value: Value 4 }
+    - { key: Part 5, value: Value 5 }
+    - { key: Part 6, value: Value 6 }
+    - { key: Part 7, value: Value 7 }
+    - { key: Part 8, value: Value 8 }
+    - { key: Part 9, value: Value 9 }
+    - { key: Part 10, value: Value 10 }
+    - { key: Part 11, value: Value 11 }
+    - { key: Part 12, value: Value 12 }
+  steps:
+    - title: Switch
+      body: The switch closes the circuit.
+      footer: switch
+    - title: Glow
+      body: The bulb lights up.
+      footer: bulb
+    - title: Spread
+      body: The shade spreads the light.
+      footer: shade
+  custom:
+    - heading: Parts
+      layout: cards
+      items:
+        - - text: The shade, printed in one piece.
+          - image: shade.png
+            alt: The lamp's shade
+            caption: The shade
+            model: hardware/shade/manifest.json
+        - - text: The base, still a photo.
+          - image: shade.png
+            alt: The lamp's base
+    - heading: The shade
+      layout: prose
+      items:
+        - image: shade-drawing.svg
+          alt: A line drawing of the lamp's shade
+          side: left
+          model: hardware/shade/manifest.json
+        - text: The shade wraps around the bulb.
+        - text: It clips on to the base.
