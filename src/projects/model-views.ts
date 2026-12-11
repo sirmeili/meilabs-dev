@@ -6,9 +6,13 @@
 //   public    the Visitor's browser loads the manifest from the repo's main
 //             branch (its raw URL), and the page links "Open in 3D ↗" to the
 //             hosted viewer with it.
-//   private   the build copies the manifest and its part files into the site
-//             under the Project's page, and the page loads that copy; no
-//             link (#122).
+//   private   the build reads the manifest and every file it needs from the
+//             repo's main branch and copies them into the site under the
+//             Project's page (/projects/<id>/models/<path in the repo>, by
+//             src/pages/projects/[id]/models/[...file].ts), keeping their
+//             places relative to each other, and the page loads that copy.
+//             No link: the hosted viewer can't reach it. A file that can't
+//             be read fails the build (unreadable-model).
 //
 // The page loads the model with the vendored, pinned release of 3D Mockup
 // Viewer (MOCKUP_VIEWER below; public/vendor/3d-mockup-viewer/), in its
@@ -16,7 +20,8 @@
 // (src/scripts/model-view.ts).
 import type { GitHubSource } from '../github/index.ts';
 import type { Finding } from '../build-rules/index.ts';
-import type { Project } from './model.ts';
+import path from 'node:path';
+import { stubFile, type Project } from './model.ts';
 import { pageModels } from './page.ts';
 
 /**
@@ -35,7 +40,7 @@ export const MOCKUP_VIEWER = (() => {
   } as const;
 })();
 
-/** The branch a public model is read from. */
+/** The branch a model is read from: by the Visitor's browser for a public repo, by the build for a private one. */
 export const MODEL_BRANCH = 'main';
 
 /** The hosted viewer "Open in 3D ↗" links to: always its latest release, which is fine for a link out. */
@@ -59,7 +64,12 @@ export interface ResolvedModel {
   src: string;
   /** The hosted viewer with this manifest, for a public repo; absent for a private one. */
   openIn3d?: string;
+  /** For a private repo: every file the build copies, by its path in the repo, the manifest first. */
+  files?: string[];
 }
+
+/** Where a private Project's copy of a file in its repo is served. */
+export const copiedModelPath = (projectId: string, file: string) => `/projects/${projectId}/models/${file}`;
 
 export interface ResolvedModels {
   /** By manifest path: two images naming one manifest share it. */
@@ -69,14 +79,96 @@ export interface ResolvedModels {
 }
 
 /** Where each Model view the Project's page names loads its model from, and any problems with it. */
-export async function resolveModels(project: Project, _github: GitHubSource): Promise<ResolvedModels> {
+export async function resolveModels(project: Project, github: GitHubSource): Promise<ResolvedModels> {
   const result: ResolvedModels = { models: {}, errors: [], warnings: [] };
   if (!project.page) return result;
-  for (const { path } of pageModels(project.page)) {
-    if (result.models[path]) continue;
-    if (project.private) continue; // #122: copied by the build
-    const src = rawUrl(project.repo, path);
-    result.models[path] = { manifest: path, src, openIn3d: openIn3dUrl(src) };
+  const seen = new Set<string>();
+  for (const { field, path: manifest } of pageModels(project.page)) {
+    if (seen.has(manifest)) continue;
+    seen.add(manifest);
+    if (!project.private) {
+      const src = rawUrl(project.repo, manifest);
+      result.models[manifest] = { manifest, src, openIn3d: openIn3dUrl(src) };
+      continue;
+    }
+    const copy = await filesToCopy(project.repo, manifest, github);
+    if ('problem' in copy) {
+      result.errors.push({ rule: 'unreadable-model', message: `${stubFile(project.id)}: ${field}: ${copy.problem}; the build copies a private repo's model into the site` });
+      continue;
+    }
+    result.models[manifest] = { manifest, src: copiedModelPath(project.id, manifest), files: copy.files };
   }
   return result;
+}
+
+/** In a .scad file, the files it includes, uses or imports by a quoted name, as 3D Mockup Viewer finds them. */
+const SCAD_REFERENCE = /\b(?:include|use)\s*<([^>]+)>|\bimport\s*\(\s*(?:file\s*=\s*)?"([^"]+)"/g;
+
+/**
+ * A file named relative to another file in the repo, as its path in the repo;
+ * null for a URL, an absolute path or one outside the repo.
+ */
+function inRepo(from: string, name: string): string | null {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(name) || /^[/\\]/.test(name)) return null;
+  const file = path.posix.normalize(path.posix.join(path.posix.dirname(from), name));
+  return file === '..' || file.startsWith('../') ? null : file;
+}
+
+/**
+ * Every file the viewer reads to show a manifest, as 3D Mockup Viewer reads
+ * them: for each part not `omit`ted, its `file` (`<id>.stl` by default, and
+ * not needed when the part has `scad`), and its `scad.file` with whatever
+ * that includes, uses or imports, each relative to the file naming it.
+ * Or what's wrong, naming the file in the repo (never its URL).
+ */
+async function filesToCopy(repo: string, manifest: string, github: GitHubSource): Promise<{ files: string[] } | { problem: string }> {
+  const unreadable = (file: string, namedBy?: string) =>
+    ({ problem: `${file}${namedBy ? `, named by ${namedBy},` : ''} can't be read from ${repo}'s ${MODEL_BRANCH} branch` });
+  const notInRepo = (name: string, namedBy: string) => ({ problem: `${namedBy} names ${name}, which isn't a file in the repo` });
+
+  const text = await github.readFile(repo, manifest, { ref: MODEL_BRANCH });
+  if (text === null) return unreadable(manifest);
+  let parts: unknown;
+  try {
+    parts = (JSON.parse(text) as { parts?: unknown }).parts;
+  } catch {
+    return { problem: `${manifest} isn't JSON` };
+  }
+  if (!Array.isArray(parts)) return { problem: `${manifest} isn't a 3D Mockup Viewer manifest: it has no "parts" list` };
+
+  const files = [manifest];
+  const add = (file: string) => files.includes(file) || files.push(file);
+  const scadQueue: string[] = [];
+  for (const part of parts as { id?: unknown; file?: unknown; scad?: { file?: unknown }; omit?: unknown }[]) {
+    if (!part || typeof part !== 'object' || part.omit === true) continue;
+    const scad = typeof part.scad?.file === 'string' ? part.scad.file : undefined;
+    const name = typeof part.file === 'string' ? part.file : `${typeof part.id === 'string' ? part.id : 'part'}.stl`;
+    const file = inRepo(manifest, name);
+    if (!file) return notInRepo(name, manifest);
+    if (await github.readFileBytes(repo, file, { ref: MODEL_BRANCH })) add(file);
+    else if (!scad) return unreadable(file, manifest);
+    if (scad) {
+      const source = inRepo(manifest, scad);
+      if (!source) return notInRepo(scad, manifest);
+      scadQueue.push(source);
+    }
+  }
+
+  const namedBy = new Map<string, string>(scadQueue.map((f) => [f, manifest]));
+  for (let i = 0; i < scadQueue.length; i++) {
+    const file = scadQueue[i];
+    if (files.includes(file)) continue;
+    const bytes = await github.readFileBytes(repo, file, { ref: MODEL_BRANCH });
+    if (!bytes) return unreadable(file, namedBy.get(file));
+    add(file);
+    if (!/\.scad$/i.test(file)) continue;
+    for (const m of new TextDecoder().decode(bytes).matchAll(SCAD_REFERENCE)) {
+      const name = m[1] ?? m[2];
+      const next = inRepo(file, name);
+      if (!next) return notInRepo(name, file);
+      if (!namedBy.has(next)) namedBy.set(next, file);
+      if (!scadQueue.includes(next)) scadQueue.push(next);
+    }
+  }
+  return { files };
 }

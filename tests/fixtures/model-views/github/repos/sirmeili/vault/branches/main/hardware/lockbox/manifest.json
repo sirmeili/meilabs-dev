@@ -1,0 +1,25 @@
+{
+  "name": "Vault lockbox",
+  "up": "z",
+  "parts": [
+    {
+      "id": "body",
+      "name": "Body"
+    },
+    {
+      "id": "lid",
+      "name": "Lid",
+      "file": "parts/lid.stl"
+    },
+    {
+      "id": "hinge",
+      "name": "Hinge",
+      "file": "../shared/hinge.stl"
+    },
+    {
+      "id": "ghost",
+      "name": "Ghost",
+      "omit": true
+    }
+  ]
+}

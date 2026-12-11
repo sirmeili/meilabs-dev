@@ -74,6 +74,62 @@ describe('a public Model view on a Surface (#121)', () => {
   });
 });
 
+/** A file as it is on a model-views fixture repo's main branch. */
+const repoFile = (repo: string, file: string) =>
+  readFile(path.join(import.meta.dirname, '..', 'fixtures', 'model-views', 'github', 'repos', ...repo.split('/'), 'branches', 'main', file));
+
+describe('a private Model view on a Surface (#122)', () => {
+  it('points the Model view at the build’s copy of the manifest, under the Project’s page', async () => {
+    const card = surface(await page('/projects/vault/'), 'Lockbox');
+
+    expect(card.querySelector('.model-view')?.getAttribute('data-src')).toBe('/projects/vault/models/hardware/lockbox/manifest.json');
+  });
+
+  it.each([
+    ['hardware/lockbox/manifest.json'],
+    ['hardware/lockbox/body.stl'],
+    ['hardware/lockbox/parts/lid.stl'],
+    ['hardware/shared/hinge.stl'],
+  ])('copies %s into the output as it is, keeping its place in the repo', async (file) => {
+    const build = await buildFixture('model-views');
+
+    const copy = await readFile(path.join(build.outDir, 'projects', 'vault', 'models', file));
+
+    expect(copy.equals(await repoFile('sirmeili/vault', file))).toBe(true);
+  });
+
+  it('copies no part the manifest omits', async () => {
+    const build = await buildFixture('model-views');
+
+    await expect(readFile(path.join(build.outDir, 'projects', 'vault', 'models', 'hardware', 'lockbox', 'ghost.stl'))).rejects.toThrow(/ENOENT/);
+  });
+
+  it.each([['cad/manifest.json'], ['cad/knob.scad'], ['cad/lib/common.scad'], ['cad/lib/shapes.scad'], ['cad/logo.svg']])(
+    'copies %s for an OpenSCAD part: its source and what that includes, uses or imports',
+    async (file) => {
+      const build = await buildFixture('model-views');
+
+      const copy = await readFile(path.join(build.outDir, 'projects', 'dial', 'models', file));
+
+      expect(copy.equals(await repoFile('sirmeili/dial', file))).toBe(true);
+    },
+  );
+
+  it('has no “Open in 3D ↗” link', async () => {
+    const card = surface(await page('/projects/vault/'), 'Lockbox');
+
+    expect(card.querySelector('.model-view')).not.toBeNull();
+    expect([...card.querySelectorAll('a')].map(text)).not.toContain('Open in 3D ↗');
+  });
+
+  it('puts no URL into the private repo anywhere on the page', async () => {
+    const html = (await page('/projects/vault/')).documentElement.outerHTML;
+
+    expect(html).not.toMatch(/(?:github\.com|githubusercontent\.com)[^"'\s]*sirmeili\/vault/i);
+    expect(html).not.toContain('3d-mockup-viewer/openscad/viewer.html?manifest');
+  });
+});
+
 describe('the vendored viewer', () => {
   it('is served by the site at the version the Model views load', async () => {
     const build = await buildFixture('model-views');
@@ -96,5 +152,20 @@ describe('a Model view’s rules', () => {
     expect(error.message).toContain('projects/framed-model.yaml');
     expect(error.message).toContain('page.surfaces[0].screenshot.model');
     expect(error.message).toContain('a Model view can’t have a frame');
+  });
+
+  it.each([
+    ['no-manifest', 'hardware/manifest.json can\'t be read from sirmeili/no-manifest\'s main branch'],
+    ['not-json', 'hardware/manifest.json isn\'t JSON'],
+    ['missing-part', 'hardware/parts/lid.stl, named by hardware/manifest.json, can\'t be read'],
+    ['missing-default-part', 'hardware/base.stl, named by hardware/manifest.json, can\'t be read'],
+    ['missing-include', 'hardware/lib/missing.scad, named by hardware/knob.scad, can\'t be read'],
+    ['outside-repo', 'hardware/manifest.json names ../../base.stl, which isn\'t a file in the repo'],
+    ['part-url', 'hardware/manifest.json names https://example.com/base.stl, which isn\'t a file in the repo'],
+  ])('fails the build when a private Model view’s files can’t be copied (%s), naming the Stub, the field and the file', async (id, problem) => {
+    const error = await expectBuildError('a-private-model-view-unreadable', 'unreadable-model', `projects/${id}.yaml`);
+
+    expect(error.message).toContain(`projects/${id}.yaml: page.surfaces[0].screenshot.model: ${problem}`);
+    expect(error.message).not.toMatch(/githubusercontent|github\.com/);
   });
 });

@@ -1,0 +1,12 @@
+{
+  "parts": [
+    {
+      "id": "base",
+      "file": "base.stl"
+    },
+    {
+      "id": "lid",
+      "file": "parts/lid.stl"
+    }
+  ]
+}

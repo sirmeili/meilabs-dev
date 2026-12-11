@@ -1,0 +1,3 @@
+name: outside-repo
+summary: A private Project whose Model view names a manifest whose part file is outside the repo.
+status: active

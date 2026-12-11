@@ -1,0 +1,31 @@
+# Model views (#120, #122): a private Project whose Surface shows its 3D model.
+# The build copies the manifest and its parts from the private repo's main
+# branch (github/repos/sirmeili/vault/branches/main/hardware/) into the site,
+# under /projects/vault/models/. Its parts: one by its id's default name
+# (body.stl), one in a folder below the manifest (parts/lid.stl, a binary
+# STL), one in a folder beside it (../shared/hinge.stl), and one omitted
+# (never read, and not in the repo).
+repo: sirmeili/vault
+private: true
+page:
+  spec:
+    - { key: Part 1, value: Value 1 }
+    - { key: Part 2, value: Value 2 }
+    - { key: Part 3, value: Value 3 }
+    - { key: Part 4, value: Value 4 }
+    - { key: Part 5, value: Value 5 }
+    - { key: Part 6, value: Value 6 }
+    - { key: Part 7, value: Value 7 }
+    - { key: Part 8, value: Value 8 }
+    - { key: Part 9, value: Value 9 }
+    - { key: Part 10, value: Value 10 }
+    - { key: Part 11, value: Value 11 }
+    - { key: Part 12, value: Value 12 }
+  surfaces:
+    - name: Lockbox
+      kind: Hardware
+      body: The box the vault keeps things in.
+      screenshot:
+        image: lockbox.png
+        alt: The vault's lockbox
+        model: hardware/lockbox/manifest.json

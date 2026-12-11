@@ -1,0 +1,8 @@
+{
+  "parts": [
+    {
+      "id": "base",
+      "file": "https://example.com/base.stl"
+    }
+  ]
+}
