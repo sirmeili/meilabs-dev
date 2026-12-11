@@ -2,7 +2,8 @@
 // the page's fit at phone width, and how Surface screenshots fit their cards
 // (#60), and how the Wordmark sits in the hero (#82). The site fixture's Bench
 // has a Sketch and Surfaces, each with a Cut-out; its Banner has a Wordmark.
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { expectCutOutInBothThemes } from '../support/cutout.ts';
 
 const figure = (page: Page) => page.locator('.project-hero .sketch-figure');
 
@@ -70,37 +71,6 @@ test('with reduced motion, the figure loads at its resting state', async ({ page
 
 // Cut-outs (#115, #116). The site fixture's Bench has a Cut-out on its Sketch
 // and on its Reader Surface, beside a screenshot with its border and fill.
-
-/** A screenshot's border width, background colour and fitting. */
-const boxing = (shot: Locator) =>
-  shot.evaluate((el) => {
-    const style = getComputedStyle(el);
-    return { border: style.borderTopWidth, background: style.backgroundColor, fit: style.objectFit };
-  });
-
-/**
- * Checks, in the light theme (the page loaded with a light system theme) and
- * then the dark, that the Cut-out has no border, no background and is fitted
- * in its space, and that the other screenshot keeps its border and fill.
- * Returns the other screenshot's fitting, per theme.
- */
-async function expectCutOutInBothThemes(page: Page, cutOut: Locator, boxed: Locator): Promise<string[]> {
-  const fits: string[] = [];
-  for (const theme of ['light', 'dark']) {
-    if (theme === 'dark') {
-      await page.getByRole('button', { name: 'Colour theme: system' }).click();
-      await page.getByRole('menuitemradio', { name: 'Dark' }).click();
-      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    }
-
-    expect(await boxing(cutOut), theme).toEqual({ border: '0px', background: 'rgba(0, 0, 0, 0)', fit: 'contain' });
-    const other = await boxing(boxed);
-    expect(other.border, theme).toBe('1px');
-    expect(other.background, theme).not.toBe('rgba(0, 0, 0, 0)');
-    fits.push(other.fit);
-  }
-  return fits;
-}
 
 test('a Cut-out on the Sketch has no border and no background and is fitted in its box, in light and dark; another screenshot keeps its border and fill (#115)', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
