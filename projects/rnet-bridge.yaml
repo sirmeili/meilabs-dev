@@ -28,12 +28,14 @@ page:
       - image: caa66.svg
         alt: A Russound CAA66 controller, line drawing
         box: { x: 8, y: 11, w: 380, h: 275 }
+        cutout: true
       - image: zone-controls.png
         alt: RNET Bridge in Home Assistant, a zone's controls
         box: { x: 620, y: 50, w: 361, h: 400 }
       - image: bridge-case.png
         alt: RNET Bridge case, 3D render
         box: { x: 293, y: 259, w: 300, h: 216 }
+        cutout: true
 
   spec:
     - key: Kind
