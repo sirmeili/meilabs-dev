@@ -515,6 +515,20 @@ describe('a Project page’s Surfaces', () => {
     expect(tablet.querySelector('.surface-frame')).toBeNull();
   });
 
+  it('marks a Cut-out Surface screenshot, and leaves another screenshot with no frame: unmarked (#116)', async () => {
+    const [controller, kiosk] = surfaceCards(await page('/projects/traced/'));
+
+    const cutout = controller.querySelector('img')!;
+    expect(cutout.getAttribute('alt')).toBe('A line drawing of the controller');
+    expect(cutout.classList.contains('cutout')).toBe(true);
+    expect(controller.querySelector('.surface-frame')).toBeNull();
+
+    const framed = kiosk.querySelector('img')!;
+    expect(framed.getAttribute('alt')).toBe('The kiosk');
+    expect(framed.classList.contains('cutout')).toBe(false);
+    expect(kiosk.querySelector('.surface-frame')).toBeNull();
+  });
+
   it('has no Surfaces section when the page: block names none', async () => {
     const doc = await page('/projects/hushed/');
 
@@ -551,6 +565,19 @@ describe('a Project page’s Sketch (#66)', () => {
       { left: 64, top: 20, width: 32, height: 60 },
     ]);
     expect(shots[0].getAttribute('src')).toBe('/projects/rollcall/images/kiosk.png.webp');
+  });
+
+  it('marks a Cut-out among framed screenshots, with its alt text and box unchanged (#115)', async () => {
+    const doc = await page('/projects/traced/');
+    const shots = [...doc.querySelectorAll('.sketch-figure .sketch-shot')];
+
+    expect(shots.map((img) => [img.getAttribute('alt'), img.classList.contains('cutout')])).toEqual([
+      ['The kiosk', false],
+      ['A line drawing of the controller', true],
+      ['The scanner', false],
+    ]);
+    expect(placed(shots[1])).toEqual({ left: 30, top: 40, width: 30, height: 40 });
+    expect(shots[1].getAttribute('src')).toBe('/projects/traced/images/drawing.svg');
   });
 
   it('has a slider for the wipe and a replay button', async () => {

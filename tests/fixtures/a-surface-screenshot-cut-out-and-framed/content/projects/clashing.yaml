@@ -1,0 +1,12 @@
+# A Surface screenshot that's both a Cut-out and in a browser window (#116).
+repo: sirmeili/clashing
+page:
+  surfaces:
+    - name: Controller
+      kind: Hardware
+      body: The controller on the wall.
+      screenshot:
+        image: drawing.svg
+        alt: A line drawing of the controller
+        frame: browser
+        cutout: true

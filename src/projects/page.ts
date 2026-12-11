@@ -74,7 +74,29 @@ export const screenshot = z.strictObject({ image: imageFile, alt: text });
  */
 export const frame = z.enum(['browser', 'phone']);
 
+/**
+ * `cutout: true` marks a screenshot as a Cut-out (an image with no background
+ * of its own, such as a line drawing or a render on transparency): it's shown
+ * with no border and no background, fitted inside its space rather than
+ * cropped. Absent, the screenshot is boxed with a border and a fill. Only a
+ * Surface's and the Sketch's screenshots take it, not `screenshot` itself.
+ */
+const cutout = z.boolean().optional();
+
 // --- Surfaces (#65) ---
+
+/**
+ * A Surface's screenshot: in its `frame`, or with no frame and optionally a
+ * Cut-out (`cutout` above). A browser window or phone always has a screen
+ * behind the image, so `cutout` can't go with `frame`.
+ */
+const surfaceScreenshot = screenshot
+  .extend({ frame: frame.optional(), cutout })
+  .refine((shot) => !(shot.cutout && shot.frame), {
+    path: ['cutout'],
+    message: 'a Cut-out can’t have a frame, since a browser window or phone has a screen behind the image',
+  });
+
 const surfaces = {
   /** One card per way people use the Project. */
   surfaces: z
@@ -84,7 +106,8 @@ const surfaces = {
         /** The kind label, such as "Web app" or "Hardware". */
         kind: text,
         body: text,
-        screenshot: screenshot.extend({ frame: frame.optional() }).optional(),
+        /** Its screenshot (surfaceScreenshot above). */
+        screenshot: surfaceScreenshot.optional(),
         /** A note in the card's margin. */
         note: text.optional(),
         /** A mini spec sheet. */
@@ -111,17 +134,25 @@ const box = z
     message: `must fit in the Sketch's ${SKETCH_FRAME.width}×${SKETCH_FRAME.height} frame`,
   });
 
+/**
+ * A screenshot on the Sketch, placed in its box on the frame, and optionally
+ * a Cut-out (`cutout` above). Screenshots draw in list order, so a later one
+ * draws over an earlier one where their boxes overlap.
+ */
+const sketchScreenshot = screenshot.extend({ box, cutout });
+
 const sketch = {
   /**
    * The hand-drawn Sketch of the Surfaces, an SVG in the image folder, and the
-   * 1–3 screenshots it wipes away to, each placed in its box on the frame.
+   * 1–3 screenshots it wipes away to, each placed in its box on the frame
+   * (sketchScreenshot above).
    * The SVG colours only with currentColor or the site's colour variables
    * (./images.ts sketchFindings); the page inlines it so they follow the theme.
    */
   sketch: z
     .strictObject({
       image: svgFile,
-      screenshots: z.array(screenshot.extend({ box })).min(1).max(3),
+      screenshots: z.array(sketchScreenshot).min(1).max(3),
     })
     .optional(),
 };

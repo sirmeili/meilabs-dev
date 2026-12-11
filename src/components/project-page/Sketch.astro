@@ -3,6 +3,8 @@
 // figure"): the Stub's hand-drawn Sketch, inlined so its currentColor and the
 // site's colour variables follow the theme, with the screenshots it wipes away
 // to, each placed in its box on the 1000×520 frame. Absent without `sketch`.
+// A Cut-out is marked `cutout`, so the stylesheet shows it with no box around
+// it. Screenshots draw in list order: a later one draws over an earlier one.
 //
 // The site supplies the rest: the wobble filter, the stroke draw-in, the wipe
 // (src/scripts/sketch-figure.ts), the slider and the replay button. The page
@@ -31,9 +33,10 @@ const ink = sketch && inlineSvg(await readPageSvg(project.id, sketch.image));
 const shots =
   sketch &&
   (await Promise.all(
-    sketch.screenshots.map(async ({ image, alt, box }) => ({
+    sketch.screenshots.map(async ({ image, alt, box, cutout }) => ({
       ...(await siteImage(project.id, image)),
       alt,
+      cutout,
       style: `left:${pct(box.x, SKETCH_FRAME.width)}%;top:${pct(box.y, SKETCH_FRAME.height)}%;width:${pct(box.w, SKETCH_FRAME.width)}%;height:${pct(box.h, SKETCH_FRAME.height)}%`,
     })),
   ));
@@ -50,7 +53,7 @@ const shots =
       <div class="sketch-ink" aria-hidden="true" set:html={ink} />
       <div class="sketch-shots">
         {shots!.map((shot) => (
-          <img class="sketch-shot" src={shot.src} width={shot.width} height={shot.height} alt={shot.alt} style={shot.style} decoding="async" />
+          <img class:list={['sketch-shot', { cutout: shot.cutout }]} src={shot.src} width={shot.width} height={shot.height} alt={shot.alt} style={shot.style} decoding="async" />
         ))}
       </div>
       <div class="sketch-wipe-line" aria-hidden="true"></div>
