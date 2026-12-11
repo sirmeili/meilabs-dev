@@ -7,7 +7,9 @@ Every item, image and description is real: from the Project's repo, the catalog 
 ## 1. Know what to do
 
 - **A yes to the first-run question** (`page.md`'s interview), or **`custom` and the Owner asks to add one:** a new section, from step 2.
-- **`custom-<anchor>`:** that section, found by its anchor in the read step's `page.custom`. Go to step 7. When no section has that anchor, list the ones there are, and ask which the Owner means.
+- **`custom-<anchor>`:** that section, found by its anchor in the read step's `page.custom`. Go to step 7.
+  - **An unknown anchor:** when no section has that anchor, say so, list the ones there are (as for `custom` alone, below), and ask which the Owner means. With none there, say the Stub has no Custom sections and offer `custom` to add one. Never pick the nearest anchor yourself.
+  - **Plain words** ("update the rendered-with section"): match them against the headings and anchors in `page.custom`. When exactly one section fits, name it by heading and anchor and go on with it. When none or more than one could, list them and ask which.
 - **`custom` alone:** list the Custom sections in page order, each by heading, anchor and layout ("Rendered with it: `custom-rendered-with-it`, cards"), or say there are none. Then ask: "Add one, reorder them, or remove one?" Add goes to step 2, reorder to step 8, remove to step 9; changing one goes to step 7.
 
 ## 2. Ask for the subject
@@ -93,13 +95,15 @@ Then show the Owner the diff (`git diff -- projects/<id>.yaml`, or the whole fil
 
 ## 7. Update one
 
-For `custom-<anchor>`, ask: "What should change in <heading>?" Change only that, and keep the rest of the section as it was approved.
+The section named, `custom-<anchor>`, is the only thing this step writes. The other Custom sections, every other section of `page:` and every line outside it stay exactly as they are.
 
-Look again for material on the section's subject (step 3), such as models rendered since it was written, and offer what's new as additions; add it only on the Owner's yes. Redraft the whole section only when they ask.
+1. **Ask what should change:** "What should change in <heading>?" Make only that change (an item's text, a link, an image, the order of two items, the note), and keep the rest of the section as it was approved, down to its formatting. Don't tidy, reword or reorder anything the Owner didn't name.
+2. **Look for new material:** search again on the section's subject as in step 3, such as models rendered since the section was written. List only what the section doesn't already hold, one line each as in step 3, and ask: "Add any of these, and where?" Add only what the Owner says yes to, where they say; with no yes, add nothing. When there's nothing new, say so in a line. An item added or dropped changes a count note ("4 models") to match.
+3. **Redraft only on request:** a full redraft (new heading, layout or items throughout) happens only when the Owner asks for one ("redraft it", "start it over"). Then go through steps 3 to 5 for this section, and keep its place among the others.
+4. **Images:** a new image comes from the sources, and follows the rules, in step 5's Images. An image the change drops is deleted only when no other field in the Stub names it (`grep -n '<image>' projects/<id>.yaml`), and listed in the diff.
+5. **A new heading is a new anchor**, so a new run name: tell the Owner the new one. The commit names the section by its new anchor.
 
-A new heading is a new anchor, so a new run name: tell the Owner the new one.
-
-Check and show it as in step 6.
+Check and show it as in step 6. Before showing it, read the diff yourself: it touches only this section's lines (and its images). A change anywhere else is a mistake: put it back. Until the Owner says yes, the change is only a proposal, as in step 6, and a no puts back what was there.
 
 ## 8. Reorder
 
