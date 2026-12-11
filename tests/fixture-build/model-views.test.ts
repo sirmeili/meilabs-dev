@@ -130,6 +130,61 @@ describe('a private Model view on a Surface (#122)', () => {
   });
 });
 
+const LAMP_MANIFEST = 'https://raw.githubusercontent.com/sirmeili/lamp/main/hardware/shade/manifest.json';
+
+/** The Custom section with this heading. */
+function customSection(doc: Document, heading: string): Element {
+  const section = [...doc.querySelectorAll('.custom-section')].find((s) => text(s.querySelector('.section-title')) === heading);
+  if (!section) throw new Error(`no Custom section headed ${heading}`);
+  return section;
+}
+
+describe('a public Model view in a Custom section (#123)', () => {
+  it('makes a cards image the poster of a bare Model view, with its alt text and caption', async () => {
+    const cards = customSection(await page('/projects/lamp/'), 'Parts');
+    const figure = cards.querySelector('.custom-card:first-child .custom-image');
+    const view = figure?.querySelector('.model-view');
+
+    expect(view?.getAttribute('data-src')).toBe(LAMP_MANIFEST);
+    expect(view?.getAttribute('data-look')).toBe('bare');
+    expect(view?.querySelector('img')?.getAttribute('alt')).toBe("The lamp's shade");
+    expect(text(figure?.querySelector('figcaption'))).toBe('The shade');
+  });
+
+  it('leaves a cards image without a model a plain image', async () => {
+    const cards = customSection(await page('/projects/lamp/'), 'Parts');
+    const figure = cards.querySelector('.custom-card:nth-child(2) .custom-image');
+
+    expect(figure?.querySelector('img')?.getAttribute('alt')).toBe("The lamp's base");
+    expect(figure?.querySelector('.model-view')).toBeNull();
+  });
+
+  it('makes the prose image the poster of a bare Model view that keeps its side', async () => {
+    const prose = customSection(await page('/projects/lamp/'), 'The shade');
+    const figure = prose.querySelector('.custom-prose-image');
+    const view = figure?.querySelector('.model-view');
+
+    expect(figure?.getAttribute('data-side')).toBe('left');
+    expect(view?.getAttribute('data-src')).toBe(LAMP_MANIFEST);
+    expect(view?.getAttribute('data-look')).toBe('bare');
+    expect(view?.querySelector('img')?.getAttribute('alt')).toBe("A line drawing of the lamp's shade");
+  });
+
+  it('has an “Open in 3D ↗” link to the hosted viewer with its manifest', async () => {
+    const doc = await page('/projects/lamp/');
+
+    for (const heading of ['Parts', 'The shade']) {
+      const link = [...customSection(doc, heading).querySelectorAll('.model-view a')].find((a) => text(a) === 'Open in 3D ↗');
+      expect(link, heading).toBeDefined();
+      expect(new URL(link!.getAttribute('href')!).searchParams.get('manifest')).toBe(LAMP_MANIFEST);
+    }
+  });
+
+  it('loads the vendored viewer on a page whose only Model views are in Custom sections', async () => {
+    expect((await scripts('/projects/lamp/')).some((s) => s.includes('embedViewer'))).toBe(true);
+  });
+});
+
 describe('the vendored viewer', () => {
   it('is served by the site at the version the Model views load', async () => {
     const build = await buildFixture('model-views');
@@ -167,5 +222,18 @@ describe('a Model view’s rules', () => {
 
     expect(error.message).toContain(`projects/${id}.yaml: page.surfaces[0].screenshot.model: ${problem}`);
     expect(error.message).not.toMatch(/githubusercontent|github\.com/);
+  });
+
+  it('fails the build on a model on a Sketch screenshot, naming the Stub and the field (#123)', async () => {
+    const error = await expectBuildError('a-model-view-in-a-grid-or-on-the-sketch', 'invalid-page-block', 'page.sketch.screenshots[0].model: ');
+
+    expect(error.message).toContain('projects/misplaced-model.yaml');
+    expect(error.message).toMatch(/page\.sketch\.screenshots\[0\]\.model: [^;]*the Sketch takes no Model view/);
+  });
+
+  it('fails the build on a model in a grid row, which takes no image (#123)', async () => {
+    const error = await expectBuildError('a-model-view-in-a-grid-or-on-the-sketch', 'invalid-page-block', 'page.custom[0].items[0].model: ');
+
+    expect(error.message).toMatch(/page\.custom\[0\]\.items\[0\]\.model: [^;]*a grid row takes no image, so no Model view/);
   });
 });

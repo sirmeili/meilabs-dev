@@ -1,7 +1,11 @@
 ---
 // An image in a Custom section (#87, spec #97): shown bare, with its alt text
 // and an optional caption. Cards and prose sections both show it; a prose
-// image also floats on its `side`.
+// image also floats on its `side`. With a `model:` it's the poster of a Model
+// view (#123), bare like the image, inside the same figure, so its caption and
+// side stay as they are.
+import ModelView from './ModelView.astro';
+import type { ResolvedModel } from '../../projects/model-views.ts';
 import type { SiteImage } from '../../projects/site-images.ts';
 
 interface Props {
@@ -10,11 +14,19 @@ interface Props {
   caption?: string;
   /** A prose image's side; absent in a card. */
   side?: 'left' | 'right';
+  /** The image's Model view, when its `model:` resolved (project.models); absent for a plain image. */
+  model?: ResolvedModel;
 }
 
-const { image, alt, caption, side } = Astro.props;
+const { image, alt, caption, side, model } = Astro.props;
 ---
 <figure class:list={['custom-image', side && 'custom-prose-image']} data-side={side}>
-  <img src={image.src} width={image.width} height={image.height} alt={alt} loading="lazy" decoding="async" />
+  {model ? (
+    <ModelView model={model} look="bare" title={alt}>
+      <img src={image.src} width={image.width} height={image.height} alt={alt} loading="lazy" decoding="async" />
+    </ModelView>
+  ) : (
+    <img src={image.src} width={image.width} height={image.height} alt={alt} loading="lazy" decoding="async" />
+  )}
   {caption && <figcaption class="mono">{caption}</figcaption>}
 </figure>

@@ -98,6 +98,12 @@ export const modelPath = z
     'must be a path to a 3D Mockup Viewer manifest in the Project’s repo, such as hardware/enclosure/manifest.json',
   );
 
+/**
+ * `model:` where a Model view can't go (#123): always an error, saying why,
+ * where a bare "Unrecognized key" wouldn't.
+ */
+const noModel = (message: string) => z.never({ error: message }).optional();
+
 // --- Surfaces (#65) ---
 
 /**
@@ -157,9 +163,14 @@ const box = z
 /**
  * A screenshot on the Sketch, placed in its box on the frame, and optionally
  * a Cut-out (`cutout` above). Screenshots draw in list order, so a later one
- * draws over an earlier one where their boxes overlap.
+ * draws over an earlier one where their boxes overlap. Never a Model view:
+ * the Sketch's wipe stays still.
  */
-const sketchScreenshot = screenshot.extend({ box, cutout });
+const sketchScreenshot = screenshot.extend({
+  box,
+  cutout,
+  model: noModel('the Sketch takes no Model view, since its wipe stays still; put the model on a Surface instead'),
+});
 
 const sketch = {
   /**
@@ -197,8 +208,12 @@ const wordmark = {
 // `layout`; a new layout is one more member of customSection. The pieces
 // layouts share (the image and the link) are defined once here.
 
-/** An image in a Custom section: a file in the image folder, shown bare, with its alt text and an optional caption. */
-const customImage = z.strictObject({ image: imageFile, alt: text, caption: text.optional() });
+/**
+ * An image in a Custom section: a file in the image folder, shown bare, with
+ * its alt text, an optional caption and optionally a Model view (`model`
+ * above), which is bare too.
+ */
+const customImage = z.strictObject({ image: imageFile, alt: text, caption: text.optional(), model: modelPath.optional() });
 
 /**
  * Where a Custom section links: an outside link with a label, or a catalog
@@ -215,7 +230,7 @@ const cardElement = z.union(
     customImage,
     z.strictObject({ link: customLink }),
   ],
-  { error: 'must be exactly one of text, an image or a link: { text }, { image, alt, caption? } or { link: { label, url } | { project } | { prototype } }' },
+  { error: 'must be exactly one of text, an image or a link: { text }, { image, alt, caption?, model? } or { link: { label, url } | { project } | { prototype } }' },
 );
 
 /** What every Custom section has, whatever its layout. */
@@ -233,14 +248,22 @@ const cardsSection = z.strictObject({
   items: z.array(z.array(cardElement).min(1)).min(1),
 });
 
-/** One row of a grid: exactly one of a plain-text `name` or a `link`, with an optional `value` on the right. */
-const gridRow = z.union(
-  [
-    z.strictObject({ name: text, value: text.optional() }),
-    z.strictObject({ link: customLink, value: text.optional() }),
-  ],
-  { error: 'must have exactly one of name or link, and an optional value: { name, value? } or { link: { label, url } | { project } | { prototype }, value? }' },
-);
+/**
+ * One row of a grid: exactly one of a plain-text `name` or a `link`, with an
+ * optional `value` on the right. A grid takes no images, so a `model:` is
+ * refused first, with its reason (the union's own message would hide it).
+ */
+const gridRow = z
+  .looseObject({ model: noModel('a grid row takes no image, so no Model view; use a cards or prose section for it') })
+  .pipe(
+    z.union(
+      [
+        z.strictObject({ name: text, value: text.optional() }),
+        z.strictObject({ link: customLink, value: text.optional() }),
+      ],
+      { error: 'must have exactly one of name or link, and an optional value: { name, value? } or { link: { label, url } | { project } | { prototype }, value? }' },
+    ),
+  );
 
 /** `grid`: tight rows in the Build log's style, each a name or link on the left and an optional value on the right. */
 const gridSection = z.strictObject({
@@ -254,7 +277,7 @@ const proseImage = customImage.extend({ side: z.enum(['left', 'right']).default(
 
 /** One item of a prose section: a `text` paragraph (with `*emphasis*`) or the image. */
 const proseItem = z.union([z.strictObject({ text }), proseImage], {
-  error: 'must be exactly one of a text paragraph or an image: { text } or { image, alt, caption?, side? }',
+  error: 'must be exactly one of a text paragraph or an image: { text } or { image, alt, caption?, side?, model? }',
 });
 
 /** `prose`: paragraphs with at most one image, which the text after it wraps around. */
