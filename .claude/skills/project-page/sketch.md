@@ -11,7 +11,13 @@ The Stub's `sketch:` holds the SVG's file name and 1 to 3 screenshots, each with
       - image: requests.png
         alt: RollCall web app, Requests page
         box: { x: 20, y: 40, w: 620, h: 414 }
+      - image: reader.svg
+        alt: RollCall badge reader, line drawing
+        box: { x: 700, y: 120, w: 260, h: 300 }
+        cutout: true
 ```
+
+A screenshot is framed: a border and a grey fill, cropped to fill its box. `cutout: true` marks a Cut-out instead, an image with no background of its own, such as a line drawing or a render on transparency. It shows with no border and no background, so the page shows through it in both themes, and it's fitted inside its box rather than cropped. Screenshots draw in list order, so where boxes overlap, a later one draws over an earlier one: list a screenshot after the one it should sit on.
 
 Work in a scratch folder (`<scratch>` below).
 
@@ -34,6 +40,8 @@ The Owner confirms the choice. A screen not in the folder yet is shot as in `scr
 
 Place each Surface's outer frame on the 1000 × 520 frame, as `sketch-vocabulary.md`'s "A Surface" says: the widest at the left, a phone over its right edge, hardware at the far right, overlapping, leaving room for two or three margin notes.
 
+Frames may overlap. Order the screenshots so the one drawn in front comes later in the list, since a later screenshot draws over an earlier one.
+
 Each frame has its screenshot's proportions. `file projects/<id>/<image>` gives its size; scale it to fit. RollCall's `requests.png` is 1680 × 1120 (1.50), drawn 620 × 414; `spools.png` 780 × 1690 (0.46), drawn 200 × 433. Each frame's `x`, `y`, `width` and `height` are that screenshot's `box`.
 
 ## 4. Trace
@@ -52,7 +60,11 @@ node .claude/skills/project-page/helper/sketch.ts <scratch>/sketch.svg [--privat
 
 It prints `errors`: `sketch-fixed-colour` (a colour that won't follow the theme, or a shape with no fill), `private-repo-leak`, and `sketch-frame` (not drawn on `viewBox="0 0 1000 520"`). Fix every one and run it again.
 
-Then put it in the draft, uncommitted, so the page can render it. On a run with names, first copy the Stub and the old `sketch.svg` to `<scratch>/before/`, so a no puts them back. Copy the Sketch to `projects/<id>/sketch.svg`, and write the Stub's `sketch:` after its `links`, as RollCall's Stub has it: `image: sketch.svg`, then each chosen screenshot's `image`, its `alt` (which Surface and which screen, as `screenshots.md`'s step 5 says) and its `box`. Build and serve the draft as in `approve.md`'s steps 1 and 2, with its one preview server.
+Then put it in the draft, uncommitted, so the page can render it. On a run with names, first copy the Stub and the old `sketch.svg` to `<scratch>/before/`, so a no puts them back. Copy the Sketch to `projects/<id>/sketch.svg`, and write the Stub's `sketch:` after its `links`, as RollCall's Stub has it: `image: sketch.svg`, then each chosen screenshot's `image`, its `alt` (which Surface and which screen, as `screenshots.md`'s step 5 says) and its `box`.
+
+Then decide each screenshot's `cutout`. Suggest `cutout: true` for an SVG, or for a PNG that `file projects/<id>/<image>` reports as RGBA, and ask the Owner: "<image> looks like a Cut-out (no background of its own). Show it without a box? (`cutout: true`)". Never set it silently: an RGBA PNG can be fully opaque, and an SVG can draw its own background. Leave `cutout` out for a framed screenshot.
+
+Build and serve the draft as in `approve.md`'s steps 1 and 2, with its one preview server.
 
 Shoot the figure in both themes, at rest, fully sketched, and all screenshots:
 
@@ -66,6 +78,7 @@ Look at every shot before the Owner does:
 
 - every mark shows in both themes, and the frames' cards are the page's card colour, not white in dark;
 - with `--wipe 100`, each screenshot sits where `--wipe 0` draws its Surface: same corners, same overlap;
+- a Cut-out has no grey box behind it, in either theme, and overlapping screenshots draw in the order meant;
 - nothing is cut off at the frame's edge, and no note crosses a mark;
 - each Surface reads as its screenshot: its layout, its labels.
 
