@@ -16,7 +16,7 @@ What you never do:
 - write what the build derives (Decision records, the Build log, releases, languages, `started`), unless the Owner asks for an override;
 - invent data: what the repo can't answer, you ask the Owner;
 - write a link into a private repo;
-- touch `custom:`: a Stub's Custom sections stay exactly as they are, never drafted, rewritten, removed or listed as missing.
+- touch `custom:` in a full run with no names: it leaves the Stub's Custom sections exactly as they are, and never lists them as missing.
 
 ## The run
 

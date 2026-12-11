@@ -10,7 +10,7 @@
 //     "private": true | false | null,    GitHub's visibility, or the Stub's `private: true`; null when neither says
 //     "unreadable": "<why>",             only when the repo can't be read
 //     "handoff": {"missing": [...]} | null,   null when the repo can't be read
-//     "page": {"missing": [...]}
+//     "page": {"missing": [...], "custom": [{"heading", "anchor", "layout"}, ...]}
 //   }
 //
 // Handoff items, in this order: meilabs-file, milestones, roadmap, stats,
@@ -22,6 +22,12 @@
 // none has one. With no screenshots there's no Sketch, so `sketch` is missing
 // only once there's a screenshot. `bench` needs its quote, paragraph and
 // featured Decision records.
+//
+// `page.custom` lists the Stub's Custom sections in Stub order, each with its
+// heading, its anchor on the page (the name a later run calls it by) and its
+// layout; `[]` with none or no Stub. Custom sections are never missing. A
+// `custom:` the build would reject is still listed from what's there;
+// `npm run check:content` reports the error.
 //
 // The repo is read only through the site's GitHub source (src/github/), set
 // up as the build sets it up (src/config.ts); with the live source and no
@@ -36,6 +42,7 @@ import { readBuildConfig } from '../../../../src/config.ts';
 import { useGhLoginToken } from '../../../../src/github/gh-login.ts';
 import { createGitHubSource, RepoUnreadableError, type GitHubSource } from '../../../../src/github/index.ts';
 import { MEILABS_FILE, mergeStub, STUB_FOLDERS, stubFile } from '../../../../src/projects/model.ts';
+import { customSectionId } from '../../../../src/projects/page.ts';
 
 const HANDOFF_ITEMS = ['meilabs-file', 'milestones', 'roadmap', 'stats', 'agents-note'] as const;
 const PAGE_PARTS = ['tagline', 'chips', 'links', 'spec', 'steps', 'surfaces', 'screenshots', 'sketch', 'wordmark', 'bench'] as const;
@@ -138,6 +145,17 @@ async function missingPage(contentRoot: string, id: string, stub: Fields | null)
   });
 }
 
+/** The Stub's Custom sections, in Stub order, each by heading, anchor (as the page makes it) and layout. */
+function customSections(stub: Fields | null): Fields[] {
+  return entriesOf(fieldsOf(stub?.page).custom)
+    .filter((section) => isText(section.heading))
+    .map((section) => ({
+      heading: section.heading,
+      anchor: customSectionId(section.heading as string),
+      layout: isText(section.layout) ? section.layout : null,
+    }));
+}
+
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
@@ -167,6 +185,6 @@ try {
   out.unreadable = e.message;
   out.handoff = null;
 }
-out.page = { missing: await missingPage(contentRoot, id, stub) };
+out.page = { missing: await missingPage(contentRoot, id, stub), custom: customSections(stub) };
 
 console.log(JSON.stringify(out, null, 2));
