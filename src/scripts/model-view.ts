@@ -9,7 +9,10 @@
 // poster, hidden, until the viewer says the model loaded; then the poster is
 // hidden (it keeps its place, so the view keeps the poster's size). If the
 // viewer fails, times out or loads no model, the iframe goes and the poster
-// stays, with no message.
+// stays, with no message. On a touch device the live model is held until
+// it's tapped, so it doesn't trap the page's scrolling (model-view-touch.ts).
+
+import { holdForTouch } from './model-view-touch.ts';
 
 /** What this script uses of the vendored embed.mjs. */
 interface EmbeddedViewer {
@@ -52,6 +55,7 @@ async function goLive(view: HTMLElement): Promise<void> {
   const live = document.createElement('div');
   live.className = 'model-live';
   stage.append(live);
+  holdForTouch(view, stage);
   let viewer: EmbeddedViewer | undefined;
   const fail = () => {
     if (view.dataset.state !== 'loading') return;
