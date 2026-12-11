@@ -51,6 +51,10 @@ _Avoid_: Platform, client, component
 The hand-drawn outline of a Project's Surfaces that opens its Project page and wipes away to the real screenshots.
 _Avoid_: Wireframe, mockup
 
+**Cut-out**:
+A screenshot with no background of its own, such as a line drawing or a render on transparency, shown without a box around it so the page shows through.
+_Avoid_: Unframed, transparent, bare
+
 **Custom section**:
 A section of a Project page whose heading and content are written in the Stub for that one Project, rather than one of the sections every Project page has. A Project page has zero or more.
 _Avoid_: Extra section, freeform section, written section
