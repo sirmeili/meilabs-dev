@@ -7,13 +7,15 @@
 //
 // `look` is the poster's look, which the live model takes on (#125):
 // `boxed` (a Surface screenshot with its border and fill), `cutout` (a
-// Cut-out) or `bare` (a Custom section image). A public model gets an
-// "Open in 3D ↗" link to the hosted viewer.
+// Cut-out) or `bare` (a Custom section image). A public model whose
+// manifest is on main gets an "Open in 3D ↗" link to the hosted viewer.
+// Callers render it only for a resolved model (modelFor), so its script is
+// only on pages with a Model view.
 import { MOCKUP_VIEWER, type ResolvedModel } from '../../projects/model-views.ts';
 
 interface Props {
-  /** Where the model loads from; absent while it can't be shown (the poster alone). */
-  model?: ResolvedModel;
+  /** Where the model loads from. Render a Model view only for a resolved model: its script comes with it. */
+  model: ResolvedModel;
   look: 'boxed' | 'cutout' | 'bare';
   /** The poster's alt text, for the live view's title. */
   title: string;
@@ -23,22 +25,18 @@ interface Props {
 
 const { model, look, title, class: className } = Astro.props;
 ---
-{model ? (
-  <div
-    class:list={['model-view', className]}
-    data-model-view
-    data-look={look}
-    data-src={model.src}
-    data-viewer={MOCKUP_VIEWER.viewer}
-    data-embed={MOCKUP_VIEWER.embed}
-    data-title={title}
-  >
-    <div class="model-stage"><slot /></div>
-    {model.openIn3d && <a class="link model-open mono" href={model.openIn3d}>Open in 3D ↗</a>}
-  </div>
-) : (
-  <slot />
-)}
+<div
+  class:list={['model-view', className]}
+  data-model-view
+  data-look={look}
+  data-src={model.src}
+  data-viewer={MOCKUP_VIEWER.viewer}
+  data-embed={MOCKUP_VIEWER.embed}
+  data-title={title}
+>
+  <div class="model-stage"><slot /></div>
+  {model.openIn3d && <a class="link model-open mono" href={model.openIn3d}>Open in 3D ↗</a>}
+</div>
 <script>
   import { startModelViews } from '../../scripts/model-view.ts';
   startModelViews();

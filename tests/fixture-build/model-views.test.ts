@@ -254,6 +254,13 @@ describe('a Model view’s warnings (#126)', () => {
     expect(card.querySelector('.model-view img')?.getAttribute('alt')).toBe('A line drawing of the controller');
   });
 
+  it('has no “Open in 3D ↗” link while the manifest isn’t on main', async () => {
+    const doc = await (await buildFixture('a-public-model-view-not-on-main')).page('/projects/lost-model/');
+    const card = surface(doc, 'Controller');
+
+    expect([...card.querySelectorAll('a')].map(text)).not.toContain('Open in 3D ↗');
+  });
+
   it('doesn’t warn for manifests that are on main', async () => {
     const build = await buildFixture('model-views');
 

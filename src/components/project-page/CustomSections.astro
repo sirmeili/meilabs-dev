@@ -13,6 +13,7 @@ import CustomText from './CustomText.astro';
 import { customLinkTarget, type Catalog, type Project } from '../../projects/model.ts';
 import { customImages, customSectionId, type ProjectPage } from '../../projects/page.ts';
 import { siteImage, type SiteImage } from '../../projects/site-images.ts';
+import { modelFor } from '../../projects/model-views.ts';
 
 interface Props {
   project: Project;
@@ -44,7 +45,7 @@ const sections = page.custom.map((section) => ({ ...section, id: customSectionId
           <article class="custom-card card">
             {card.map((el) => {
               if ('text' in el) return <CustomText text={el.text} />;
-              if ('image' in el) return <CustomImage image={siteImages.get(el.image)!} alt={el.alt} caption={el.caption} model={el.model ? project.models[el.model] : undefined} />;
+              if ('image' in el) return <CustomImage image={siteImages.get(el.image)!} alt={el.alt} caption={el.caption} model={modelFor(project, el.model)} />;
               const link = customLinkTarget(el.link, catalog)!;
               return <a class="link custom-link mono" href={link.href}>{link.label}</a>;
             })}
@@ -58,7 +59,7 @@ const sections = page.custom.map((section) => ({ ...section, id: customSectionId
           'text' in item ? (
             <CustomText text={item.text} />
           ) : (
-            <CustomImage image={siteImages.get(item.image)!} alt={item.alt} caption={item.caption} side={item.side} model={item.model ? project.models[item.model] : undefined} />
+            <CustomImage image={siteImages.get(item.image)!} alt={item.alt} caption={item.caption} side={item.side} model={modelFor(project, item.model)} />
           ),
         )}
       </div>

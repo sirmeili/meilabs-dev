@@ -6,8 +6,8 @@
 //   public    the Visitor's browser loads the manifest from the repo's main
 //             branch (its raw URL), and the page links "Open in 3D ↗" to the
 //             hosted viewer with it. A manifest that isn't on main only
-//             warns (model-not-on-main): the page still builds, and shows
-//             the poster when the model doesn't load.
+//             warns (model-not-on-main): the page still builds, with no
+//             link, and shows the poster when the model doesn't load.
 //   private   the build reads the manifest and every file it needs from the
 //             repo's main branch and copies them into the site under the
 //             Project's page (/projects/<id>/models/<path in the repo>, by
@@ -31,10 +31,8 @@ import { pageModels } from './page.ts';
  * new folder there and a new version here (its README says how).
  */
 export const MOCKUP_VIEWER = (() => {
-  const version = '0.3.0';
-  const base = `/vendor/3d-mockup-viewer/${version}/`;
+  const base = '/vendor/3d-mockup-viewer/0.3.0/';
   return {
-    version,
     /** The module with embedViewer(). */
     embed: `${base}embed.mjs`,
     /** The viewer page the embed shows: the OpenSCAD edition, which also renders parts given only as .scad. */
@@ -49,10 +47,10 @@ export const MODEL_BRANCH = 'main';
 const HOSTED_VIEWER = 'https://sirmeili.github.io/3d-mockup-viewer/openscad/viewer.html';
 
 /** A file's raw URL on a public repo's main branch. */
-export const rawUrl = (repo: string, path: string) => `https://raw.githubusercontent.com/${repo}/${MODEL_BRANCH}/${path}`;
+const rawUrl = (repo: string, path: string) => `https://raw.githubusercontent.com/${repo}/${MODEL_BRANCH}/${path}`;
 
 /** The hosted viewer showing a manifest. */
-export function openIn3dUrl(manifestUrl: string): string {
+function openIn3dUrl(manifestUrl: string): string {
   const url = new URL(HOSTED_VIEWER);
   url.searchParams.set('manifest', manifestUrl);
   return url.href;
@@ -60,18 +58,21 @@ export function openIn3dUrl(manifestUrl: string): string {
 
 /** Where one manifest's Model views load it from. */
 export interface ResolvedModel {
-  /** The manifest's path in the repo, as the Stub writes it. */
-  manifest: string;
   /** The manifest's URL as the page loads it: absolute for a public repo, a site path for a copy. */
   src: string;
-  /** The hosted viewer with this manifest, for a public repo; absent for a private one. */
+  /** The hosted viewer with this manifest, for a public repo whose manifest is on main; absent otherwise. */
   openIn3d?: string;
   /** For a private repo: every file the build copies, by its path in the repo, the manifest first. */
   files?: string[];
 }
 
 /** Where a private Project's copy of a file in its repo is served. */
-export const copiedModelPath = (projectId: string, file: string) => `/projects/${projectId}/models/${file}`;
+const copiedModelPath = (projectId: string, file: string) => `/projects/${projectId}/models/${file}`;
+
+/** The resolved model a `model:` field names; undefined for none, or one that didn't resolve. */
+export function modelFor(project: Pick<Project, 'models'>, manifest: string | undefined): ResolvedModel | undefined {
+  return manifest === undefined ? undefined : project.models[manifest];
+}
 
 export interface ResolvedModels {
   /** By manifest path: two images naming one manifest share it. */
@@ -110,8 +111,12 @@ export async function resolveModels(project: Project, github: GitHubSource): Pro
     seen.add(manifest);
     if (!project.private) {
       const src = rawUrl(project.repo, manifest);
-      result.models[manifest] = { manifest, src, openIn3d: openIn3dUrl(src) };
-      if ((await github.readFile(project.repo, manifest, { ref: MODEL_BRANCH })) === null) {
+      if ((await github.readFile(project.repo, manifest, { ref: MODEL_BRANCH })) !== null) {
+        result.models[manifest] = { src, openIn3d: openIn3dUrl(src) };
+      } else {
+        // No link to the hosted viewer while it would show nothing; the view
+        // stays, and keeps its poster when the model doesn't load.
+        result.models[manifest] = { src };
         result.warnings.push({
           rule: 'model-not-on-main',
           message: `${stubFile(project.id)}: ${field}: ${manifest} isn’t on ${project.repo}’s ${MODEL_BRANCH} branch; the page shows its screenshot alone until it is`,
@@ -124,7 +129,7 @@ export async function resolveModels(project: Project, github: GitHubSource): Pro
       result.errors.push({ rule: 'unreadable-model', message: `${stubFile(project.id)}: ${field}: ${copy.problem}; the build copies a private repo's model into the site` });
       continue;
     }
-    result.models[manifest] = { manifest, src: copiedModelPath(project.id, manifest), files: copy.files };
+    result.models[manifest] = { src: copiedModelPath(project.id, manifest), files: copy.files };
   }
   return result;
 }
