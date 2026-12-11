@@ -2,7 +2,7 @@
 
 You draft the Stub's `page:` block from the Project's repo, ask the Owner only what the repo can't answer, and write the draft on the Project's branch. RollCall's Stub, `projects/rollcall.yaml`, is the worked example: match its shape and its voice.
 
-The **sections** this phase writes are the text ones: `tagline`, `chips`, `links`, `spec`, `steps`, `surfaces` and `bench`. `screenshots` is the screenshots step's (`screenshots.md`), `sketch` the Sketch step's (`sketch.md`), and `wordmark` the Wordmark step's (`wordmark.md`), in that order after this one.
+The **sections** this phase writes are the text ones: `tagline`, `chips`, `links`, `spec`, `steps`, `surfaces` and `bench`. The Custom sections (`custom`, `custom-<anchor>`) are the Custom sections step's (`custom.md`), `screenshots` the screenshots step's (`screenshots.md`), `sketch` the Sketch step's (`sketch.md`), and `wordmark` the Wordmark step's (`wordmark.md`), in that order after this one.
 
 ## 1. Know which sections to write
 
@@ -11,7 +11,7 @@ First put the checkout on `project-page/<id>`, as `SKILL.md`'s run says.
 - **No names:** the sections in the read step's `page.missing`. Every other section, and every line outside `page:`, stays exactly as it is.
 - **Names:** only those sections, whether written or not.
 
-When that leaves no text section to write, go to the next step as the end of this file says, when `screenshots`, `sketch` or `wordmark` is named or missing, or the Stub has a Sketch and no names were given; otherwise go straight to the approval step if the branch holds a draft not yet committed; otherwise tell the Owner there's nothing to write, and stop.
+When that leaves no text section to write, go to the next step, as `SKILL.md`'s page phase steps table says.
 
 ## 2. Read what the sections need
 
@@ -46,7 +46,7 @@ Draft only from what the repo shows. A section the repo says nothing about goes 
 What stays out of the draft:
 
 - what the build derives: Decision records, the Build log, releases, languages, `started`, and every field outside `page:`. The Owner may ask for an override; it goes in the field the build reads, never in `page:`.
-- `custom:`, the Custom sections. Leave any the Stub has exactly as they are: never draft, rewrite or remove them, and never list them as missing.
+- `custom:`, the Custom sections: they're `custom.md`'s. Leave any the Stub has exactly as they are here, and never list them as missing.
 - for a private repo (`private: true`): any URL into it, `github.com/<owner>/<name>` and `raw.githubusercontent.com/<owner>/<name>` alike, in any field.
 
 ## 4. Interview
@@ -66,6 +66,10 @@ Ask only when the repo doesn't say:
 - outside links (no links is an answer);
 - anything else a section needs and the repo can't tell you.
 
+Ask last, on a Project's first full run only (there was no Stub before this run), and never on a re-run:
+
+- **Anything else:** "Anything this page should say that no section has a place for?" "No" is a full answer: a page with no Custom sections is finished. A yes goes to `custom.md`, after this step writes the Stub.
+
 ## 5. Write the Stub
 
 **No Stub yet:** create `projects/<id>.yaml` and the image folder `projects/<id>/` (with a `.gitkeep` until it holds an image). Start the Stub as RollCall's does:
@@ -79,7 +83,7 @@ page:
   ...
 ```
 
-**A Stub already there:** change only the sections being written, in place, in the order RollCall's Stub uses (kicker, tagline, chips, links, spec, steps, surfaces, bench). Leave its comments, its other sections and their formatting as they are. On a run with names, show each section's change as a diff, and write it once the Owner says yes.
+**A Stub already there:** change only the sections being written, in place, in the order RollCall's Stub uses (kicker, tagline, chips, links, spec, steps, surfaces, bench). `custom:`, when the Stub has it, comes after `bench`. Leave its comments, its other sections and their formatting as they are. On a run with names, show each section's change as a diff, and write it once the Owner says yes.
 
 YAML: fold long bodies with `>-`; quote a value holding `: `, as RollCall's footers do.
 
@@ -89,7 +93,7 @@ Then check it:
 npm run check:content
 ```
 
-Fix every error in the sections you wrote. An error elsewhere, report to the Owner. When the error is `missing-meilabs-file`, the repo has no `meilabs.yaml` yet: the page can't build until the Handoff's lands there. Tell the Owner, leave the draft on `project-page/<id>` uncommitted, and stop: `/project-page <id>` once it's merged finds the draft there and goes to approval.
+Fix every error in the sections you wrote. An error elsewhere, report to the Owner. When the error is `missing-meilabs-file`, the repo has no `meilabs.yaml` yet: the page can't build until the Handoff's lands there. Tell the Owner, leave the draft on `project-page/<id>` uncommitted, and stop: `/project-page <id>` once it's merged finds the draft there and goes to approval. When the Owner said yes to "Anything this page should say…?", the re-run won't ask it again, since it finds a Stub: say in the stop message that the Custom section is still to write, and that `/project-page <id> custom` (not `/project-page <id>`) once it's merged adds it to the draft and takes both to approval.
 
 ## 6. Say what's gone stale
 
@@ -99,4 +103,4 @@ When a section you wrote makes another stale, tell the Owner and offer to update
 - a Surface added: its screenshot (`screenshots`);
 - a part added: the chips and the spec.
 
-Then, when `screenshots` is named or missing, read `screenshots.md` and follow it. Otherwise read `sketch.md` and follow it: it knows when there's nothing for it to do, and goes on to the Wordmark and approval steps.
+Then go to the next step, as `SKILL.md`'s page phase steps table says.

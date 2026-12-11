@@ -10,7 +10,7 @@
 //     "private": true | false | null,    GitHub's visibility, or the Stub's `private: true`; null when neither says
 //     "unreadable": "<why>",             only when the repo can't be read
 //     "handoff": {"missing": [...]} | null,   null when the repo can't be read
-//     "page": {"missing": [...]}
+//     "page": {"missing": [...], "custom": [{"heading", "anchor", "layout"}, ...]}
 //   }
 //
 // Handoff items, in this order: meilabs-file, milestones, roadmap, stats,
@@ -23,12 +23,22 @@
 // only once there's a screenshot. `bench` needs its quote, paragraph and
 // featured Decision records.
 //
+// `page.custom` lists the Stub's Custom sections in Stub order, each with its
+// heading, its anchor on the page (the name a later run calls it by) and its
+// layout; `[]` with none or no Stub. Custom sections are never missing. A
+// `custom:` the build would reject is still listed from what's there: a
+// section whose heading isn't text has `heading` and `anchor` null, and its
+// `layout` is as written (even one the build doesn't know), or null when it
+// isn't text. `npm run check:content` reports the error.
+//
+// Exit 1, with a message, on a bad argument or a Stub that isn't valid YAML.
+//
 // The repo is read only through the site's GitHub source (src/github/), set
 // up as the build sets it up (src/config.ts); with the live source and no
 // GITHUB_TOKEN, the `gh` login's token is used. The Stub and its images are
 // read from the content root's working tree. A Stub names its repo; with no
 // Stub, --repo must.
-import { access, readFile } from 'node:fs/promises';
+import { access } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { parse as parseYaml } from 'yaml';
@@ -36,11 +46,11 @@ import { readBuildConfig } from '../../../../src/config.ts';
 import { useGhLoginToken } from '../../../../src/github/gh-login.ts';
 import { createGitHubSource, RepoUnreadableError, type GitHubSource } from '../../../../src/github/index.ts';
 import { MEILABS_FILE, mergeStub, STUB_FOLDERS, stubFile } from '../../../../src/projects/model.ts';
+import { customSectionId } from '../../../../src/projects/page.ts';
+import { fieldsOf, readStub, StubUnreadableError, type Fields } from './stub.ts';
 
 const HANDOFF_ITEMS = ['meilabs-file', 'milestones', 'roadmap', 'stats', 'agents-note'] as const;
 const PAGE_PARTS = ['tagline', 'chips', 'links', 'spec', 'steps', 'surfaces', 'screenshots', 'sketch', 'wordmark', 'bench'] as const;
-
-type Fields = Record<string, unknown>;
 
 /** How to tell whether each of `names` is there. */
 type Checks<Name extends string> = Record<Name, () => boolean | Promise<boolean>>;
@@ -50,8 +60,6 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-/** A YAML mapping's fields; anything else has none. */
-const fieldsOf = (data: unknown): Fields => (data && typeof data === 'object' && !Array.isArray(data) ? (data as Fields) : {});
 /** A YAML list's entries, each a mapping's fields; anything else has none. */
 const entriesOf = (value: unknown): Fields[] => (Array.isArray(value) ? value.map(fieldsOf) : []);
 const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
@@ -61,23 +69,6 @@ async function missing<Name extends string>(names: readonly Name[], checks: Chec
   const out: Name[] = [];
   for (const name of names) if (!(await checks[name]())) out.push(name);
   return out;
-}
-
-/** The Stub's fields, or null when there's no Stub. */
-async function readStub(contentRoot: string, id: string): Promise<Fields | null> {
-  const file = stubFile(id);
-  let text: string;
-  try {
-    text = await readFile(path.join(contentRoot, file), 'utf8');
-  } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
-    throw e;
-  }
-  try {
-    return fieldsOf(parseYaml(text));
-  } catch (e) {
-    fail(`${file} isn't valid YAML: ${(e as Error).message}`);
-  }
 }
 
 /** A heading naming meilabs.dev, as the note in a repo's AGENTS.md starts ("### meilabs.dev"). */
@@ -138,6 +129,28 @@ async function missingPage(contentRoot: string, id: string, stub: Fields | null)
   });
 }
 
+/**
+ * A Custom section as the read step lists it. `heading` and `anchor` are null
+ * when the heading isn't text; `layout` is as written, null when it isn't text.
+ */
+interface CustomSectionEntry {
+  heading: string | null;
+  anchor: string | null;
+  layout: string | null;
+}
+
+/** The Stub's Custom sections, in Stub order, each by heading, anchor (as the page makes it) and layout, from what's there. */
+function customSections(stub: Fields | null): CustomSectionEntry[] {
+  return entriesOf(fieldsOf(stub?.page).custom).map((section) => {
+    const heading = isText(section.heading) ? section.heading : null;
+    return {
+      heading,
+      anchor: heading === null ? null : customSectionId(heading),
+      layout: isText(section.layout) ? section.layout : null,
+    };
+  });
+}
+
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
@@ -153,7 +166,13 @@ useGhLoginToken(env);
 const github = createGitHubSource(readBuildConfig(env).github);
 const contentRoot = path.resolve(values['content-root']);
 
-const stub = await readStub(contentRoot, id);
+let stub: Fields | null;
+try {
+  stub = await readStub(contentRoot, id);
+} catch (e) {
+  if (e instanceof StubUnreadableError) fail(e.message);
+  throw e;
+}
 const repo = isText(stub?.repo) ? stub.repo : values.repo;
 if (!repo) fail(`there's no ${stubFile(id)} to name the repo: pass --repo owner/name`);
 
@@ -167,6 +186,6 @@ try {
   out.unreadable = e.message;
   out.handoff = null;
 }
-out.page = { missing: await missingPage(contentRoot, id, stub) };
+out.page = { missing: await missingPage(contentRoot, id, stub), custom: customSections(stub) };
 
 console.log(JSON.stringify(out, null, 2));

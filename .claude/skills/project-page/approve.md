@@ -35,9 +35,10 @@ It prints the PNGs it wrote, named `<id>-<theme>-<width>.png`. Look at each one 
 Send, together:
 
 - the dark and light shots at 1280, and one shot at 390;
-- the Stub diff: `git diff -- projects/<id>.yaml`, or the whole file for a new Stub;
+- the Stub diff: `git diff -- projects/<id>.yaml projects/<id>/`, which also lists each image deleted, or the whole file for a new Stub;
 - the page parts still missing, each by its section name: `check.ts` lists them again (`sketch`, `wordmark`, and any the Owner skipped); and each Surface left without a screenshot, which `check.ts` doesn't count as missing;
 - each screenshot taken or retaken this run, by file name;
+- each image added or removed for a Custom section this run, by file name;
 - a Sketch drawn this run: its fully sketched shots from the Sketch step, beside the screenshots it's traced from.
 
 Ask: "Ship this as it is, or what should change?"
@@ -55,6 +56,8 @@ git add projects/<id>.yaml projects/<id>/
 git commit -m "<Name>'s Project page: <the sections written>"
 git push -u origin project-page/<id>
 ```
+
+`<the sections written>` uses the section names from `SKILL.md`, and names each Custom section written by its anchor: "RollCall's Project page: tagline, custom-rendered-with-it". A reorder or a removal says so, with the anchors: "RollCall's Project page: reorder custom-why-it-exists, custom-rendered-with-it", "RollCall's Project page: remove custom-rendered-with-it".
 
 ## 6. The PR
 

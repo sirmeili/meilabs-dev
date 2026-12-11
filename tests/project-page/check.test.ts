@@ -1,5 +1,5 @@
-// /project-page's check helper (spec #88, ticket #89): what a Project's
-// Handoff and page are missing. It reads the Project's repo only through the
+// /project-page's check helper (spec #88, ticket #89; its Custom sections
+// list, spec #96, ticket #105): what a Project's Handoff and page are missing. It reads the Project's repo only through the
 // site's GitHub source, and the Stub from the working tree.
 //
 // Each test builds a content root with Stubs and image files, a fixture GitHub
@@ -21,7 +21,7 @@ interface Output {
   private: boolean | null;
   unreadable?: string;
   handoff: { missing: string[] } | null;
-  page: { missing: string[] };
+  page: { missing: string[]; custom: { heading: string | null; anchor: string | null; layout: string | null }[] };
 }
 
 const EVERY_PAGE_PART = ['tagline', 'chips', 'links', 'spec', 'steps', 'surfaces', 'screenshots', 'sketch', 'wordmark', 'bench'];
@@ -103,7 +103,7 @@ describe('a Project with no Stub', () => {
       private: false,
       handoff: { missing: EVERY_HANDOFF_ITEM },
       // With no Surfaces there are no screenshots to miss, and with no screenshots no Sketch.
-      page: { missing: EVERY_PAGE_PART.filter((part) => part !== 'screenshots' && part !== 'sketch') },
+      page: { missing: EVERY_PAGE_PART.filter((part) => part !== 'screenshots' && part !== 'sketch'), custom: [] },
     });
   });
 
@@ -135,7 +135,7 @@ describe('a fully set-up Project', () => {
       stub: true,
       private: false,
       handoff: { missing: [] },
-      page: { missing: [] },
+      page: { missing: [], custom: [] },
     });
   });
 });
@@ -206,7 +206,7 @@ page:
     });
     await s.onGitHub('sirmeili/lab', { 'repo.json': '{"visibility": "public"}', 'files/meilabs.yaml': SET_UP_MEILABS_FILE });
 
-    expect(s.check('lab').page).toEqual({ missing: ['links', 'spec', 'steps', 'sketch', 'bench'] });
+    expect(s.check('lab').page).toEqual({ missing: ['links', 'spec', 'steps', 'sketch', 'bench'], custom: [] });
   });
 
   it('leaves a Surface without a screenshot to the Owner, but reports screenshots missing when no Surface has one', async () => {
@@ -259,7 +259,7 @@ page:
     await s.site({ 'projects/lab.yaml': `repo: sirmeili/lab\n${FULL_PAGE.replace('wordmark.svg', 'gone.svg')}`, ...FULL_PAGE_IMAGES });
     await s.onGitHub('sirmeili/lab', { 'repo.json': '{"visibility": "public"}' });
 
-    expect(s.check('lab').page).toEqual({ missing: ['wordmark'] });
+    expect(s.check('lab').page).toEqual({ missing: ['wordmark'], custom: [] });
   });
 
   it('reports the tagline missing while the kicker is', async () => {
@@ -268,6 +268,96 @@ page:
     await s.onGitHub('sirmeili/lab', { 'repo.json': '{"visibility": "public"}' });
 
     expect(s.check('lab').page.missing).toContain('tagline');
+  });
+});
+
+describe('a Stub with Custom sections', () => {
+  /** Custom sections in all three layouts, to follow FULL_PAGE's `page:` block. */
+  const CUSTOM = `
+  custom:
+    - heading: Rendered with it
+      note: 2 models
+      layout: cards
+      items:
+        - [{ text: A *gear*. }, { link: { label: Gear, url: https://example.com/gear } }]
+        - [{ text: A *hinge*. }]
+    - heading: "C++ & Rust: What's Next?"
+      layout: grid
+      items: [{ name: Parser, value: done }]
+    - heading: Why it exists
+      layout: prose
+      items: [{ text: It started as a *weekend* project. }]
+`;
+
+  async function fullPageWithCustom() {
+    const s = await setup();
+    await s.site({ 'projects/lab.yaml': `repo: sirmeili/lab\n${FULL_PAGE}${CUSTOM}`, ...FULL_PAGE_IMAGES });
+    await s.onGitHub('sirmeili/lab', { 'repo.json': '{"visibility": "public"}' });
+    return s;
+  }
+
+  it('lists each in Stub order by heading, its anchor on the page and its layout', async () => {
+    const s = await fullPageWithCustom();
+
+    expect(s.check('lab').page.custom).toEqual([
+      { heading: 'Rendered with it', anchor: 'custom-rendered-with-it', layout: 'cards' },
+      { heading: "C++ & Rust: What's Next?", anchor: 'custom-c-rust-what-s-next', layout: 'grid' },
+      { heading: 'Why it exists', anchor: 'custom-why-it-exists', layout: 'prose' },
+    ]);
+  });
+
+  it('never reports them missing: an otherwise full page has nothing missing', async () => {
+    const s = await fullPageWithCustom();
+
+    expect(s.check('lab').page.missing).toEqual([]);
+  });
+
+  it('a Stub with no custom: lists page.custom as []', async () => {
+    const s = await setup();
+    await s.site({ 'projects/lab.yaml': `repo: sirmeili/lab\n${FULL_PAGE}`, ...FULL_PAGE_IMAGES });
+    await s.onGitHub('sirmeili/lab', { 'repo.json': '{"visibility": "public"}' });
+
+    expect(s.check('lab').page.custom).toEqual([]);
+  });
+
+  it("still reports one the build would reject from what's there: no text heading means no anchor, and an unknown layout as written", async () => {
+    const s = await setup();
+    const custom = `
+  custom:
+    - layout: cards
+      items: [[{ text: No heading. }]]
+    - heading: [not, text]
+      layout: grid
+      items: [{ name: A }]
+    - heading: Odd one
+      layout: poster
+      items: []
+    - heading: No layout
+      items: []
+`;
+    await s.site({ 'projects/lab.yaml': `repo: sirmeili/lab\n${FULL_PAGE}${custom}`, ...FULL_PAGE_IMAGES });
+    await s.onGitHub('sirmeili/lab', { 'repo.json': '{"visibility": "public"}' });
+
+    expect(s.check('lab').page.custom).toEqual([
+      { heading: null, anchor: null, layout: 'cards' },
+      { heading: null, anchor: null, layout: 'grid' },
+      { heading: 'Odd one', anchor: 'custom-odd-one', layout: 'poster' },
+      { heading: 'No layout', anchor: 'custom-no-layout', layout: null },
+    ]);
+  });
+});
+
+describe("a Stub that isn't valid YAML", () => {
+  it('fails cleanly, naming the Stub and pointing at the content check', async () => {
+    const s = await setup();
+    await s.site({ 'projects/lab.yaml': 'repo: sirmeili/lab\npage: [unclosed\n' });
+
+    const run = s.run(['lab']);
+
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('projects/lab.yaml');
+    expect(run.stderr).toContain('npm run check:content');
+    expect(run.stderr).not.toMatch(/\bat .+:\d+:\d+/);
   });
 });
 
@@ -280,7 +370,7 @@ describe("RollCall's Stub, the worked example", () => {
     });
 
     expect(run.status, run.stderr).toBe(0);
-    expect((JSON.parse(run.stdout) as Output).page).toEqual({ missing: [] });
+    expect((JSON.parse(run.stdout) as Output).page).toEqual({ missing: [], custom: [] });
   });
 });
 
