@@ -204,3 +204,12 @@ a.log-code:hover, a.log-name:hover { text-decoration: underline; }
   .surface-wide .surface-model .surface-shot { width: 100%; max-height: none; }
   .surface-tall:has(.surface-spec) .surface-model { grid-column: 2; grid-row: 1; }
 }
+
+/* A Model view held for touch (#124, src/scripts/model-view-touch.ts): until
+   it's tapped, the live model ignores pointers and a see-through button over
+   it takes the touches (so drags scroll the page), with a small "tap to turn"
+   cue once the model is live. A tap sets data-touch="turning". */
+.model-view[data-touch='held'] .model-live { pointer-events: none; }
+.model-touch { display: none; position: absolute; inset: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.model-view[data-state='live'][data-touch='held'] .model-touch { display: block; }
+.model-touch-cue { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; border: 1px solid var(--border-hairline); color: var(--text-secondary); background: var(--bg-pill); }
