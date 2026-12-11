@@ -57,7 +57,7 @@ git commit -m "<Name>'s Project page: <the sections written>"
 git push -u origin project-page/<id>
 ```
 
-`<the sections written>` uses the section names from `SKILL.md`, and names each Custom section written by its anchor: "RollCall's Project page: tagline, custom-rendered-with-it".
+`<the sections written>` uses the section names from `SKILL.md`, and names each Custom section written by its anchor: "RollCall's Project page: tagline, custom-rendered-with-it". A reorder or a removal says so, with the anchors: "RollCall's Project page: reorder custom-why-it-exists, custom-rendered-with-it", "RollCall's Project page: remove custom-rendered-with-it".
 
 ## 6. The PR
 

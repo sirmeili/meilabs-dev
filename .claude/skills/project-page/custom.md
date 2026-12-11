@@ -8,7 +8,7 @@ Every item, image and description is real: from the Project's repo, the catalog 
 
 - **A yes to the first-run question** (`page.md`'s interview), or **`custom` and the Owner asks to add one:** a new section, from step 2.
 - **`custom-<anchor>`:** that section, found by its anchor in the read step's `page.custom`. Go to step 7. When no section has that anchor, list the ones there are, and ask which the Owner means.
-- **`custom` alone:** list the Custom sections in page order, each by heading, anchor and layout ("Rendered with it: `custom-rendered-with-it`, cards"), or say there are none. Then ask: "Add one, reorder them, or remove one?" Add goes to step 2, reorder to step 8, remove to step 9; changing one goes to step 7.
+- **`custom` alone:** list the Custom sections in page order, each by heading, anchor and layout ("Rendered with it: `custom-rendered-with-it`, cards"), or say there are none. Then ask: "Add one, reorder them, or remove one?" (with none, only whether to add one; with one, add or remove). Add goes to step 2, reorder to step 8, remove to step 9; changing one goes to step 7.
 
 ## 2. Ask for the subject
 
@@ -103,14 +103,34 @@ Check and show it as in step 6.
 
 ## 8. Reorder
 
-List the sections as in step 1, and ask for the new order. Move whole sections, changing nothing in them, and show the diff.
+List the sections as in step 1, numbered, and ask for the new order. Move whole sections in `custom:`, changing nothing inside any of them and nothing else in the Stub: the diff shows only sections moving. A section's anchor comes from its heading, so it keeps its run name.
+
+Run `npm run check:content` and fix what it reports in what you moved. Show the diff (`git diff -- projects/<id>.yaml`) and the new order by heading, and ask: "Reorder them like this?" On a no, put back the order that was there.
 
 ## 9. Remove
 
-Remove a section only when the Owner asks for it by name. Delete with it each of its images that no other field in the Stub names (`grep -n '<image>' projects/<id>.yaml`); keep any that another field names. Show the diff, with each image to be deleted listed by file name, and remove them on the Owner's yes.
+Remove a section only when the Owner asks for that section by name: its heading or its anchor. "Remove one" or "clean these up" names none: list the sections as in step 1 and ask which. Never pick one yourself, and remove only the ones named.
+
+For each section to remove, ask the images helper what its removal does to the image folder:
+
+```
+node .claude/skills/project-page/helper/custom-images.ts <id> <anchor>
+```
+
+It prints JSON: `delete`, the section's images no other field in the Stub names, and `keep`, each of its images another field still names (`namedBy`, such as `page.surfaces[0].screenshot.image` or another Custom section's image). An image is named only by an `image:` field in `page:` or by `wordmark:`, the fields the build's `missing-image` rule reads; a file name in alt text, a caption or a URL doesn't name it. Don't grep the Stub for this. It needs a Stub the build accepts: when it says to run `npm run check:content`, fix that first or report it to the Owner.
+
+Ask it before you take the section out, since it reads the section from the Stub. Then take the whole section out of `custom:`, changing nothing else, and delete each file in `delete` (`rm <file>`, so `git diff` shows it). Keep each one in `keep`. Removing more than one section, do them one at a time, asking the helper again for each: an image two removed sections share is kept for the first and deleted with the second.
+
+Run `npm run check:content` and fix what it reports. Show the Owner:
+
+- the diff: `git diff -- projects/<id>.yaml projects/<id>/`, which shows the section going and each image deleted;
+- each image deleted, by file name;
+- each image kept, by file name, with the field that still names it.
+
+Ask: "Remove <heading> like this?" On a no, put the section back where it was, and the images (`git restore -- <file>` for each one deleted).
 
 ## 10. Next
 
 When a change here makes another section stale, tell the Owner and offer to update it; change it only on their yes.
 
-Then, when `screenshots` is named or missing, read `screenshots.md` and follow it. Otherwise read `sketch.md` and follow it: it knows when there's nothing for it to do, and goes on to the Wordmark and approval steps. In approval, name each image added or removed for a Custom section, and the Custom sections written, by anchor.
+Then, when `screenshots` is named or missing, read `screenshots.md` and follow it. Otherwise read `sketch.md` and follow it: it knows when there's nothing for it to do, and goes on to the Wordmark and approval steps. In approval, name each image added or removed for a Custom section, and the Custom sections written, reordered or removed, by anchor.
