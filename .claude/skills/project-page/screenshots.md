@@ -9,7 +9,7 @@ The `screenshots` section is the images only. It never rewords a card, and a run
 - **No names:** each Surface in the Stub with no `screenshot:`, or whose image isn't in `projects/<id>/`.
 - **`screenshots` named:** every Surface that has a `screenshot:`, and every image only the Sketch shows (a `page.sketch.screenshots` image no Surface uses, like RollCall's `requests.png`, its web app's Requests page). You retake each image and keep its file name; see step 5. An image only the Sketch shows comes from its Surface's source, at the screen it shows. A Surface with no `screenshot:` isn't touched: tell the Owner it has none, and that `/project-page <id>` looks for one.
 
-The Surface's shape is the one in `src/projects/page.ts`. Today it's one `screenshot:` per Surface (`image`, `alt`, optional `frame`). When `page.ts` has a list of screenshots on a Surface instead, write that list form, one entry per image, and everything below applies to each entry.
+The Surface's shape is the one in `src/projects/page.ts`. Today it's one `screenshot:` per Surface (`image`, `alt`, optional `frame` or `cutout`). When `page.ts` has a list of screenshots on a Surface instead, write that list form, one entry per image, and everything below applies to each entry.
 
 ## 2. Find each Surface's source
 
@@ -74,6 +74,8 @@ A screen behind a sign-in or a few clicks: sign in as the demo data's user, or a
 
 - `alt` says which Surface and which screen, as RollCall's do. A design file's says it's a design; a render's says it's a render.
 - `frame`: `browser` for a web app at desktop width, `phone` for a phone screen, none for a render, a photo or a terminal. Only the Owner knows whether a tall image is a phone screen or a photo of hardware: propose one, and ask when you can't tell.
+- `cutout`: only on a screenshot with no `frame`. A bare screenshot is framed: a border and a grey fill. `cutout: true` marks a Cut-out instead, an image with no background of its own, such as a line drawing or a render on transparency. It shows with no border and no background, so the card shows through it in both themes, fitted inside its space. Suggest it for an SVG, or for a PNG that `file projects/<id>/<image>` reports as RGBA, and ask the Owner: "<image> looks like a Cut-out (no background of its own). Show it without a box? (`cutout: true`)". Never set it silently: an RGBA PNG can be fully opaque, and an SVG can draw its own background. Leave `cutout` out for a framed screenshot.
+- Never write `cutout` and `frame` on one screenshot: a browser window or phone always has a screen behind the image, and the build fails with `invalid-page-block`, naming the field. When an image in a `frame` looks like a Cut-out, ask the Owner which they want.
 
 **A Surface with no source:** write no `screenshot:` at all.
 
