@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 405 80" width="405" height="80">
+  <!-- RNET Bridge's Wordmark, drawn for its Project page from the Owner's sketch of
+       the idea: an audio waveform joined by a line and a node (the bridge) to three
+       signal arcs; then "RNET" in Inter ExtraBold and "Bridge" in Inter Regular. The
+       waveform, line and "RNET" are currentColor, so they follow the theme; the arcs
+       and "Bridge" are amber, a deeper amber on the light theme. -->
+  <g transform="translate(-16.56 -34.38) scale(.077)" fill="none" stroke-linecap="round">
+    <g stroke="currentColor" stroke-width="50">
+      <path d="M267 873 L267 1058"/><path d="M366 779 L366 1153"/><path d="M464 646 L464 1285"/><path d="M563 779 L563 1153"/><path d="M661 873 L661 1058"/>
+      <path d="M661 966 L1238 966"/>
+    </g>
+    <circle cx="966" cy="966" r="80" fill="currentColor"/>
+    <g style="stroke: light-dark(#B36A00, #F2A93B)" stroke-width="64">
+      <path d="M1322 858 A132 132 0 0 1 1322 1074"/>
+      <path d="M1420 730 A333 333 0 0 1 1420 1203"/>
+      <path d="M1520 630 A480 480 0 0 1 1520 1302"/>
+    </g>
+  </g>
+  <text x="128" y="57" font-family="Inter, sans-serif" font-size="48" letter-spacing="-1"><tspan font-weight="800" fill="currentColor">RNET</tspan><tspan dx="9" font-weight="400" style="fill: light-dark(#B36A00, #F2A93B)">Bridge</tspan></text>
+</svg>
