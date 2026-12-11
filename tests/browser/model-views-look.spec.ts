@@ -65,3 +65,30 @@ for (const [look, which] of [['boxed', boxed], ['Cut-out', cutOut]] as const) {
     expect(await live.boundingBox()).toEqual(posterBox);
   });
 }
+
+/** The live viewer's stage colour (its gradient's centre), as the viewer page paints it now. */
+const stageColour = (frame: Locator) =>
+  frame.contentFrame().locator('html').evaluate((html) => getComputedStyle(html).getPropertyValue('--stage-a').trim());
+
+/** The vendored viewer's --stage-a in each theme (public/vendor/3d-mockup-viewer/0.3.0/openscad/viewer.html). */
+const STAGE = { light: '#e6eae9', dark: '#20272a' };
+
+test('a live model follows the Visitor’s theme: the picker, then the system’s', async ({ page }) => {
+  await serveModels(page);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/projects/turntable/');
+  const { view, frame } = cutOut(page);
+  await view.scrollIntoViewIfNeeded();
+  await expect(frame).toBeVisible({ timeout: 30_000 });
+  expect(await stageColour(frame)).toBe(STAGE.light);
+
+  await page.getByRole('button', { name: 'Colour theme: system' }).click();
+  await page.getByRole('menuitemradio', { name: 'Dark' }).click();
+  await expect.poll(() => stageColour(frame)).toBe(STAGE.dark);
+
+  await page.getByRole('button', { name: /Colour theme: dark/i }).click();
+  await page.getByRole('menuitemradio', { name: 'System' }).click();
+  await expect.poll(() => stageColour(frame)).toBe(STAGE.light);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect.poll(() => stageColour(frame)).toBe(STAGE.dark);
+});

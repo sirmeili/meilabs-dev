@@ -9,7 +9,9 @@
 // poster, hidden, until the viewer says the model loaded; then the poster is
 // hidden (it keeps its place, so the view keeps the poster's size). If the
 // viewer fails, times out or loads no model, the iframe goes and the poster
-// stays, with no message. On a touch device the live model is held until
+// stays, with no message. The live model follows the Visitor's theme: the
+// viewer page is the site's own (same origin) and recolours itself when its
+// <html data-theme> changes, so the page sets that, with no reload. On a touch device the live model is held until
 // it's tapped, so it doesn't trap the page's scrolling (model-view-touch.ts).
 
 import { holdForTouch } from './model-view-touch.ts';
@@ -36,6 +38,24 @@ function theme(): 'light' | 'dark' {
   const chosen = document.documentElement.getAttribute('data-theme');
   if (chosen === 'light' || chosen === 'dark') return chosen;
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+/**
+ * Keep every live viewer on the site's theme, as the picker or the system
+ * changes it: set once, for every Model view on the page.
+ */
+let following = false;
+function followTheme(): void {
+  if (following) return;
+  following = true;
+  const retheme = () => {
+    const now = theme();
+    for (const frame of document.querySelectorAll<HTMLIFrameElement>('[data-model-view] .model-live iframe')) {
+      frame.contentDocument?.documentElement.setAttribute('data-theme', now);
+    }
+  };
+  new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
 }
 
 /** The viewer page's URL in compact mode, showing the manifest. */
@@ -69,6 +89,8 @@ async function goLive(view: HTMLElement): Promise<void> {
     viewer.on('error', fail);
     const info = await viewer.ready;
     if (!info.model) return fail();
+    // In case the theme changed while the viewer page was loading.
+    viewer.iframe.contentDocument?.documentElement.setAttribute('data-theme', theme());
     if (view.dataset.state === 'loading') view.dataset.state = 'live';
   } catch {
     fail();
@@ -88,6 +110,7 @@ export function startModelViews(): void {
     },
     { rootMargin: NEAR },
   );
+  followTheme();
   for (const view of views) {
     view.dataset.state = 'poster';
     near.observe(view);
