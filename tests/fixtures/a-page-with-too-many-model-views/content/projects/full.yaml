@@ -1,0 +1,60 @@
+# 8 Model views on one page, 4 on Surfaces and 4 in Custom sections (#126):
+# the most a page has without a warning.
+repo: sirmeili/full
+page:
+  surfaces:
+    - name: Surface 1
+      kind: Hardware
+      body: Surface 1.
+      screenshot:
+        image: drawing.svg
+        alt: A line drawing
+        model: hardware/manifest.json
+    - name: Surface 2
+      kind: Hardware
+      body: Surface 2.
+      screenshot:
+        image: drawing.svg
+        alt: A line drawing
+        model: hardware/manifest.json
+    - name: Surface 3
+      kind: Hardware
+      body: Surface 3.
+      screenshot:
+        image: drawing.svg
+        alt: A line drawing
+        model: hardware/manifest.json
+    - name: Surface 4
+      kind: Hardware
+      body: Surface 4.
+      screenshot:
+        image: drawing.svg
+        alt: A line drawing
+        model: hardware/manifest.json
+  custom:
+    - heading: Parts
+      layout: cards
+      items:
+        - - text: One part.
+          - image: drawing.svg
+            alt: One part
+            model: hardware/manifest.json
+        - - text: Another part.
+          - image: drawing.svg
+            alt: Another part
+            model: hardware/manifest.json
+    - heading: Inside
+      layout: prose
+      items:
+        - image: drawing.svg
+          alt: The inside
+          model: hardware/manifest.json
+        - text: The inside, from the left.
+    - heading: Underneath
+      layout: prose
+      items:
+        - image: drawing.svg
+          alt: The inside again
+          side: left
+          model: hardware/manifest.json
+        - text: The inside, from the right.

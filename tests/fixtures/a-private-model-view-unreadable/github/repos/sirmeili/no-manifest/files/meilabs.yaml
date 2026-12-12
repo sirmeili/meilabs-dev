@@ -1,0 +1,3 @@
+name: no-manifest
+summary: A private Project whose Model view names a manifest that isn't on the repo's main branch.
+status: active

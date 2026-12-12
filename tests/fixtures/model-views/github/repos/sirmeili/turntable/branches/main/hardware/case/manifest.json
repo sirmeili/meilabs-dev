@@ -1,0 +1,5 @@
+{
+  "name": "Turntable case",
+  "up": "z",
+  "parts": [{ "id": "base", "name": "Base", "file": "base.stl" }]
+}

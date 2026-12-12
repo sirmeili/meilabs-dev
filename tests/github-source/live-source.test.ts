@@ -3,7 +3,7 @@
 // Only the reads added for the Project page (#62) are covered so far.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createGitHubSource, RepoUnreadableError } from '../../src/github/index.ts';
-import { answer, recorded, replayGitHub } from '../support/recorded-github.ts';
+import { answer, rawAnswer, recorded, replayGitHub } from '../support/recorded-github.ts';
 
 const github = createGitHubSource({ kind: 'live', token: 'test-token' });
 
@@ -139,6 +139,38 @@ describe('live GitHub source: files in a folder', () => {
     });
 
     await expect(github.listFiles('sirmeili/no-such-repo', 'docs/adr')).rejects.toBeInstanceOf(RepoUnreadableError);
+  });
+});
+
+describe('live GitHub source: a file’s bytes', () => {
+  const part = new Uint8Array([0x00, 0xff, 0x80, 0x73, 0x6f, 0x6c, 0x69, 0x64]);
+
+  it('reads a file’s bytes, as they are, on a branch', async () => {
+    const calls = replayGitHub({ '/repos/sirmeili/turntable/contents/hardware/case/base.stl?ref=main': rawAnswer(part) });
+
+    const bytes = await github.readFileBytes('sirmeili/turntable', 'hardware/case/base.stl', { ref: 'main' });
+
+    expect(bytes).toBeInstanceOf(Uint8Array);
+    expect([...bytes!]).toEqual([...part]);
+    expect(calls[0].accept).toBe('application/vnd.github.raw+json');
+  });
+
+  it('reads none when the repo has no such file', async () => {
+    replayGitHub({
+      '/repos/sirmeili/turntable/contents/hardware/none.stl': recorded('not-found'),
+      '/repos/sirmeili/turntable': answer(200, { full_name: 'sirmeili/turntable', private: true }),
+    });
+
+    expect(await github.readFileBytes('sirmeili/turntable', 'hardware/none.stl')).toBeNull();
+  });
+
+  it('throws RepoUnreadableError for a repo it can’t read', async () => {
+    replayGitHub({
+      '/repos/sirmeili/no-such-repo/contents/hardware/case/base.stl': recorded('not-found'),
+      '/repos/sirmeili/no-such-repo': recorded('not-found'),
+    });
+
+    await expect(github.readFileBytes('sirmeili/no-such-repo', 'hardware/case/base.stl')).rejects.toBeInstanceOf(RepoUnreadableError);
   });
 });
 

@@ -83,18 +83,44 @@ export const frame = z.enum(['browser', 'phone']);
  */
 const cutout = z.boolean().optional();
 
+/**
+ * `model:` makes an image a Model view (#120): a path, from the Project's
+ * repo root, to a 3D Mockup Viewer manifest there, such as
+ * hardware/enclosure/manifest.json. The image becomes the poster, shown until
+ * the live model comes into view. Written the same way for a public and a
+ * private repo; ./model-views.ts works out where the page loads it from.
+ * No URL, no absolute path and no `.` or `..` segment, so it stays in the repo.
+ */
+export const modelPath = z
+  .string()
+  .regex(
+    /^(?!\/)(?!.*(?:^|\/)\.\.?(?:\/|$))[\w./-]+\.json$/,
+    'must be a path to a 3D Mockup Viewer manifest in the Project’s repo, such as hardware/enclosure/manifest.json',
+  );
+
+/**
+ * `model:` where a Model view can't go (#123): always an error, saying why,
+ * where a bare "Unrecognized key" wouldn't.
+ */
+const noModel = (message: string) => z.never({ error: message }).optional();
+
 // --- Surfaces (#65) ---
 
 /**
  * A Surface's screenshot: in its `frame`, or with no frame and optionally a
- * Cut-out (`cutout` above). A browser window or phone always has a screen
- * behind the image, so `cutout` can't go with `frame`.
+ * Cut-out (`cutout` above) and a Model view (`model` above). A browser window
+ * or phone always has a screen behind the image, so neither `cutout` nor
+ * `model` can go with `frame`.
  */
 const surfaceScreenshot = screenshot
-  .extend({ frame: frame.optional(), cutout })
+  .extend({ frame: frame.optional(), cutout, model: modelPath.optional() })
   .refine((shot) => !(shot.cutout && shot.frame), {
     path: ['cutout'],
     message: 'a Cut-out can’t have a frame, since a browser window or phone has a screen behind the image',
+  })
+  .refine((shot) => !(shot.model && shot.frame), {
+    path: ['model'],
+    message: 'a Model view can’t have a frame, since a browser window or phone has a screen behind the image',
   });
 
 const surfaces = {
@@ -137,9 +163,14 @@ const box = z
 /**
  * A screenshot on the Sketch, placed in its box on the frame, and optionally
  * a Cut-out (`cutout` above). Screenshots draw in list order, so a later one
- * draws over an earlier one where their boxes overlap.
+ * draws over an earlier one where their boxes overlap. Never a Model view:
+ * the Sketch's wipe stays still.
  */
-const sketchScreenshot = screenshot.extend({ box, cutout });
+const sketchScreenshot = screenshot.extend({
+  box,
+  cutout,
+  model: noModel('the Sketch takes no Model view, since its wipe stays still; put the model on a Surface instead'),
+});
 
 const sketch = {
   /**
@@ -177,8 +208,12 @@ const wordmark = {
 // `layout`; a new layout is one more member of customSection. The pieces
 // layouts share (the image and the link) are defined once here.
 
-/** An image in a Custom section: a file in the image folder, shown bare, with its alt text and an optional caption. */
-const customImage = z.strictObject({ image: imageFile, alt: text, caption: text.optional() });
+/**
+ * An image in a Custom section: a file in the image folder, shown bare, with
+ * its alt text, an optional caption and optionally a Model view (`model`
+ * above), which is bare too.
+ */
+const customImage = z.strictObject({ image: imageFile, alt: text, caption: text.optional(), model: modelPath.optional() });
 
 /**
  * Where a Custom section links: an outside link with a label, or a catalog
@@ -195,7 +230,7 @@ const cardElement = z.union(
     customImage,
     z.strictObject({ link: customLink }),
   ],
-  { error: 'must be exactly one of text, an image or a link: { text }, { image, alt, caption? } or { link: { label, url } | { project } | { prototype } }' },
+  { error: 'must be exactly one of text, an image or a link: { text }, { image, alt, caption?, model? } or { link: { label, url } | { project } | { prototype } }' },
 );
 
 /** What every Custom section has, whatever its layout. */
@@ -213,14 +248,22 @@ const cardsSection = z.strictObject({
   items: z.array(z.array(cardElement).min(1)).min(1),
 });
 
-/** One row of a grid: exactly one of a plain-text `name` or a `link`, with an optional `value` on the right. */
-const gridRow = z.union(
-  [
-    z.strictObject({ name: text, value: text.optional() }),
-    z.strictObject({ link: customLink, value: text.optional() }),
-  ],
-  { error: 'must have exactly one of name or link, and an optional value: { name, value? } or { link: { label, url } | { project } | { prototype }, value? }' },
-);
+/**
+ * One row of a grid: exactly one of a plain-text `name` or a `link`, with an
+ * optional `value` on the right. A grid takes no images, so a `model:` is
+ * refused first, with its reason (the union's own message would hide it).
+ */
+const gridRow = z
+  .looseObject({ model: noModel('a grid row takes no image, so no Model view; use a cards or prose section for it') })
+  .pipe(
+    z.union(
+      [
+        z.strictObject({ name: text, value: text.optional() }),
+        z.strictObject({ link: customLink, value: text.optional() }),
+      ],
+      { error: 'must have exactly one of name or link, and an optional value: { name, value? } or { link: { label, url } | { project } | { prototype }, value? }' },
+    ),
+  );
 
 /** `grid`: tight rows in the Build log's style, each a name or link on the left and an optional value on the right. */
 const gridSection = z.strictObject({
@@ -234,7 +277,7 @@ const proseImage = customImage.extend({ side: z.enum(['left', 'right']).default(
 
 /** One item of a prose section: a `text` paragraph (with `*emphasis*`) or the image. */
 const proseItem = z.union([z.strictObject({ text }), proseImage], {
-  error: 'must be exactly one of a text paragraph or an image: { text } or { image, alt, caption?, side? }',
+  error: 'must be exactly one of a text paragraph or an image: { text } or { image, alt, caption?, side?, model? }',
 });
 
 /** `prose`: paragraphs with at most one image, which the text after it wraps around. */
@@ -315,6 +358,18 @@ export function pageImages(page: ProjectPage): NamedImage[] {
 /** Every image the Custom sections name, wherever it sits in them (card elements, prose items). */
 export function customImages(page: ProjectPage): NamedImage[] {
   return imagesUnder(page.custom, 'page.custom');
+}
+
+/** A Model view the block names, with the field it's named in ("page.surfaces[0].screenshot.model") and its manifest's path in the repo. */
+export interface NamedModel {
+  field: string;
+  path: string;
+}
+
+/** Every Model view the block names: each `model:` field, wherever it sits (Surfaces, Custom sections). */
+export function pageModels(page: ProjectPage): NamedModel[] {
+  const isModelField = (key: string, v: unknown): v is string => key === 'model' && typeof v === 'string';
+  return pickFields(page, 'page', isModelField).map(({ field, value: path }) => ({ field, path }));
 }
 
 /** A link a Custom section names, with the field it's in as the Owner writes it ("page.custom[0].items[1][2].link"). */

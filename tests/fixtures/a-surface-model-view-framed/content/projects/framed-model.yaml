@@ -1,0 +1,12 @@
+# A Surface screenshot that's both a Model view and in a browser window (#121).
+repo: sirmeili/framed-model
+page:
+  surfaces:
+    - name: Controller
+      kind: Hardware
+      body: The controller on the wall.
+      screenshot:
+        image: drawing.svg
+        alt: A line drawing of the controller
+        frame: browser
+        model: hardware/manifest.json

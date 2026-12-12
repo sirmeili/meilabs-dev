@@ -8,10 +8,14 @@
 // row with the screenshot beside the text; a tall one, or a card without
 // one, is half a row with the screenshot under the text, sharing the row
 // with the next half-row card. A Cut-out (with no `frame`) is marked
-// `cutout`, so the stylesheet shows it with no box around it (#116).
+// `cutout`, so the stylesheet shows it with no box around it (#116). A
+// screenshot with a resolved `model:` is a Model view's poster (#121,
+// ModelView.astro); only then does the page carry the Model view script.
 import type { Project } from '../../projects/model.ts';
 import { FIXED_SECTION_TITLES, type ProjectPage } from '../../projects/page.ts';
 import { siteImage } from '../../projects/site-images.ts';
+import { modelFor } from '../../projects/model-views.ts';
+import ModelView from './ModelView.astro';
 import SpecRow from './SpecRow.astro';
 
 interface Props {
@@ -23,7 +27,7 @@ const { project, page } = Astro.props;
 const cards = await Promise.all(
   page.surfaces.map(async (surface) => ({
     ...surface,
-    shot: surface.screenshot && { ...(await siteImage(project.id, surface.screenshot.image)), alt: surface.screenshot.alt, frame: surface.screenshot.frame, cutout: surface.screenshot.cutout },
+    shot: surface.screenshot && { ...(await siteImage(project.id, surface.screenshot.image)), alt: surface.screenshot.alt, frame: surface.screenshot.frame, cutout: surface.screenshot.cutout, model: modelFor(project, surface.screenshot.model) },
   })),
 );
 /** A card's shape: wide when its screenshot is at least as wide as it is tall. */
@@ -46,8 +50,13 @@ const shape = (card: (typeof cards)[number]) => (card.shot && card.shot.width >=
             )}
             {surface.link && <a class="link surface-link mono" href={surface.link.url}>{surface.link.label}</a>}
           </div>
-          {surface.shot && !surface.shot.frame && (
+          {surface.shot && !surface.shot.frame && !surface.shot.model && (
             <img class:list={['surface-shot', { cutout: surface.shot.cutout }]} src={surface.shot.src} width={surface.shot.width} height={surface.shot.height} alt={surface.shot.alt} loading="lazy" decoding="async" />
+          )}
+          {surface.shot?.model && (
+            <ModelView class="surface-model" model={surface.shot.model} look={surface.shot.cutout ? 'cutout' : 'boxed'} title={surface.shot.alt}>
+              <img class:list={['surface-shot', { cutout: surface.shot.cutout }]} src={surface.shot.src} width={surface.shot.width} height={surface.shot.height} alt={surface.shot.alt} loading="lazy" decoding="async" />
+            </ModelView>
           )}
           {surface.shot?.frame && (
             <div class:list={['surface-shot', 'surface-frame', `frame-${surface.shot.frame}`]}>

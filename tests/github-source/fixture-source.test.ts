@@ -142,6 +142,18 @@ describe('fixture GitHub source', () => {
     expect(await github.readFile('sirmeili/widget', 'entries/2026-11-30-hello.md')).toBeNull();
   });
 
+  it('reads a file’s bytes, as they are, on a branch', async () => {
+    const bytes = await github.readFileBytes('sirmeili/widget', 'hardware/part.stl', { ref: 'main' });
+    expect(bytes).toBeInstanceOf(Uint8Array);
+    expect([...bytes!]).toEqual([0x00, 0xff, 0x80, ...Buffer.from('solid\n')]);
+    expect(await github.readFileBytes('sirmeili/widget', 'hardware/part.stl')).toBeNull();
+    expect(await github.readFileBytes('sirmeili/widget', 'hardware/none.stl', { ref: 'main' })).toBeNull();
+  });
+
+  it('throws RepoUnreadableError reading bytes from a repo it can’t read', async () => {
+    await expect(github.readFileBytes('sirmeili/unreadable', 'meilabs.yaml')).rejects.toBeInstanceOf(RepoUnreadableError);
+  });
+
   it('lists a repo’s releases newest first, leaving out drafts', async () => {
     expect(await github.listReleases('sirmeili/widget')).toEqual([
       { tag: 'v0.2.0', date: '2026-11-15T12:00:00Z', url: 'https://github.com/sirmeili/widget/releases/tag/v0.2.0' },

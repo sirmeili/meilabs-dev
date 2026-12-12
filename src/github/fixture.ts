@@ -18,7 +18,8 @@
 //                                       pull requests included, as GitHub counts them
 //   repos/<owner>/<name>/pulls.json     [{number, title, state, headRef, url?, files?: [path, ...]}]
 //   repos/<owner>/<name>/branches/<branch>/<path>
-//                                       a file as it is on a branch (readFile with a ref)
+//                                       a file as it is on a branch (readFile or
+//                                       readFileBytes with a ref)
 //   repos/<owner>/<name>/releases.json  [{tag, date, url?, draft?}] (any order; drafts left out)
 //   repos/<owner>/<name>/languages.json {"<language>": <bytes of code>, ...}, as GitHub answers
 //
@@ -81,6 +82,13 @@ export function createFixtureGitHubSource(dir: string): GitHubSource {
     return meta.visibility ?? 'public';
   }
 
+  /** Where a readable repo's file is on disk: on the default branch (files/), or on `ref`. */
+  async function fileOnBranch(repo: string, filePath: string, ref?: string): Promise<string> {
+    await visibility(repo);
+    const root = ref ? path.join(repoDir(repo), 'branches', ...ref.split('/')) : path.join(repoDir(repo), 'files');
+    return path.join(root, filePath);
+  }
+
   /** A readable repo's pulls.json ([] when there's none). */
   async function pulls(repo: string): Promise<FixturePullRequest[]> {
     await visibility(repo);
@@ -100,9 +108,16 @@ export function createFixtureGitHubSource(dir: string): GitHubSource {
     getVisibility: visibility,
 
     async readFile(repo, filePath, opts = {}) {
-      await visibility(repo);
-      const root = opts.ref ? path.join(repoDir(repo), 'branches', ...opts.ref.split('/')) : path.join(repoDir(repo), 'files');
-      return readText(path.join(root, filePath));
+      return readText(await fileOnBranch(repo, filePath, opts.ref));
+    },
+
+    async readFileBytes(repo, filePath, opts = {}) {
+      try {
+        return new Uint8Array(await readFile(await fileOnBranch(repo, filePath, opts.ref)));
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
+        throw e;
+      }
     },
 
     async listPullRequests(repo, opts = {}) {

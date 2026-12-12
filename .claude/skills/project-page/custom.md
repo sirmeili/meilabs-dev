@@ -72,6 +72,8 @@ When none has it, the item has no image. Never generate one.
 
 Each image goes in the image folder, `projects/<id>/`, named as the screenshots step's step 4 says. Its `alt` says what it shows, always. Give it a `caption` only where the caption says something the card or paragraph doesn't.
 
+For a `cards` image or the `prose` image that shows a physical model, read `model-views.md` (in this folder) and follow it: it offers the image a Model view (`model:`) when the repo has the model's manifest on `main`, and otherwise sends a drafted manifest through a Handoff.
+
 ## 6. Place, check and show it
 
 **Placement:** with no other Custom sections, the new one goes at the end. With others, list them (as in step 1) and ask where it goes.
@@ -89,6 +91,9 @@ Fix every error in what you wrote:
 - `missing-image`: an image the section names isn't in `projects/<id>/`.
 - `invalid-page-block`: the section's shape isn't one the schema allows.
 - `private-repo-leak`: a link into a private repo. Take it out.
+- `unreadable-model`: a private repo's model, named by an image's `model:`, can't be copied from its `main`. See `model-views.md`'s build messages.
+
+A Model view can also warn (`model-not-on-main`, `too-many-model-views`): `model-views.md`'s build messages say what to do.
 
 Report an error elsewhere to the Owner.
 

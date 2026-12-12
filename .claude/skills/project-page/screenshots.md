@@ -76,10 +76,11 @@ A screen behind a sign-in or a few clicks: sign in as the demo data's user, or a
 - `frame`: `browser` for a web app at desktop width, `phone` for a phone screen, none for a render, a photo or a terminal. Only the Owner knows whether a tall image is a phone screen or a photo of hardware: propose one, and ask when you can't tell.
 - `cutout`: only on a screenshot with no `frame`. Such a screenshot has a border and a grey fill. `cutout: true` marks a Cut-out instead, an image with no background of its own, such as a line drawing or a render on transparency: it shows with no border and no background, so the card shows through it in both themes, fitted inside its space. For an SVG, or a PNG that `file projects/<id>/<image>` reports as RGBA, propose `cutout: true`, and ask. Never set it silently: an RGBA PNG can be fully opaque, and an SVG can draw its own background.
 - Never write `cutout` and `frame` on one screenshot: a browser window or phone always has a screen behind the image, and the build fails with `invalid-page-block`, naming the field. When an image in a `frame` looks like a Cut-out, ask the Owner which they want.
+- `model`: a Model view, for a screenshot of a physical model. For each Surface's screenshot that shows one, read `model-views.md` (in this folder) and follow it: it finds the model's manifest in the repo and writes `model:` only for one that's on `main`.
 
 **A Surface with no source:** write no `screenshot:` at all.
 
-**A `screenshots` run:** retake each image under the file name the Stub already gives it, at the size the old one had (`file projects/<id>/<image>` prints it; halve it for `--width` at `--scale 2`). Write nothing else into the Stub: `git diff -- projects/<id>.yaml` stays empty. When a retaken image no longer matches its `alt` (the screen changed), tell the Owner and offer to update the `alt`; change it only on their yes.
+**A `screenshots` run:** retake each image under the file name the Stub already gives it, at the size the old one had (`file projects/<id>/<image>` prints it; halve it for `--width` at `--scale 2`). Write nothing else into the Stub but a `model:` the Owner says yes to: otherwise `git diff -- projects/<id>.yaml` stays empty. When a retaken image no longer matches its `alt` (the screen changed), tell the Owner and offer to update the `alt`; change it only on their yes.
 
 Then check it:
 
@@ -88,6 +89,8 @@ npm run check:content
 ```
 
 A `missing-image` error is an image the Stub names that isn't in `projects/<id>/`: put it there, or take the name out.
+
+A `model:` can bring a Model view's own messages (`unreadable-model`, `model-not-on-main`, `too-many-model-views`): `model-views.md`'s build messages say what to do.
 
 ## 6. Say what's gone stale
 

@@ -1,0 +1,12 @@
+# A private Project whose Model view names a manifest whose part has no file and no <id>.stl beside it (#122).
+repo: sirmeili/missing-default-part
+private: true
+page:
+  surfaces:
+    - name: Box
+      kind: Hardware
+      body: The box.
+      screenshot:
+        image: box.png
+        alt: The box
+        model: hardware/manifest.json

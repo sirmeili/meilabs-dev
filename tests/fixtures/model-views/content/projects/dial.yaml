@@ -1,0 +1,15 @@
+# Model views (#120, #122): a private Project whose model is an OpenSCAD part.
+# The build copies the manifest, the part's .scad and every file it includes,
+# uses or imports (quoted names), each relative to the file naming it
+# (github/repos/sirmeili/dial/branches/main/cad/).
+repo: sirmeili/dial
+private: true
+page:
+  surfaces:
+    - name: Knob
+      kind: Hardware
+      body: The knob you turn.
+      screenshot:
+        image: knob.png
+        alt: The dial's knob
+        model: cad/manifest.json

@@ -1,0 +1,5 @@
+{
+  "name": "Lamp shade",
+  "up": "z",
+  "parts": [{ "id": "shade", "name": "Shade", "file": "shade.stl" }]
+}

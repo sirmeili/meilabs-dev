@@ -1,0 +1,12 @@
+# A private Project whose Model view names a manifest whose part file isn't in the repo (#122).
+repo: sirmeili/missing-part
+private: true
+page:
+  surfaces:
+    - name: Box
+      kind: Hardware
+      body: The box.
+      screenshot:
+        image: box.png
+        alt: The box
+        model: hardware/manifest.json

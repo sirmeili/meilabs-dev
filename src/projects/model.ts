@@ -8,6 +8,7 @@
 import { z } from 'astro/zod';
 import type { Milestone, SubIssue } from '../github/types.ts';
 import { PART_STATES, pageBlock, type CustomLink, type PartState, type ProjectPage } from './page.ts';
+import type { ResolvedModel } from './model-views.ts';
 
 export const PROJECT_STATUSES = ['idea', 'active', 'paused', 'shipped', 'abandoned'] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
@@ -187,6 +188,8 @@ export interface Project extends ItemBase {
   buildLog?: WrittenLogRow[];
   /** The Stub's `page:` block. Without it, the Project page is the plain one. */
   page?: ProjectPage;
+  /** Where its page's Model views load their models from, by manifest path, worked out when the catalog loads (./model-views.ts); {} until then. */
+  models: Record<string, ResolvedModel>;
 }
 
 export interface Prototype extends ItemBase {
@@ -268,6 +271,7 @@ export function toProject(id: string, repo: string, isPrivate: boolean, f: z.inf
     history: f.history?.map(toLogRow),
     buildLog: f['build-log']?.map(toLogRow),
     page: f.page,
+    models: {},
   };
 }
 

@@ -1,0 +1,12 @@
+# A private Project whose Model view names a manifest that isn't on the repo's main branch (#122).
+repo: sirmeili/no-manifest
+private: true
+page:
+  surfaces:
+    - name: Box
+      kind: Hardware
+      body: The box.
+      screenshot:
+        image: box.png
+        alt: The box
+        model: hardware/manifest.json

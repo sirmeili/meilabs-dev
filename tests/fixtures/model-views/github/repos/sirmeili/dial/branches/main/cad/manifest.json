@@ -1,0 +1,16 @@
+{
+  "name": "Dial",
+  "up": "z",
+  "parts": [
+    {
+      "id": "knob",
+      "name": "Knob",
+      "scad": {
+        "file": "knob.scad",
+        "defines": {
+          "part": "knob"
+        }
+      }
+    }
+  ]
+}

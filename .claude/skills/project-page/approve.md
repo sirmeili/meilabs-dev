@@ -10,7 +10,7 @@ Use a scratch folder (`<scratch>` below) for the build, so `dist/` is left alone
 GITHUB_TOKEN=$(gh auth token) MEILABS_OUT_DIR=<scratch>/out MEILABS_CACHE_DIR=<scratch>/cache npm run build
 ```
 
-A build error in the sections you wrote is yours to fix before the Owner sees anything; report any other error. A `wordmark-fixed-colours` warning is the Owner's call.
+A build error in the sections you wrote is yours to fix before the Owner sees anything; report any other error. A `wordmark-fixed-colours` warning is the Owner's call. For a `model-not-on-main` or `too-many-model-views` warning, see `model-views.md`'s build messages.
 
 ## 2. Shoot it
 

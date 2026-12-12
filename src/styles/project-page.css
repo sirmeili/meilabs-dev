@@ -178,3 +178,38 @@ a.log-code:hover, a.log-name:hover { text-decoration: underline; }
 .sketch-figure.is-drawing .sketch-fade, .sketch-figure.is-drawing .sketch-ink text { animation: sketch-fade var(--draw-ms, 1.7s) ease-out both; }
 @keyframes sketch-draw { to { stroke-dashoffset: 0; } }
 @keyframes sketch-fade { from { opacity: 0; } }
+
+/* Model views (#120, ModelView.astro). The poster sets the view's size; the
+   live model (.model-live) sits over it, hidden until it has loaded, then the
+   poster hides and keeps its place. Looks by data-look are #125; the touch
+   cue is #124. */
+.model-view { display: grid; gap: 8px; min-width: 0; justify-items: center; }
+.model-stage { position: relative; max-width: 100%; }
+.model-stage > img { display: block; }
+.model-live { position: absolute; inset: 0; visibility: hidden; }
+.model-view[data-state='live'] .model-live { visibility: visible; }
+.model-view[data-state='live'] .model-stage > img { visibility: hidden; }
+/* The live model takes on its poster's look (#125): a boxed poster's box
+   (as .surface-shot's), drawn over the poster's own so nothing moves; a
+   Cut-out's and a bare image's none, so the page shows round the viewer's
+   frame (its stage still paints inside it: 3D Mockup Viewer has no
+   transparent stage yet). */
+.model-view[data-look='boxed'] .model-live { border: 1px solid var(--border-strong); background: var(--bg-pill); }
+.model-open { justify-self: start; font-size: 12px; }
+.surface-card .surface-model { max-height: none; }
+.surface-tall .surface-model .surface-shot { max-height: 26rem; }
+.surface-tall:has(.surface-spec) .surface-model .surface-shot { max-height: 20rem; }
+@media (min-width: 760px) {
+  .surface-wide .surface-model { grid-column: 2; grid-row: 1 / span 2; justify-items: stretch; }
+  .surface-wide .surface-model .surface-shot { width: 100%; max-height: none; }
+  .surface-tall:has(.surface-spec) .surface-model { grid-column: 2; grid-row: 1; }
+}
+
+/* A Model view held for touch (#124, src/scripts/model-view-touch.ts): until
+   it's tapped, the live model ignores pointers and a see-through button over
+   it takes the touches (so drags scroll the page), with a small "tap to turn"
+   cue once the model is live. A tap sets data-touch="turning". */
+.model-view[data-touch='held'] .model-live { pointer-events: none; }
+.model-touch { display: none; position: absolute; inset: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.model-view[data-state='live'][data-touch='held'] .model-touch { display: block; }
+.model-touch-cue { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; border: 1px solid var(--border-hairline); color: var(--text-secondary); background: var(--bg-pill); }

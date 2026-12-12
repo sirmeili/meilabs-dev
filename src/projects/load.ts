@@ -21,6 +21,12 @@
 //                             wordmark-fixed-colours warning (./wordmark.ts);
 //                             private-repo-leak for a private Sketch or
 //                             Wordmark
+//   6b. Model views           where each `model:` loads from (./model-views.ts);
+//                             unreadable-model for a private repo's model
+//                             the build can't copy; the model-not-on-main
+//                             warning (a public repo's manifest isn't on
+//                             main) and the too-many-model-views warning
+//                             (more than 8 on one page)
 // Then over the whole catalog:
 //   7. cross refs             broken-ref (grew-from-prototype, page.custom),
 //                             missing-decision-record (page.bench.featured),
@@ -36,6 +42,7 @@ import { MissingIssueError, RepoUnreadableError, type GitHubSource, type Visibil
 import type { Finding } from '../build-rules/index.ts';
 import { missingFeatured, readDecisionRecords } from './decisions.ts';
 import { customLinks, duplicateHeadings } from './page.ts';
+import { resolveModels } from './model-views.ts';
 import {
   ITEM_KINDS,
   catalogRef,
@@ -296,7 +303,7 @@ const customHeadingsUnique: ItemCheck = (item) => {
 };
 
 /** An item's fields that aren't written text: its repo's name, and what's read from the repo (its links are never shown for a private one). */
-const NOT_WRITTEN = new Set(['repo', 'roadmapItems', 'milestones']);
+const NOT_WRITTEN = new Set(['repo', 'roadmapItems', 'milestones', 'models']);
 
 /** An item's own fields under the name the Owner writes them with, where that differs. */
 const WRITTEN_NAMES: Record<string, string> = { grewFromPrototype: 'grew-from-prototype', buildLog: 'build-log' };
@@ -352,6 +359,10 @@ export async function loadCatalog({ contentRoot, github }: LoadContext): Promise
         const wordmark = await wordmarkFindings(contentRoot, item);
         errors.push(...(await missingImages(contentRoot, item)), ...(await sketchFindings(contentRoot, item)), ...wordmark.errors);
         warnings.push(...wordmark.warnings);
+        const models = await resolveModels(item, github);
+        item.models = models.models;
+        errors.push(...models.errors);
+        warnings.push(...models.warnings);
         catalog.projects.push(item);
       }
       else if (item?.kind === 'prototype') catalog.prototypes.push(item);
