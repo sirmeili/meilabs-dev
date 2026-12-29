@@ -106,7 +106,10 @@
 .surface-card { flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; background: var(--bg-card); border: 1px solid var(--border-hairline); padding: clamp(16px, 3vw, 28px); }
 .surface-tall { flex: 1 1 400px; }
 .surface-tall .surface-shot { max-height: 26rem; }
-.surface-tall:has(.surface-spec) .surface-shot { max-height: 20rem; }
+.surface-tall:has(.surface-spec) .surface-shot:not(.surface-frame) { max-height: 20rem; }
+/* A phone frame beside a spec sheet keeps the same height: the cap goes on its
+   image, inside the frame's 9px padding, so the image never spills past the frame. */
+.surface-tall:has(.surface-spec) .frame-phone img { max-height: calc(20rem - 18px); }
 /* A wide screenshot fills its column; a phone-shaped one stops at 32rem tall, centred (#60). */
 .surface-shot { display: block; width: auto; max-width: 100%; height: auto; max-height: 32rem; justify-self: center; border: 1px solid var(--border-strong); background: var(--bg-pill); }
 .surface-card .surface-frame { max-height: none; padding: 0; }
