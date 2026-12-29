@@ -34,13 +34,24 @@ page:
       screenshot:
         image: phone.png
         alt: The bench's wall unit
-        frame: phone
-      note: Mounted by the door.
       spec:
         - key: Board
           value: ESP32
         - key: Reader
           value: PN532
+    # A phone-framed screenshot beside a spec sheet, with a note under it: the
+    # screenshot stays inside its frame and clear of the note.
+    - name: Door panel
+      kind: Android
+      body: The readings by the door.
+      screenshot:
+        image: phone.png
+        alt: The bench's door panel
+        frame: phone
+      note: Mounted by the door.
+      spec:
+        - key: Screen
+          value: 7 inch
     - name: Reader
       kind: Hardware
       body: The reader, drawn.
