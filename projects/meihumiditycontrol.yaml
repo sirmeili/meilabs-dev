@@ -1,0 +1,112 @@
+# meiHumidityControl: its fields come from sirmeili/MeiHumidityControl/meilabs.yaml. The page:
+# block is how its Project page is presented; its images are in projects/meihumiditycontrol/.
+repo: sirmeili/MeiHumidityControl
+page:
+  kicker: Project // 04 · Home Assistant + dashboard card
+  wordmark: wordmark.svg
+  tagline: A bathroom fan that runs *until the room is actually dry*, not on a timer.
+  chips:
+    - name: decision core
+      state: Built
+    - name: ha helper
+      state: Built
+    - name: dashboard card
+      state: Built
+    - name: alerts
+      state: Built
+  links:
+    - label: Add to HACS
+      url: https://my.home-assistant.io/redirect/hacs_repository/?owner=sirmeili&repository=MeiHumidityControl&category=integration
+    - label: Releases
+      url: https://github.com/sirmeili/MeiHumidityControl/releases
+    - label: Spec
+      url: https://github.com/sirmeili/MeiHumidityControl/issues/3
+    - label: Blueprint it replaces
+      url: https://github.com/sirmeili/meiBlueprints/blob/main/blueprints/automation/bathroom_humidity_fan.yaml
+
+  sketch:
+    image: sketch.svg
+    screenshots:
+      - image: card.png
+        alt: meiHumidityControl dashboard card, its line, gauge and graph layouts during a shower
+        box: { x: 20, y: 60, w: 620, h: 271 }
+      - image: helper-device.png
+        alt: meiHumidityControl in Home Assistant, the Master Bath helper's device page
+        box: { x: 610, y: 40, w: 216, h: 440 }
+
+  spec:
+    - key: Kind
+      value: Home Assistant helper integration · HACS
+    - key: Core
+      value: Python 3.14 · pure, no Home Assistant imports
+    - key: Card
+      value: TypeScript · Lit · Rollup
+    - key: Requires
+      value: Home Assistant 2026.12+
+    - key: Talks to
+      value: humidity sensors · a fan or switch · the HA phone app
+
+  steps:
+    - title: Detect
+      body: >-
+        A shower shows up as humidity rising fast, with a hard limit as a backup.
+        A nearby room's sensor tells the helper what "dry" means today, so a humid
+        day alone doesn't start the fan.
+      footer: 'Input: bathroom + reference humidity'
+    - title: Clear
+      body: >-
+        The fan stays on until the bathroom is back near the reference, or well down
+        from the shower's peak and no longer falling. A second shower restarts the clock.
+      footer: 'Ends: near the reference · settled · 180 min cap'
+    - title: Alert
+      body: >-
+        A shower that still isn't clearing 45 minutes after it ended sends an alert,
+        with buttons on the phone, and the fan runs a while longer before it gives up.
+      footer: 'Actions: Turn off · Keep going'
+
+  surfaces:
+    - name: The helper
+      kind: Home Assistant
+      body: >-
+        One helper per bathroom, added from Settings with a short form and no YAML.
+        It runs the fan on its own and shows what it's doing and why, with Run,
+        +15 min and Stop buttons and a switch to take it hands off.
+      screenshot:
+        image: helper-device.png
+        alt: meiHumidityControl in Home Assistant, the Master Bath helper's device page
+        frame: phone
+      note: every tuning value is a number entity
+      spec:
+        - key: Install
+          value: HACS · config flow
+        - key: Requires
+          value: Home Assistant 2026.12+
+        - key: Fan
+          value: a fan or a switch entity
+        - key: Survives
+          value: restarts and reloads, mid-run
+    - name: The card
+      kind: Dashboard card
+      body: >-
+        A dashboard card that ships with the integration, so there's no resource to
+        add. Pick a layout: a status line, a gauge with the controls, or the last
+        hour's graph with the run shaded and the stop line drawn.
+      screenshot:
+        image: card.png
+        alt: meiHumidityControl dashboard card, its line, gauge and graph layouts during a shower
+      spec:
+        - key: Layouts
+          value: line · gauge · graph
+        - key: Built with
+          value: TypeScript · Lit
+
+  bench:
+    quote: real showers are the spec — ten days of my own bathroom is the test suite.
+    paragraph: >-
+      Work goes from a spec issue to thin tracer tickets, each on a branch and a pull
+      request. The decision logic is pure Python with no Home Assistant in it, tested
+      by replaying recorded showers and checking each result is no worse than the old
+      blueprint's. The Home Assistant layer runs in a test instance, the card in a real
+      browser, and CI fails if the committed card or brand images drift from their
+      source. Before every PR, agents check that no test was weakened and that each
+      new test fails without its change.

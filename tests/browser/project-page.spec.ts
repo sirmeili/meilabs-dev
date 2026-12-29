@@ -179,6 +179,24 @@ test('a Surface with a tall screenshot and a spec sheet shows the screenshot bes
   expect(shot.y).toBeLessThan(spec.y + spec.height);
 });
 
+for (const width of [1280, 390]) {
+  test(`a phone-framed Surface screenshot beside a spec sheet stays inside its frame, clear of the note, at ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/projects/bench/');
+    const panel = page.locator('.surface-card').filter({ has: page.getByRole('heading', { name: 'Door panel', exact: true }) });
+    await panel.scrollIntoViewIfNeeded();
+
+    const frame = (await panel.locator('.frame-phone').boundingBox())!;
+    const img = (await panel.getByRole('img', { name: "The bench's door panel", exact: true }).boundingBox())!;
+    expect(img.y).toBeGreaterThanOrEqual(frame.y);
+    expect(img.y + img.height).toBeLessThanOrEqual(frame.y + frame.height);
+
+    const note = (await panel.locator('.surface-note').boundingBox())!;
+    const overlaps = note.x < frame.x + frame.width && frame.x < note.x + note.width && note.y < frame.y + frame.height && frame.y < note.y + note.height;
+    expect(overlaps).toBe(false);
+  });
+}
+
 test('a Cut-out Surface screenshot has no border and no background and is fitted in its space, in light and dark; another with no frame keeps its border and fill (#116)', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await page.goto('/projects/bench/');
